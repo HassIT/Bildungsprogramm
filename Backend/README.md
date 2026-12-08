@@ -108,6 +108,9 @@ open http://localhost:8081
 | `feedbacks` | Bewertungen und Feedback |
 | `activity_log` | Aktivitäts-Protokoll |
 | `system_config` | System-Einstellungen |
+| `jushua_tree` | Rekursiver Wissens-Baum (Wissenschaft, Technik, Handwerk) |
+| `mime_references` | Medien-Typen (Video, PDF, Audio, etc.) |
+| `community_notes` | Community-Anmerkungen & Qualitätsprüfung |
 
 ### Entity Relationship Diagram
 
