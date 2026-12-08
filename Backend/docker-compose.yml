@@ -1,0 +1,110 @@
+# =============================================================================
+# Bildungsprogramm – Backend (MariaDB + API)
+# =============================================================================
+#
+# Docker Compose Setup für das Bildungsprogramm-Backend.
+# Startet MariaDB mit allen benötigten Datenbanken, Tabellen und Seed-Daten.
+#
+# Verwendung:
+#   cd Backend
+#   docker compose up -d          # Startet alle Dienste
+#   docker compose down           # Stoppt alle Dienste
+#   docker compose logs -f db     # MariaDB Logs
+#   docker compose logs -f api    # API Logs
+# =============================================================================
+
+services:
+  # -------------------------------------------------------------------------
+  # MariaDB – Hauptdatenbank
+  # -------------------------------------------------------------------------
+  db:
+    image: mariadb:11.4
+    container_name: bdp_mariadb
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-bildungsprogramm_root}
+      MYSQL_DATABASE: ${DB_NAME:-bildungsprogramm}
+      MYSQL_USER: ${DB_USER:-bp_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-bp_secret_2026}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      # Persistent Data Directory (MySQL-Systemdaten)
+      - ./data/mysql:/var/lib/mysql
+      # MariaDB-Daten (eigenes Volume)
+      - ./data/mariadb:/var/lib/mysql-files
+      # Init-Skripte (werden einmal beim ersten Start ausgeführt)
+      - ./init:/docker-entrypoint-initdb.d:ro
+      # Migrationen (können manuell ausgeführt werden)
+      - ./migrations:/backups:ro
+    command: >
+      mariadbd
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+      --innodb-buffer-pool-size=256M
+      --max-connections=200
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # -------------------------------------------------------------------------
+  # phpMyAdmin – Web-basierte Datenbankverwaltung
+  # -------------------------------------------------------------------------
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: bdp_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_ARBITRARY: 1
+      UPLOAD_LIMIT: 100M
+    ports:
+      - "${PMA_PORT:-8081}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+  # -------------------------------------------------------------------------
+  # Adminer – Lightweight Datenbank-Manager (alternativ zu phpMyAdmin)
+  # -------------------------------------------------------------------------
+  adminer:
+    image: adminer:latest
+    container_name: bdp_adminer
+    restart: unless-stopped
+    ports:
+      - "${ADMINER_PORT:-9090}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+  # -------------------------------------------------------------------------
+  # Nginx – Reverse Proxy / API Gateway
+  # -------------------------------------------------------------------------
+  nginx:
+    image: nginx:alpine
+    container_name: bdp_nginx
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-8000}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+networks:
+  backend-net:
+    driver: bridge

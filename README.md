@@ -12,10 +12,11 @@
 4. [Eltern-Aktivierung](#4-eltern-aktivierung)
 5. [Technische Architektur](#5-technische-architektur)
 6. [App-Projekt (`Projekt/`)](#6-app-projekt-projekt)
-7. [Installation-Skripte (`install/`)](#7-installation-skripte-install)
-8. [Assets](#8-assets)
-9. [Schnellstart](#9-schnellstart)
-10. [Referenzen](#10-referenzen)
+7. [Backend (`Backend/`)](#7-backend-backend)
+8. [Installation-Skripte (`install/`)](#8-installation-skripte-install)
+9. [Assets](#9-assets)
+10. [Schnellstart](#10-schnellstart)
+11. [Referenzen](#11-referenzen)
 
 ---
 
@@ -43,6 +44,18 @@ Bildungsprogramm/
 │   ├── install-macos.sh        # macOS / iOS-Installation (Bash/Zsh)
 │   ├── install-windows.cmd     # Windows-Installation (CMD)
 │   └── README.md               # Installations-Anleitung
+├── Backend/                    # Backend – MariaDB + Docker Compose
+│   ├── docker-compose.yml      # Docker Compose Konfiguration
+│   ├── .env.example            # Umgebungsvariablen Vorlage
+│   ├── start-backend.sh        # Automatischer Setup-Script
+│   ├── init/                   # Docker-Entry-Point SQL
+│   ├── migrations/             # Datenbank-Migrationen
+│   │   ├── 01-schema/          # Schema-Definitionen
+│   │   └── 02-seed/            # Beispieldaten
+│   ├── nginx/                  # Nginx Reverse Proxy
+│   ├── scripts/                # Hilfs-Skripte
+│   ├── data/                   # Docker Volumes
+│   └── README.md               # Backend-Anleitung
 ├── Projekt/                    # Flutter-App-Projekt
 │   ├── lib/                    # Quellcode (Dart)
 │   │   ├── main.dart           # Einstiegspunkt – runApp()
@@ -175,7 +188,68 @@ Siehe auch: [Projekt/infrastruktur.md](Projekt/infrastruktur.md)
 
 ---
 
-## 7. Installation-Skripte (`install/`)
+## 7. Backend (`Backend/`)
+
+Das Backend bietet die MariaDB-Datenbank als Docker-Container mit allen Tabellen, Seed-Daten und Verwaltungstools.
+
+### Schnellstart
+
+```bash
+cd Backend
+chmod +x start-backend.sh
+./start-backend.sh
+```
+
+### Verfügbare Dienste
+
+| Dienst | Port | Beschreibung |
+|--------|------|-------------|
+| **MariaDB** | `localhost:3306` | Hauptdatenbank |
+| **phpMyAdmin** | `localhost:8081` | Web-Datenbankverwaltung |
+| **Adminer** | `localhost:9090` | Lightweight DB-Manager |
+| **Nginx** | `localhost:8000` | API Gateway / Reverse Proxy |
+
+### Datenbank-Schema
+
+| Tabelle | Beschreibung |
+|---------|-------------|
+| `courses` | Bildungs-Kurse und -Angebote |
+| `events` | Veranstaltungen / Termine |
+| `persons` | Personen (Eltern, Kinder, Lehrer) |
+| `family_relationships` | Eltern-Kind-Beziehungen |
+| `registrations` | Anmeldungen zu Events |
+| `learning_materials` | Bildungsmaterialien |
+| `feedbacks` | Bewertungen und Feedback |
+| `activity_log` | Aktivitäts-Protokoll |
+| `system_config` | System-Einstellungen |
+
+### Datenbanken-Verbindung (für Flutter-App)
+
+```yaml
+# lib/config/database_config.dart
+class DatabaseConfig {
+  static const host = 'localhost';
+  static const port = 3306;
+  static const database = 'bildungsprogramm';
+  static const user = 'bp_user';
+  static const password = 'bp_secret_2026';
+}
+```
+
+### Wichtige Befehle
+
+```bash
+docker compose up -d              # Starte alle Dienste
+docker compose down               # Stoppe alle Dienste
+docker compose logs -f db         # DB-Logs
+docker exec -it bdp_mariadb bash  # In DB-Container
+```
+
+Siehe auch: [Backend/README.md](Backend/README.md)
+
+---
+
+## 8. Installation-Skripte (`install/`)
 
 Dieser Ordner enthält plattformübergreifende Installation-Skripte, um das Projekt **from scratch** einzurichten.
 
@@ -206,7 +280,7 @@ Siehe auch: [install/README.md](install/README.md)
 
 ---
 
-## 7. Assets
+## 9. Assets
 
 | Asset | Pfad | Beschreibung |
 |-------|------|-------------|
@@ -218,7 +292,7 @@ Die App enthält ebenfalls ein `assets/` Verzeichnis für zukünftige Bilddateie
 
 ---
 
-## 8. Schnellstart
+## 10. Schnellstart
 
 ### Voraussetzungen
 
@@ -273,7 +347,7 @@ flutter analyze
 
 ---
 
-## 9. Referenzen
+## 11. Referenzen
 
 | Dokument | Pfad | Inhalt |
 |----------|------|--------|
