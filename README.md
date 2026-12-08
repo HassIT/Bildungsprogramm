@@ -1,24 +1,86 @@
-# Bildungsprogramm
+# 🎓 Bildungsprogramm
 
-Ein Bild sagt mehr als 1000 Worte
+> Ein Bild sagt mehr als 1000 Worte
 
 ![Ein Bild sagt mehr als 1000 Worte](assets/images/1BildSagtMehrAls1000Worte.jpg)
 
-## Über dieses Projekt
+## Inhaltsverzeichnis
 
-Kurz und bündig – so gut wie ich das eben kann, wenn die KI das Tippen übernimmt:
+1. [Über dieses Projekt](#1-über-dieses-projekt)
+2. [Projektstruktur](#2-projektstruktur)
+3. [Konzept & Idee](#3-konzept--idee)
+4. [Eltern-Aktivierung](#4-eltern-aktivierung)
+5. [Technische Architektur](#5-technische-architektur)
+6. [App-Projekt (`Projekt/`)](#6-app-projekt-projekt)
+7. [Installation-Skripte (`install/`)](#7-installation-skripte-install)
+8. [Assets](#8-assets)
+9. [Schnellstart](#9-schnellstart)
+10. [Referenzen](#10-referenzen)
+
+---
+
+## 1. Über dieses Projekt
 
 Da ich mich gerade selbst in die Welt der KI einarbeite, habe ich diese hier mal als Motivations-
 schub genutzt, um dieses Projekt vom Fleck zu bekommen. Warum? Weil meine Gedanken dazu zahlreich
 sind (ein echtes Gedankenvolk, mancher könnte sogar von einer Gedankenschwarm sagen), ich sie aber
 auch gerne teilen möchte.
 
-Also: Hier findet ihr meine Gedanken, Experimente und Erkenntnisse. Sie sind als Offen für alle,
+Also: Hier findet ihr meine Gedanken, Experimente und Erkenntnisse. Sie sind offen für alle,
 die mitreden, anknüpfen oder das Ganze vielleicht besser machen. Schließlich ist die Zeit von heute
 so rasant, da werde ich im Nu auch schon zum alten Eisen gezählt – und solange ich noch fit im
 Code bin, sollte man das nutzen. 😄
 
-## Eltern-Aktivierung: Grillgut, Glitzer und gute Laune
+---
+
+## 2. Projektstruktur
+
+```
+Bildungsprogramm/
+├── README.md                   # Diese Datei (übergeordnete Dokumentation)
+├── install/                    # Installation-Skripte für alle Plattformen
+│   ├── install-linux.sh        # Linux-Installation (Bash)
+│   ├── install-macos.sh        # macOS / iOS-Installation (Bash/Zsh)
+│   ├── install-windows.cmd     # Windows-Installation (CMD)
+│   └── README.md               # Installations-Anleitung
+├── Projekt/                    # Flutter-App-Projekt
+│   ├── lib/                    # Quellcode (Dart)
+│   │   ├── main.dart           # Einstiegspunkt – runApp()
+│   │   ├── views/              # UI-Screens (HomeView)
+│   │   ├── models/             # Datenmodelle & DTOs (Platzhalter)
+│   │   ├── services/           # Business Logik & API-Clients (Platzhalter)
+│   │   ├── widgets/            # Wiederverwendbare Komponenten (Platzhalter)
+│   │   └── utils/              # Hilfsfunktionen (Platzhalter)
+│   ├── test/                   # Automatisierte Tests
+│   │   └── widget_test.dart    # Basis-Widget-Test
+│   ├── assets/                 # Statische Dateianhänge
+│   ├── pubspec.yaml            # Abhängigkeiten & Build-Konfiguration
+│   ├── analysis_options.yaml   # Lint- & Code-Qualitätsregeln
+│   ├── infrastruktur.md        # Detaillierte Infrastruktur-Dokumentation
+│   └── README.md               # App-spezifische Kurzdokumentation
+└── assets/                     # Root-Level Assets & Bilder
+    └── images/                 # Bilder (Community, Hintergrund, etc.)
+```
+
+---
+
+## 3. Konzept & Idee
+
+Das **Bildungsprogramm** ist ein Eltern-Kind-Programm, bei dem Eltern gemeinsam mit ihren Kindern
+Bildungsinhalte erschaffen. Das Ziel ist es, eine Community aufzubauen, in der Eltern aktiv werden
+und gemeinsam ein erlebnisreiches Bildungsprogramm gestalten.
+
+### Kernidee
+
+- **Gemeinsames Erstellen** von Bildungsinhalten durch Eltern und Kinder
+- **Community-Bildung** durch gemeinsame Events und Aktivitäten
+- **Motivation** durch Anreize wie Grillen, Musik und soziale Events
+
+> „Denn nur zusammen wird aus einem Bildungsprogramm ein Erlebnis, von dem noch die nächste Generation erzählt."
+
+---
+
+## 4. Eltern-Aktivierung
 
 Damit die Eltern bei dem Aufbau helfen und neues erschaffen, setze ich auch für sie ein paar Anreize.
 Denn seien wir mal ehrlich: Ein Bildungsprogramm baut sich nicht von allein. Da braucht es Väter,
@@ -29,26 +91,215 @@ Daumen. 😉
 
 ### Eltern-Grillevent in der Schule
 
-Der erste Anreiz für die Herren der Schöpfung: Feuer. Ganz einfach. Wer eine Wurst professionell
+Der erste Anreiz für die Herren der Schöpfung: **Feuer**. Ganz einfach. Wer eine Wurst professionell
 wendet, bekommt hier endlich mal die Anerkennung, die ihm sonst niemand zollt.
 
 ![Eltern-Grillevent in der Schule](assets/images/Community.jpg)
 
-Und die Damen? Die sorgen dafür, dass es nicht nur nach Rauch riecht, sondern auch nach Salat,
-Kuchen und guter Organisation. Ohne sie wäre das hier ein Grillabend unter Männern – also ein
-Haufen Kohle und keine Beilage. 😄
-
 ### Eltern-Vergnügen – auch ohne Kinder
 
-Und weil auch Eltern mal raus müssen (ja, wirklich), gibt es den zweiten Anreiz: die Bumsschuppen-
-Disco. Eintritt frei für alle, die mal wieder zeigen wollen, dass sie nicht nur Windeln und
+Und weil auch Eltern mal raus müssen (ja, wirklich), gibt es den zweiten Anreiz: die Eltern-Disko.
+Eintritt frei für alle, die mal wieder zeigen wollen, dass sie nicht nur Windeln und
 Hausaufgaben können.
 
 ![Eltern-Vergnügen – auch ohne Kinder](assets/images/ErwachsenProgrammWennEineWurstsichImGrillverirrt.jpg)
 
-Hier darf Mama dann mal so richtig glänzen – und Papa beweist beim Tanzen, dass er auch ohne
-Grillzange Haltung bewahren kann. Wer mitmacht, bekommt nicht nur ein Würstchen und ein Getränk,
-sondern auch neue Ideen, gute Laune und das Gefühl, wirklich etwas auf die Beine gestellt zu haben.
+---
 
-Also: Eltern an die Grillzange, Mütter auf die Tanzfläche – und alle gemeinsam ans Werk. Denn nur
-zusammen wird aus einem Bildungsprogramm ein Erlebnis, von dem noch die nächste Generation erzählt. 💪✨
+## 5. Technische Architektur
+
+### Architektur-Muster
+
+Das Projekt folgt einer **vereinfachten Clean Architecture**:
+
+| Schicht | Pfad | Beschreibung |
+|---------|------|-------------|
+| **Views** | `Projekt/lib/views/` | UI-Screens und Routes |
+| **Models** | `Projekt/lib/models/` | Datenmodelle und DTOs |
+| **Services** | `Projekt/lib/services/` | Business Logik und API-Clients |
+| **Widgets** | `Projekt/lib/widgets/` | Wiederverwendbare UI-Komponenten |
+| **Utils** | `Projekt/lib/utils/` | Extensions, Helper, Formatter |
+
+### Tech Stack
+
+| Bereich | Technologie | Version |
+|---------|-------------|---------|
+| Framework | [Flutter](https://flutter.dev) | SDK >=3.0.0 |
+| State Management | [provider](https://pub.dev/packages/provider) | ^6.1.2 |
+| Navigation | [go_router](https://pub.dev/packages/go_router) | ^14.0.0 |
+| HTTP Client | [dio](https://pub.dev/packages/dio) | ^5.4.0 |
+| i18n | [intl](https://pub.dev/packages/intl) | ^0.19.0 |
+| IDs | [uuid](https://pub.dev/packages/uuid) | ^4.3.3 |
+| Linting | [flutter_lints](https://pub.dev/packages/flutter_lints) | ^4.0.0 |
+
+### Konventionen
+
+| Regel | Detail |
+|-------|--------|
+| Benennung (Variablen) | `camelCase` |
+| Benennung (Klassen) | `PascalCase` |
+| Dateinamen | `snake_case` |
+| Imports | Relative Pfade ab `lib/` |
+| Widgets | Stateless bevorzugen, nur bei Notwendigkeit Stateful |
+
+Siehe auch: [infrastruktur.md](Projekt/infrastruktur.md) für vollständige technische Dokumentation.
+
+---
+
+## 6. App-Projekt (`Projekt/`)
+
+Die eigentliche Flutter-App befindet sich im Unterverzeichnis `Projekt/`.
+
+### App-Details
+
+| Feld | Wert |
+|------|------|
+| **Name** | `bildungsprogramm_app` |
+| **Beschreibung** | Flutter-App für das Bildungsprogramm |
+| **Version** | `1.0.0+1` |
+| **SDK** | Dart `>=3.0.0 <4.0.0` |
+
+### Aktuelle App-Funktionalität
+
+- **Startbildschirm** (`HomeScreen` in `lib/main.dart`): Begrüßungstext
+- **Platzhalter-View** (`HomeView` in `lib/views/home_view.dart`): Erweiterte UI-View
+- **Test**: Basis-Widget-Test prüft den Willkommenstext
+
+### App-README
+
+Siehe auch: [Projekt/README.md](Projekt/README.md)
+
+### Infrastruktur-Dokumentation
+
+Siehe auch: [Projekt/infrastruktur.md](Projekt/infrastruktur.md)
+
+---
+
+## 7. Installation-Skripte (`install/`)
+
+Dieser Ordner enthält plattformübergreifende Installation-Skripte, um das Projekt **from scratch** einzurichten.
+
+### Schnelle Installation
+
+| Plattform | Skript | Befehl |
+|-----------|--------|--------|
+| **Linux** | `install/install-linux.sh` | `chmod +x install/install-linux.sh && ./install/install-linux.sh` |
+| **macOS / iOS** | `install/install-macos.sh` | `chmod +x install/install-macos.sh && ./install/install-macos.sh` |
+| **Windows** | `install/install-windows.cmd` | Doppelklick oder `.\install\install-windows.cmd` |
+
+### Was die Skripte tun
+
+1. **Prüfen** verfügbare Tools (Git, Flutter SDK)
+2. **Installieren** fehlende Abhängigkeiten
+3. **Einrichten** Flutter SDK (falls nicht vorhanden)
+4. **Installieren** plattformspezifische Dependencies
+5. **Initialisieren** das Projekt (`flutter pub get`)
+6. **Starten** die App automatisch (nach Bestätigung)
+
+### Plattform-spezifische Details
+
+- **Linux:** Desktop-Target (GTK3), Android ADB, Chrome
+- **macOS/iOS:** Cocoa-Desktop, iOS-Simulator, CocoaPods
+- **Windows:** Visual Studio Build Tools, Android ADB
+
+Siehe auch: [install/README.md](install/README.md)
+
+---
+
+## 7. Assets
+
+| Asset | Pfad | Beschreibung |
+|-------|------|-------------|
+| Hero Image | `assets/images/1BildSagtMehrAls1000Worte.jpg` | Hauptbild / Hero-Bild |
+| Community | `assets/images/Community.jpg` | Eltern-Grillevent in der Schule |
+| Eltern-Disko | `assets/images/ErwachsenProgrammWennEineWurstsichImGrillverirrt.jpg` | Eltern-Vergnügen ohne Kinder |
+
+Die App enthält ebenfalls ein `assets/` Verzeichnis für zukünftige Bilddateien und Fonts.
+
+---
+
+## 8. Schnellstart
+
+### Voraussetzungen
+
+- [Flutter SDK](https://flutter.dev/docs/get-started/install) >= 3.0.0
+- [Android Studio](https://developer.android.com/studio) oder VS Code
+- [Xcode](https://developer.apple.com/xcode/) (macOS, für iOS-Builds)
+
+### Automatische Installation (from scratch)
+
+Das einfachste Setup: Ein Skript, alles automatisch.
+
+```bash
+# Linux
+chmod +x install/install-linux.sh && ./install/install-linux.sh
+
+# macOS / iOS
+chmod +x install/install-macos.sh && ./install/install-macos.sh
+
+# Windows (PowerShell oder CMD)
+.\install\install-windows.cmd
+```
+
+Siehe auch: [install/README.md](install/README.md) für vollständige Installations-Anleitung.
+
+### Manuelles Setup
+
+```bash
+# In das App-Verzeichnis wechseln
+cd Projekt
+
+# Abhängigkeiten installieren
+flutter pub get
+
+# App starten
+flutter run
+
+# Web-Version
+flutter run -d chrome
+```
+
+### Tests ausführen
+
+```bash
+flutter test
+```
+
+### Code-Qualität prüfen
+
+```bash
+flutter analyze
+```
+
+---
+
+## 9. Referenzen
+
+| Dokument | Pfad | Inhalt |
+|----------|------|--------|
+| App README | [Projekt/README.md](Projekt/README.md) | Kurzdokumentation der Flutter-App |
+| Infrastruktur | [Projekt/infrastruktur.md](Projekt/infrastruktur.md) | Vollständige technische Infrastruktur-Dokumentation |
+| App Konfiguration | [Projekt/pubspec.yaml](Projekt/pubspec.yaml) | Abhängigkeiten, Assets, Build-Konfiguration |
+| Lint-Konfiguration | [Projekt/analysis_options.yaml](Projekt/analysis_options.yaml) | Code-Qualitätsregeln |
+| App Einstiegspunkt | [Projekt/lib/main.dart](Projekt/lib/main.dart) | `runApp()` und `HomeScreen` |
+| View (Platzhalter) | [Projekt/lib/views/home_view.dart](Projekt/lib/views/home_view.dart) | `HomeView` Widget |
+| Models (Platzhalter) | [Projekt/lib/models/models.dart](Projekt/lib/models/models.dart) | Datenmodelle |
+| Services (Platzhalter) | [Projekt/lib/services/services.dart](Projekt/lib/services/services.dart) | Business Logik |
+| Widgets (Platzhalter) | [Projekt/lib/widgets/widgets.dart](Projekt/lib/widgets/widgets.dart) | Wiederverwendbare Widgets |
+| Utils (Platzhalter) | [Projekt/lib/utils/utils.dart](Projekt/lib/utils/utils.dart) | Hilfsfunktionen |
+| Widget-Test | [Projekt/test/widget_test.dart](Projekt/test/widget_test.dart) | Willkommenstext-Test |
+
+### Externe Referenzen
+
+| Ressource | Link |
+|-----------|------|
+| Flutter Docs | https://flutter.dev/docs |
+| Dart Language | https://dart.dev/guides |
+| Pub Packages | https://pub.dev |
+| go_router | https://pub.dev/packages/go_router |
+| provider | https://pub.dev/packages/provider |
+| dio | https://pub.dev/packages/dio |
+
+---
+
+*Projekt: Bildungsprogramm | Version: 1.0.0+1 | Erstellt: 2026*
