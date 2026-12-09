@@ -172,6 +172,13 @@ class _MaterialTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final link = material.contentUrl?.trim().isNotEmpty == true
+        ? material.contentUrl
+        : material.filePath?.trim().isNotEmpty == true
+        ? material.filePath
+        : null;
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       child: ListTile(
@@ -184,9 +191,26 @@ class _MaterialTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-        trailing: Text(
-          Fmt.capitalize(material.materialType),
-          style: Theme.of(context).textTheme.labelSmall,
+        onTap: () => openExternalLink(
+          context,
+          link,
+          emptyMessage:
+              'Für dieses Material ist noch kein Link hinterlegt.',
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              Fmt.capitalize(material.materialType),
+              style: theme.textTheme.labelSmall,
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.open_in_new,
+              size: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
         ),
       ),
     );

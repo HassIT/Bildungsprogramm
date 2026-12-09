@@ -85,13 +85,13 @@ INSERT IGNORE INTO events (id, course_id, title, description, location, start_ti
 -- ---------------------------------------------------------------------------
 -- Bildungsmaterialien
 -- ---------------------------------------------------------------------------
-INSERT IGNORE INTO learning_materials (id, course_id, title, description, material_type, file_size_bytes) VALUES
-('998c0cbc-f526-52b6-bab1-926bca431d7e', '0e1c0247-bae2-5e42-b845-76b55215612b', 'Bastel-Anleitung Fabelwesen', 'Schritt-für-Schritt Anleitung zum Basteln', 'dokument',      NULL),
-('aa1279bc-8c14-5b61-9126-c727a067b6a6', '0e1c0247-bae2-5e42-b845-76b55215612b', 'Material-Liste',              'Alle benötigten Materialien',               'dokument',      NULL),
-('cc83b2e0-313f-52cb-a143-4604a86880f8', '710d916e-5f9d-52ba-add3-9634d99a52d4', 'Pflanzen-Bestimmung',         'Wald- und Wiesenpflanzen erkennen',         'link',          NULL),
-('ce94a1a9-b0d5-535a-a20f-e7d28456be74', '0b58220c-33dc-55d9-84ba-dd657d8a012c', 'Grundteig-Rezept',            'Basis für Pizza, Flammkuchen und mehr',     'dokument',      NULL),
-('052342a4-498d-5edd-a803-73ecc2751f11', '6c56c0a1-3f37-596c-b825-aa2ecdf46f1f', 'Laut-Buchstabentabelle',      'Alphabet und Aussprache',                   'präsentation',  NULL),
-('569481f5-bdce-5455-8807-0bf4212ae0e5', '4275cc79-510c-555e-b742-7876614b7357', 'iPad-Einführung',             'Erste Schritte mit dem Tablet',             'video',         NULL);
+INSERT IGNORE INTO learning_materials (id, course_id, title, description, material_type, file_size_bytes, content_url) VALUES
+('998c0cbc-f526-52b6-bab1-926bca431d7e', '0e1c0247-bae2-5e42-b845-76b55215612b', 'Bastel-Anleitung Fabelwesen', 'Schritt-für-Schritt Anleitung zum Basteln', 'dokument',      NULL, 'https://de.wikipedia.org/wiki/Fabelwesen'),
+('aa1279bc-8c14-5b61-9126-c727a067b6a6', '0e1c0247-bae2-5e42-b845-76b55215612b', 'Material-Liste',              'Alle benötigten Materialien',               'dokument',      NULL, 'https://www.google.com/search?q=Bastelmaterial+Liste+Grundschule'),
+('cc83b2e0-313f-52cb-a143-4604a86880f8', '710d916e-5f9d-52ba-add3-9634d99a52d4', 'Pflanzen-Bestimmung',         'Wald- und Wiesenpflanzen erkennen',         'link',          NULL, 'https://de.wikipedia.org/wiki/Pflanzenbestimmung'),
+('ce94a1a9-b0d5-535a-a20f-e7d28456be74', '0b58220c-33dc-55d9-84ba-dd657d8a012c', 'Grundteig-Rezept',            'Basis für Pizza, Flammkuchen und mehr',     'dokument',      NULL, 'https://de.wikipedia.org/wiki/Pizzateig'),
+('052342a4-498d-5edd-a803-73ecc2751f11', '6c56c0a1-3f37-596c-b825-aa2ecdf46f1f', 'Laut-Buchstabentabelle',      'Alphabet und Aussprache',                   'präsentation',  NULL, 'https://de.wikipedia.org/wiki/Anlauttabelle'),
+('569481f5-bdce-5455-8807-0bf4212ae0e5', '4275cc79-510c-555e-b742-7876614b7357', 'iPad-Einführung',             'Erste Schritte mit dem Tablet',             'video',         NULL, 'https://www.youtube.com/results?search_query=iPad+Einf%C3%BChrung+Kinder');
 
 -- ---------------------------------------------------------------------------
 -- Anmeldungen

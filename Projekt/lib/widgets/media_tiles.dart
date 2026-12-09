@@ -16,6 +16,12 @@ class VideoTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        onTap: () => openExternalLink(
+          context,
+          video.url,
+          fallbackQuery: [video.titel, video.kanal].where((e) => e.isNotEmpty).join(' '),
+          emptyMessage: 'Für dieses Video ist kein Link hinterlegt.',
+        ),
         leading: Container(
           width: 44,
           height: 44,
@@ -38,9 +44,19 @@ class VideoTile extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        trailing: video.schwierigkeit != null
-            ? StatusChip(status: video.schwierigkeit!, compact: true)
-            : null,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (video.schwierigkeit != null)
+              StatusChip(status: video.schwierigkeit!, compact: true),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.open_in_new,
+              size: 18,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
       ),
     );
   }
