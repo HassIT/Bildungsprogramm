@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS jushua_tree (
     lernzeit_min        INT,
     voraussetzung_id    INT,
     mime_id             VARCHAR(10),
+    youtube_video_ids TEXT,
     FOREIGN KEY (parent_id)   REFERENCES jushua_tree(id) ON DELETE SET NULL,
     FOREIGN KEY (voraussetzung_id) REFERENCES jushua_tree(id) ON DELETE SET NULL,
     FOREIGN KEY (mime_id)     REFERENCES mime_references(id) ON DELETE SET NULL,
@@ -62,3 +63,25 @@ CREATE TABLE IF NOT EXISTS community_notes (
 CREATE INDEX idx_notes_tree ON community_notes(tree_id);
 CREATE INDEX idx_notes_kategorie ON community_notes(kategorie);
 CREATE INDEX idx_notes_autor ON community_notes(autor);
+
+-- ---------------------------------------------------------------------------
+-- YouTube-Videos (externe Lernvideos pro Wissens-Knoten)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS youtube_videos (
+    id              INT            PRIMARY KEY AUTO_INCREMENT,
+    tree_id         INT            NOT NULL,
+    video_id        VARCHAR(20)    NOT NULL,
+    titel           VARCHAR(255)   NOT NULL,
+    beschreibung    TEXT,
+    kanal           VARCHAR(100)   NOT NULL,
+    dauer           VARCHAR(10),
+    thumbnail_url   VARCHAR(500),
+    url             VARCHAR(500)   NOT NULL,
+    sprach          VARCHAR(10)    NOT NULL DEFAULT 'de',
+    Schwierigkeit   VARCHAR(20),
+    FOREIGN KEY (tree_id) REFERENCES jushua_tree(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX idx_yt_tree ON youtube_videos(tree_id);
+CREATE INDEX idx_yt_sprache ON youtube_videos(sprach);
+CREATE INDEX idx_yt_kanal ON youtube_videos(kanal);
