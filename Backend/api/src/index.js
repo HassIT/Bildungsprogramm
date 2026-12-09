@@ -2,6 +2,7 @@
 
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const config = require('./config');
 const db = require('./db');
 const { HttpError } = require('./http');
@@ -51,12 +52,19 @@ app.get('/', (_req, res) => {
       'GET /api/tree/:id',
       'GET /api/tree/:id/descendants',
       'GET /api/videos',
+      'GET /api/videos/:id',
+      'GET /api/materials/:id',
       'GET /api/notes',
       'GET /api/mime',
       'GET /api/config',
     ],
   });
 });
+
+// Statische Medien (Lernclips) – über /api/media erreichbar.
+app.use('/api/media', express.static(path.join(__dirname, '..', 'media'), {
+  maxAge: '1h',
+}));
 
 app.use('/api/courses', require('./routes/courses'));
 app.use('/api/events', require('./routes/events'));
@@ -65,6 +73,7 @@ app.use('/api/registrations', require('./routes/registrations'));
 app.use('/api/feedback', require('./routes/feedback'));
 app.use('/api/tree', require('./routes/tree'));
 app.use('/api/videos', require('./routes/videos'));
+app.use('/api/materials', require('./routes/materials'));
 app.use('/api/notes', require('./routes/notes'));
 app.use('/api', require('./routes/meta'));
 

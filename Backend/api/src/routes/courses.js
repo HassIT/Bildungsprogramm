@@ -60,8 +60,10 @@ router.get('/:id', asyncHandler(async (req, res) => {
       [course.id],
     ),
     db.query(
-      `SELECT id, title, description, content_url AS contentUrl, file_path AS filePath,
-              material_type AS materialType, file_size_bytes AS fileSizeBytes,
+      `SELECT id, title, description,
+              material_type AS materialType,
+              CASE WHEN content IS NULL OR content = '' THEN 0 ELSE 1 END AS hasContent,
+              file_size_bytes AS fileSizeBytes,
               download_count AS downloadCount
        FROM learning_materials
        WHERE course_id = ? AND deleted_at IS NULL

@@ -57,7 +57,9 @@ Bildungsprogramm/
 │   │   ├── 01-schema/          # Kern-Tabellen
 │   │   ├── 02-seed/            # Beispieldaten (Kurse, Personen, Events)
 │   │   ├── 03-jushua-tree/     # Wissensbaum: Schema + Seed
-│   │   └── 04-youtube/         # YouTube-Videos zum Wissensbaum
+│   │   ├── 04-youtube/         # YouTube-Videos zum Wissensbaum
+│   │   ├── 05-content/         # Beschreibungen + Transkripte
+│   │   └── 06-media/           # Lernclip-URLs (über /api/media)
 │   ├── nginx/                  # Nginx Reverse Proxy / API-Gateway
 │   ├── scripts/                # Hilfs-Skripte (migrate.sh, init-database.sh)
 │   ├── data/                   # Docker Volumes
@@ -189,6 +191,7 @@ Die eigentliche Flutter-App befindet sich im Unterverzeichnis `Projekt/`.
 - **Kurse** (`courses_view.dart`, `course_detail_view.dart`): Suche, Statusfilter, Termine und Materialien
 - **Events** (`events_view.dart`): kommende und alle Termine inkl. Auslastung
 - **Wissensbaum** (`tree_view.dart`, `tree_detail_view.dart`): Suche, Hierarchie, Videos und Community-Notizen
+- **Video-Wiedergabe**: Beim Aufklappen eines Videos werden Beschreibung, Lernclip (MP4) und Transkript direkt in der Seite angezeigt. Die Clips erzeugt `Backend/scripts/generate-videos.py` (ffmpeg) und die API liefert sie unter `/api/media/videos/<id>.mp4`.
 - **Personen** (`persons_view.dart`, `person_detail_view.dart`): Rollenfilter, Familienbeziehungen und Anmeldungen
 - **Responsive Shell**: NavigationBar auf Mobilgeräten, NavigationRail ab 900 px
 - **API-Anbindung**: typisierte Modelle und Services über Dio, konfigurierbar per `--dart-define=API_BASE_URL=…`
@@ -246,7 +249,10 @@ chmod +x start-backend.sh
 | GET/POST/PATCH/DELETE | `/api/registrations…` | Anmeldungen verwalten |
 | GET/POST | `/api/feedback` | Feedback lesen/anlegen |
 | GET | `/api/tree`, `/api/tree/:id`, `/api/tree/:id/descendants` | Wissensbaum |
-| GET | `/api/videos`, `/api/notes`, `/api/mime`, `/api/config` | Zusatzdaten |
+| GET | `/api/videos`, `/api/videos/:id` | Videos inkl. Beschreibung/Transkript |
+| GET | `/api/media/videos/:id.mp4` | Lernclip als MP4 |
+| GET | `/api/materials/:id` | Material inkl. standardisiertem Inhalt |
+| GET | `/api/notes`, `/api/mime`, `/api/config` | Zusatzdaten |
 
 Antwortformat: `{ "data": …, "meta": { "total", "limit", "offset" } }`.
 Fehler: `{ "error": { "code", "message" } }`.
@@ -261,6 +267,8 @@ Vollständige Referenz: [Backend/api/README.md](Backend/api/README.md).
 3. `02-seed/seed.sql`
 4. `03-jushua-tree/seed.sql`
 5. `04-youtube/seed.sql`
+6. `05-content/seed.sql`
+7. `06-media/seed.sql`
 
 Alle Skripte sind idempotent (`INSERT IGNORE` mit festen UUIDs) und können erneut laufen.
 

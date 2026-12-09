@@ -63,6 +63,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-bp_secret_2026}
     ports:
       - "${API_SERVICE_PORT:-4000}:4000"
+    volumes:
+      - ./api/media:/app/media:ro
     depends_on:
       db:
         condition: service_healthy

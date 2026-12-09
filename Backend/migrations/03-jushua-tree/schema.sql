@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS youtube_videos (
     video_id      VARCHAR(32)  NOT NULL,
     titel         VARCHAR(255) NOT NULL,
     beschreibung  TEXT,
+    transkript    LONGTEXT,
     kanal         VARCHAR(100) NOT NULL,
     dauer         VARCHAR(10),
     thumbnail_url VARCHAR(500),
@@ -95,3 +96,6 @@ CREATE TABLE IF NOT EXISTS youtube_videos (
     INDEX idx_yt_kanal (kanal),
     INDEX idx_yt_titel (titel)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Bestehende Datenbanken nachziehen.
+ALTER TABLE youtube_videos ADD COLUMN IF NOT EXISTS transkript LONGTEXT AFTER beschreibung;

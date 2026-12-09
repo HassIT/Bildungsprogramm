@@ -5,9 +5,10 @@ class LearningMaterial {
     required this.id,
     required this.title,
     this.description,
-    this.contentUrl,
-    this.filePath,
+    this.content,
+    this.courseName,
     this.materialType = 'dokument',
+    this.hasContent = false,
     this.fileSizeBytes,
     this.downloadCount = 0,
   });
@@ -15,9 +16,10 @@ class LearningMaterial {
   final String id;
   final String title;
   final String? description;
-  final String? contentUrl;
-  final String? filePath;
+  final String? content;
+  final String? courseName;
   final String materialType;
+  final bool hasContent;
   final int? fileSizeBytes;
   final int downloadCount;
 
@@ -26,9 +28,11 @@ class LearningMaterial {
       id: readString(json['id']),
       title: readString(json['title']),
       description: readStringOrNull(json['description']),
-      contentUrl: readStringOrNull(json['contentUrl']),
-      filePath: readStringOrNull(json['filePath']),
+      content: readStringOrNull(json['content']),
+      courseName: readStringOrNull(json['courseName']),
       materialType: readString(json['materialType'], 'dokument'),
+      hasContent: readBool(json['hasContent']) ||
+          (json['content'] != null && readString(json['content']).isNotEmpty),
       fileSizeBytes: readIntOrNull(json['fileSizeBytes']),
       downloadCount: readInt(json['downloadCount']),
     );

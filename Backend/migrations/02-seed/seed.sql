@@ -85,13 +85,136 @@ INSERT IGNORE INTO events (id, course_id, title, description, location, start_ti
 -- ---------------------------------------------------------------------------
 -- Bildungsmaterialien
 -- ---------------------------------------------------------------------------
-INSERT IGNORE INTO learning_materials (id, course_id, title, description, material_type, file_size_bytes, content_url) VALUES
-('998c0cbc-f526-52b6-bab1-926bca431d7e', '0e1c0247-bae2-5e42-b845-76b55215612b', 'Bastel-Anleitung Fabelwesen', 'Schritt-für-Schritt Anleitung zum Basteln', 'dokument',      NULL, 'https://de.wikipedia.org/wiki/Fabelwesen'),
-('aa1279bc-8c14-5b61-9126-c727a067b6a6', '0e1c0247-bae2-5e42-b845-76b55215612b', 'Material-Liste',              'Alle benötigten Materialien',               'dokument',      NULL, 'https://www.google.com/search?q=Bastelmaterial+Liste+Grundschule'),
-('cc83b2e0-313f-52cb-a143-4604a86880f8', '710d916e-5f9d-52ba-add3-9634d99a52d4', 'Pflanzen-Bestimmung',         'Wald- und Wiesenpflanzen erkennen',         'link',          NULL, 'https://de.wikipedia.org/wiki/Pflanzenbestimmung'),
-('ce94a1a9-b0d5-535a-a20f-e7d28456be74', '0b58220c-33dc-55d9-84ba-dd657d8a012c', 'Grundteig-Rezept',            'Basis für Pizza, Flammkuchen und mehr',     'dokument',      NULL, 'https://de.wikipedia.org/wiki/Pizzateig'),
-('052342a4-498d-5edd-a803-73ecc2751f11', '6c56c0a1-3f37-596c-b825-aa2ecdf46f1f', 'Laut-Buchstabentabelle',      'Alphabet und Aussprache',                   'präsentation',  NULL, 'https://de.wikipedia.org/wiki/Anlauttabelle'),
-('569481f5-bdce-5455-8807-0bf4212ae0e5', '4275cc79-510c-555e-b742-7876614b7357', 'iPad-Einführung',             'Erste Schritte mit dem Tablet',             'video',         NULL, 'https://www.youtube.com/results?search_query=iPad+Einf%C3%BChrung+Kinder');
+INSERT INTO learning_materials (id, course_id, title, description, material_type, file_size_bytes, content_url, content) VALUES
+('998c0cbc-f526-52b6-bab1-926bca431d7e', '0e1c0247-bae2-5e42-b845-76b55215612b', 'Bastel-Anleitung Fabelwesen', 'Schritt-für-Schritt Anleitung zum Basteln', 'dokument', NULL, NULL, '## Das brauchst du
+- Toilettenpapierrollen oder Pappröhren
+- Buntes Tonpapier und Filzreste
+- Wackelaugen, Federn, Glitzersteine
+- Schere, Klebestift und Flüssigkleber
+- Wasserfarben oder Filzstifte
+
+## Schritt für Schritt
+1. Grundkörper formen: Die Pappröhre flach drücken und an den Enden leicht einbiegen, damit Ohren oder Flügel entstehen.
+2. Anmalen: Zuerst mit Wasserfarbe grundieren und trocknen lassen. Filzstifte halten besser auf trockener Farbe.
+3. Gesicht gestalten: Wackelaugen aufkleben, Nase und Mund mit Filzstift zeichnen.
+4. Extras ergänzen: Federn, Filzflügel oder eine Mähne aus Wollfäden ankleben.
+5. Trocknen lassen: Mindestens 30 Minuten stehen lassen, bevor gespielt wird.
+
+## Tipp
+Erfundene Namen machen die Wesen lebendig. Überlegt euch gemeinsam eine kleine Geschichte zu jedem Fabelwesen.
+
+## Für die ganz Kleinen
+Ab 4 Jahren mit Unterstützung: Augen und große Teile aufkleben lassen, das Schneiden übernimmt eine erwachsene Person.'),
+('aa1279bc-8c14-5b61-9126-c727a067b6a6', '0e1c0247-bae2-5e42-b845-76b55215612b', 'Material-Liste', 'Alle benötigten Materialien', 'dokument', NULL, NULL, '## Grundausstattung
+- Tonpapier DIN A4, 1 Packung, bunte Mischung
+- Kinderschere, 1 pro Kind, abgerundete Spitzen
+- Klebestift, 1 pro Kind, lösungsmittelfrei
+- Wasserfarben, 1 Kasten pro Gruppe, mit Deckweiß
+- Pinsel, 2 pro Kind, dünn und breit
+- Wachsmalstifte, 1 Kasten pro Gruppe, abwaschbar
+
+## Deko- und Bastelmaterial
+- Wackelaugen in verschiedenen Größen
+- Federn und Filzreste
+- Wollfäden und Kordel
+- Glitzersteine und Sticker
+- Gesammelte Toilettenpapierrollen
+
+## Wichtig
+Bitte keine Materialien mit scharfen Kanten oder starkem Geruch mitbringen. Bei Kleinteilen auf Kinder unter 3 Jahren achten.'),
+('cc83b2e0-313f-52cb-a143-4604a86880f8', '710d916e-5f9d-52ba-add3-9634d99a52d4', 'Pflanzen-Bestimmung', 'Wald- und Wiesenpflanzen erkennen', 'link', NULL, NULL, '## Vorgehen
+1. Standort notieren: Waldboden, Wiese, Wegrand oder Ufer.
+2. Blätter ansehen: Form, Rand, Anordnung und Nervatur.
+3. Blüte prüfen: Farbe, Anzahl der Blütenblätter, Blütenstand.
+4. Geruch testen: vorsichtig an zerriebenen Blättern riechen.
+5. Mit Bestimmungsbuch abgleichen: mindestens zwei Merkmale müssen passen.
+
+## Häufige Pflanzen
+- Gänseblümchen: weiße Blüte mit gelber Mitte, bodennah; Wiese und Rasen
+- Löwenzahn: gelbe Blüte, gezackte Blätter, Milchsaft; Wiese und Wegrand
+- Spitzwegerich: lange Blätter mit Längsnerven; Wegrand und Wiese
+- Efeu: immergrün, kletternd, gelappte Blätter; Wald und Mauer
+- Buchenblatt: elliptisch mit gezacktem Rand; Laubwald
+
+## Sicherheit
+Pflanzen nie probieren. Giftige Doppelgänger sind häufig. Im Zweifel nicht anfassen und Fotos für die Nachbestimmung machen.'),
+('ce94a1a9-b0d5-535a-a20f-e7d28456be74', '0b58220c-33dc-55d9-84ba-dd657d8a012c', 'Grundteig-Rezept', 'Basis für Pizza, Flammkuchen und mehr', 'dokument', NULL, NULL, '## Zutaten für 4 Portionen
+- 500 g Weizenmehl Type 550
+- 300 ml lauwarmes Wasser
+- 21 g frische Hefe
+- 1 TL Salz
+- 2 EL Olivenöl
+- 1 Prise Zucker
+
+## Zubereitung
+1. Hefe mit lauwarmem Wasser und Zucker verrühren, 10 Minuten stehen lassen.
+2. Mehl und Salz mischen und in die Mitte eine Mulde drücken.
+3. Hefewasser und Öl hineingeben und alles 8 bis 10 Minuten zu einem glatten Teig kneten.
+4. Teig abdecken und an einem warmen Ort etwa 60 Minuten gehen lassen.
+5. Nochmals kurz durchkneten, ausrollen und belegen.
+6. Bei 220 Grad Ober- und Unterhitze etwa 12 bis 15 Minuten backen.
+
+## Tipp
+Für einen besonders knusprigen Boden den Teig sehr dünn ausrollen und das Blech vorheizen. Der Teig lässt sich gut einfrieren.'),
+('052342a4-498d-5edd-a803-73ecc2751f11', '6c56c0a1-3f37-596c-b825-aa2ecdf46f1f', 'Laut-Buchstabentabelle', 'Alphabet und Aussprache', 'präsentation', NULL, NULL, '## Das Alphabet
+- A a: wie in Apfel
+- B b: wie in Ball
+- C c: wie in Computer
+- D d: wie in Dose
+- E e: wie in Elefant
+- F f: wie in Fisch
+- G g: wie in Garten
+- H h: wie in Haus
+- I i: wie in Insel
+- J j: wie in Jahr
+- K k: wie in Katze
+- L l: wie in Lampe
+- M m: wie in Maus
+- N n: wie in Nase
+- O o: wie in Ofen
+- P p: wie in Pilz
+- Q q: wie in Quelle
+- R r: wie in Rose
+- S s: wie in Sonne
+- T t: wie in Tisch
+- U u: wie in Uhr
+- V v: wie in Vogel
+- W w: wie in Wasser
+- X x: wie in Xylophon
+- Y y: wie in Yoga
+- Z z: wie in Zebra
+
+## Hinweis
+Die Lautangaben sind eine Annäherung an das gesprochene Deutsch. Aussprache am besten gemeinsam üben und mit Hörbeispielen ergänzen.'),
+('569481f5-bdce-5455-8807-0bf4212ae0e5', '4275cc79-510c-555e-b742-7876614b7357', 'iPad-Einführung', 'Erste Schritte mit dem Tablet', 'video', NULL, NULL, '## 1. Gerät einschalten
+Die Taste an der oberen Kante gedrückt halten, bis das Apple-Logo erscheint. Zum Entsperren nach oben wischen und den Code eingeben.
+
+## 2. Wichtige Grundfunktionen
+- App öffnen: Symbol auf dem Home-Bildschirm antippen
+- Zurück: vom linken Rand nach rechts wischen oder Zurück-Pfeil tippen
+- Home: vom unteren Rand nach oben wischen
+- Mehrere Apps: nach oben wischen und kurz halten
+- Bildschirm sperren: Seitentaste drücken
+
+## 3. WLAN verbinden
+1. Einstellungen über das Zahnrad-Symbol öffnen.
+2. WLAN auswählen und aktivieren.
+3. Netzwerk antippen und Passwort eingeben.
+
+## 4. Sicherheitstipps
+- Bildschirmcode nicht weitergeben
+- Apps nur aus dem App Store installieren
+- Automatische Updates aktivieren
+- Bei Fragen eine Kursleitung ansprechen
+
+## Übung
+Öffne die Kamera-App und mache ein Foto vom Kursraum. Schau es dir an und lösche es danach wieder.')
+ON DUPLICATE KEY UPDATE
+    title = VALUES(title),
+    description = VALUES(description),
+    material_type = VALUES(material_type),
+    content = VALUES(content),
+    content_url = NULL;
 
 -- ---------------------------------------------------------------------------
 -- Anmeldungen

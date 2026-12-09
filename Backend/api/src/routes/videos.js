@@ -2,7 +2,7 @@
 
 const express = require('express');
 const db = require('../db');
-const { asyncHandler, buildWhere, intParam, pagination, sendData } = require('../http');
+const { asyncHandler, buildWhere, intParam, pagination, sendData, HttpError } = require('../http');
 
 const router = express.Router();
 
@@ -12,6 +12,26 @@ const baseSelect = `
     kanal, dauer, thumbnail_url AS thumbnailUrl, url, sprache, schwierigkeit
   FROM youtube_videos
 `;
+
+// Detailansicht inklusive Transkript (wird erst beim Öffnen geladen).
+router.get('/:id', asyncHandler(async (req, res) => {
+  const video = await db.one(
+    `SELECT
+       v.id, v.tree_id AS treeId, v.video_id AS videoId, v.titel, v.beschreibung,
+       v.transkript, v.kanal, v.dauer, v.thumbnail_url AS thumbnailUrl,
+       v.url, v.sprache, v.schwierigkeit, t.titel AS treeTitel
+     FROM youtube_videos v
+     JOIN jushua_tree t ON t.id = v.tree_id
+     WHERE v.id = ?`,
+    [req.params.id],
+  );
+
+  if (!video) {
+    throw new HttpError(404, 'not_found', 'Video nicht gefunden.');
+  }
+
+  sendData(res, video);
+}));
 
 router.get('/', asyncHandler(async (req, res) => {
   const { limit, offset } = pagination(req, { defaultLimit: 50, maxLimit: 200 });

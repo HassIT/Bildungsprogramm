@@ -124,6 +124,7 @@ CREATE TABLE IF NOT EXISTS learning_materials (
     course_id       UUID         NOT NULL,
     title           VARCHAR(255) NOT NULL,
     description     TEXT,
+    content         LONGTEXT,
     content_url     VARCHAR(500),
     file_path       VARCHAR(500),
     material_type   VARCHAR(50)  NOT NULL DEFAULT 'dokument'
@@ -138,6 +139,9 @@ CREATE TABLE IF NOT EXISTS learning_materials (
     INDEX idx_materials_course (course_id),
     INDEX idx_materials_type (material_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Bestehende Datenbanken nachziehen (MariaDB unterstützt IF NOT EXISTS).
+ALTER TABLE learning_materials ADD COLUMN IF NOT EXISTS content LONGTEXT AFTER description;
 
 -- ---------------------------------------------------------------------------
 -- Feedback / Bewertungen

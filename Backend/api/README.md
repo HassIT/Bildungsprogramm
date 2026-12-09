@@ -25,6 +25,9 @@ hinter Nginx und greift auf die MariaDB zu.
 | GET | `/api/tree/:id` | Knoten inkl. Kinder, Videos, Notizen und Pfad |
 | GET | `/api/tree/:id/descendants` | Kompletter Teilbaum (rekursive CTE) |
 | GET | `/api/videos` | YouTube-Videos (`treeId`, `sprache`, `q`) |
+| GET | `/api/videos/:id` | Video inkl. Beschreibung und Transkript |
+| GET | `/api/media/videos/:id.mp4` | Lernclip als MP4 (Range-Requests unterstützt) |
+| GET | `/api/materials/:id` | Lernmaterial inkl. standardisiertem Inhalt |
 | GET | `/api/notes` | Community-Notizen (`treeId`, `kategorie`, `verifiziert`) |
 | GET | `/api/mime` | MIME-Referenzen |
 | GET | `/api/config` | System-Einstellungen |

@@ -1,10 +1,13 @@
 export 'app_shell.dart';
 export 'async_view.dart';
+export 'content_panel.dart';
 export 'course_card.dart';
 export 'event_card.dart';
+export 'inline_video_player.dart';
 export 'media_tiles.dart';
 export 'person_card.dart';
 export 'section_header.dart';
 export 'stat_card.dart';
 export 'status_chip.dart';
+export 'structured_content.dart';
 export 'tree_node_card.dart';

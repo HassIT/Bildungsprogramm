@@ -40,6 +40,8 @@ MIGRATIONS=(
     "02-seed/seed.sql"
     "03-jushua-tree/seed.sql"
     "04-youtube/seed.sql"
+    "05-content/seed.sql"
+    "06-media/seed.sql"
 )
 
 run_sql() {

@@ -148,10 +148,20 @@ class _CourseHeader extends StatelessWidget {
   }
 }
 
-class _MaterialTile extends StatelessWidget {
+class _MaterialTile extends StatefulWidget {
   const _MaterialTile({required this.material});
 
   final LearningMaterial material;
+
+  @override
+  State<_MaterialTile> createState() => _MaterialTileState();
+}
+
+class _MaterialTileState extends State<_MaterialTile> {
+  bool _expanded = false;
+  Future<LearningMaterial>? _future;
+
+  LearningMaterial get material => widget.material;
 
   IconData get _icon {
     switch (material.materialType) {
@@ -170,48 +180,106 @@ class _MaterialTile extends StatelessWidget {
     }
   }
 
+  void _toggle() {
+    if (_expanded) {
+      setState(() => _expanded = false);
+      return;
+    }
+    if (!material.hasContent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Für dieses Material ist noch kein Inhalt hinterlegt.'),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _expanded = true;
+      _future = context.read<CourseService>().fetchMaterial(material.id);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        alignment: 0.1,
+      );
+    });
+  }
+
+  void _reload() {
+    setState(() {
+      _future = context.read<CourseService>().fetchMaterial(material.id);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final link = material.contentUrl?.trim().isNotEmpty == true
-        ? material.contentUrl
-        : material.filePath?.trim().isNotEmpty == true
-        ? material.filePath
-        : null;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-      child: ListTile(
-        leading: Icon(_icon),
-        title: Text(material.title),
-        subtitle: material.description == null
-            ? Text(Fmt.capitalize(material.materialType))
-            : Text(
-                material.description!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-        onTap: () => openExternalLink(
-          context,
-          link,
-          emptyMessage:
-              'Für dieses Material ist noch kein Link hinterlegt.',
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              Fmt.capitalize(material.materialType),
-              style: theme.textTheme.labelSmall,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          ListTile(
+            leading: Icon(_icon),
+            title: Text(material.title),
+            subtitle: material.description == null
+                ? Text(Fmt.capitalize(material.materialType))
+                : Text(
+                    material.description!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+            onTap: _toggle,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  Fmt.capitalize(material.materialType),
+                  style: theme.textTheme.labelSmall,
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  _expanded ? Icons.expand_less : Icons.expand_more,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Icon(
-              Icons.open_in_new,
-              size: 18,
-              color: theme.colorScheme.onSurfaceVariant,
+          ),
+          if (_expanded) ...[
+            const Divider(height: 1),
+            AsyncView<LearningMaterial>(
+              future: _future!,
+              onRetry: _reload,
+              loading: const Padding(
+                padding: EdgeInsets.all(28),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              builder: (context, detail) => ContentPanel(
+                title: detail.title,
+                description: detail.description,
+                sectionTitle: 'Inhalt',
+                onClose: _toggle,
+                meta: [
+                  if (detail.courseName != null)
+                    InfoChip(
+                      icon: Icons.school_outlined,
+                      label: detail.courseName!,
+                    ),
+                  InfoChip(
+                    icon: _icon,
+                    label: Fmt.capitalize(detail.materialType),
+                  ),
+                ],
+                child: StructuredContent(detail.content ?? ''),
+              ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }

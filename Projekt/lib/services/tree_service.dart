@@ -29,6 +29,12 @@ class TreeService {
     return KnowledgeNode.fromJson(json);
   }
 
+  /// Lädt ein Video inklusive Beschreibung und Transkript aus der API.
+  Future<YoutubeVideo> fetchVideo(int id) async {
+    final json = await _client.getObject('/api/videos/$id');
+    return YoutubeVideo.fromJson(json);
+  }
+
   List<KnowledgeNode> _toNodes(List<dynamic> rows) {
     return rows
         .whereType<Map<String, dynamic>>()

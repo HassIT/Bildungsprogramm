@@ -28,4 +28,10 @@ class CourseService {
     final json = await _client.getObject('/api/courses/$id');
     return Course.fromJson(json);
   }
+
+  /// Lädt ein Material inklusive standardisiertem Inhalt aus der API.
+  Future<LearningMaterial> fetchMaterial(String id) async {
+    final json = await _client.getObject('/api/materials/$id');
+    return LearningMaterial.fromJson(json);
+  }
 }

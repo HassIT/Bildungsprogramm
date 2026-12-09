@@ -8,5 +8,8 @@ data/
 api/node_modules/
 npm-debug.log*
 
+# Generierte Lernclips (scripts/generate-videos.py)
+api/media/videos/
+
 # Logs
 *.log

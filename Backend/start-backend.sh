@@ -90,6 +90,18 @@ log "Wende Datenbank-Migrationen an ..."
 "$SCRIPT_DIR/scripts/migrate.sh"
 
 # -----------------------------------------------------------------------------
+# 5b. Lernclips erzeugen (nur wenn noch keine vorhanden sind)
+# -----------------------------------------------------------------------------
+if command -v ffmpeg >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+    if ! compgen -G "$SCRIPT_DIR/api/media/videos/*.mp4" >/dev/null; then
+        log "Erzeuge Lernclips für die Videos (einmalig) ..."
+        python3 "$SCRIPT_DIR/scripts/generate-videos.py" || warn "Lernclips konnten nicht erzeugt werden."
+    fi
+else
+    warn "ffmpeg nicht gefunden – Lernclips werden nicht erzeugt."
+fi
+
+# -----------------------------------------------------------------------------
 # 6. Auf API warten
 # -----------------------------------------------------------------------------
 log "Warte auf API ..."
