@@ -12,6 +12,12 @@ app.disable('x-powered-by');
 app.use(cors({ origin: config.corsOrigin }));
 app.use(express.json({ limit: '1mb' }));
 
+// API-Antworten nicht cachen – verhindert veraltete CORS-/Datenantworten.
+app.use((_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 // Request-Log (kompakt, ohne sensible Daten)
 app.use((req, res, next) => {
   const started = Date.now();
