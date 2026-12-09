@@ -1,0 +1,38 @@
+import '../models/models.dart';
+import 'api_client.dart';
+
+class TreeService {
+  TreeService(this._client);
+
+  final ApiClient _client;
+
+  Future<List<KnowledgeNode>> fetchRoots() async {
+    final rows = await _client.getList('/api/tree');
+    return _toNodes(rows);
+  }
+
+  Future<List<KnowledgeNode>> fetchChildren(int parentId) async {
+    final rows = await _client.getList('/api/tree', query: {'parentId': parentId});
+    return _toNodes(rows);
+  }
+
+  Future<List<KnowledgeNode>> search(String query) async {
+    final rows = await _client.getList('/api/tree', query: {
+      'flat': 'true',
+      'q': query.trim(),
+    });
+    return _toNodes(rows);
+  }
+
+  Future<KnowledgeNode> fetchNode(int id) async {
+    final json = await _client.getObject('/api/tree/$id');
+    return KnowledgeNode.fromJson(json);
+  }
+
+  List<KnowledgeNode> _toNodes(List<dynamic> rows) {
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(KnowledgeNode.fromJson)
+        .toList(growable: false);
+  }
+}

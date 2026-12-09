@@ -1,0 +1,20 @@
+{
+  "name": "bildungsprogramm-api",
+  "version": "1.0.0",
+  "description": "REST-API für das Bildungsprogramm (Kurse, Events, Wissensbaum)",
+  "private": true,
+  "main": "src/index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5"
+  }
+}

@@ -1,0 +1,112 @@
+import 'package:flutter/material.dart';
+
+import '../models/models.dart';
+import 'status_chip.dart';
+
+class TreeNodeCard extends StatelessWidget {
+  const TreeNodeCard({
+    super.key,
+    required this.node,
+    this.onTap,
+    this.showDescription = true,
+  });
+
+  final KnowledgeNode node;
+  final VoidCallback? onTap;
+  final bool showDescription;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${node.id}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSecondaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      node.titel,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  StatusChip(status: node.status, compact: true),
+                ],
+              ),
+              if (showDescription && node.beschreibung != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  node.beschreibung!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (node.schwierigkeit != null)
+                    InfoChip(
+                      icon: Icons.signal_cellular_alt,
+                      label: _difficulty(node.schwierigkeit!),
+                    ),
+                  if (node.lernzeitMin != null)
+                    InfoChip(icon: Icons.schedule, label: '${node.lernzeitMin} Min.'),
+                  if (node.childCount > 0)
+                    InfoChip(icon: Icons.account_tree_outlined, label: '${node.childCount} Themen'),
+                  if (node.videoCount > 0)
+                    InfoChip(icon: Icons.play_circle_outline, label: '${node.videoCount} Videos'),
+                  if (node.noteCount > 0)
+                    InfoChip(icon: Icons.forum_outlined, label: '${node.noteCount} Notizen'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _difficulty(String value) {
+    switch (value) {
+      case 'basis':
+        return 'Basis';
+      case 'fortgeschritten':
+        return 'Fortgeschritten';
+      case 'experte':
+        return 'Experte';
+      default:
+        return value;
+    }
+  }
+}

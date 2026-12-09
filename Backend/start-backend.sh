@@ -1,168 +1,147 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Bildungsprogramm – Backend Start Skript
+# Bildungsprogramm – Backend starten
 # =============================================================================
-# Startet das komplette Backend: MariaDB, phpMyAdmin, Adminer, Nginx
-# und initialisiert die Datenbank.
+# Startet MariaDB, die REST-API, phpMyAdmin, Adminer und Nginx und wendet
+# anschließend alle Migrationen an.
 #
 # Verwendung:
-#   chmod +x start-backend.sh
-#   ./start-backend.sh
+#   ./start-backend.sh              # starten + Migrationen
+#   ./start-backend.sh --no-open    # ohne Browser zu öffnen
 # =============================================================================
 
 set -euo pipefail
 
-# --- Farben ---
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m'
 
-log()    { echo -e "${GREEN}[INFO]${NC} $1"; }
-warn()   { echo -e "${YELLOW}[WARN]${NC} $1"; }
-err()    { echo -e "${RED}[FEHLER]${NC} $1" >&2; }
+log()  { echo -e "${GREEN}[INFO]${NC} $1"; }
+warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
+err()  { echo -e "${RED}[FEHLER]${NC} $1" >&2; }
 
-# --- Skript-Verzeichnis ermitteln ---
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BACKEND_DIR="$(dirname "$SCRIPT_DIR")"
+cd "$SCRIPT_DIR"
+
+OPEN_BROWSER=1
+if [ "${1:-}" = "--no-open" ]; then
+    OPEN_BROWSER=0
+fi
 
 echo "============================================================"
 echo "  🎓 Bildungsprogramm – Backend Setup"
 echo "============================================================"
 echo ""
 
-# =============================================================================
-# Schritt 1: Verzeichnis-Struktur prüfen und erstellen
-# =============================================================================
-log "Prüfe Verzeichnis-Struktur..."
-
-mkdir -p "$BACKEND_DIR"/{data/mysql,data/mariadb,migrations/01-schema,migrations/02-seed,init,nginx,scripts}
-log "Verzeichnis-Struktur bereit."
-
-# =============================================================================
-# Schritt 2: .env Datei erstellen (falls nicht vorhanden)
-# =============================================================================
-ENV_FILE="$BACKEND_DIR/.env"
-
-if [ ! -f "$ENV_FILE" ]; then
-    log "Erstelle .env Datei..."
-    cp "$BACKEND_DIR/.env.example" "$ENV_FILE" 2>/dev/null || (
-        # Inline .env erstellen
-        cat > "$ENV_FILE" << 'ENVEOF'
-DB_ROOT_PASSWORD=bildungsprogramm_root
-DB_NAME=bildungsprogramm
-DB_USER=bp_user
-DB_PASSWORD=bp_secret_2026
-DB_PORT=3306
-PMA_PORT=8081
-ADMINER_PORT=9090
-API_PORT=8000
-ENVEOF
-    )
-    log ".env Datei erstellt."
-else
-    log ".env Datei existiert bereits."
-fi
-
-# .env laden
-if [ -f "$ENV_FILE" ]; then
-    export $(grep -v '^#' "$ENV_FILE" | xargs)
-fi
-
-# =============================================================================
-# Schritt 3: Docker Compose hochfahren
-# =============================================================================
-log "Starte Docker Compose..."
-
-cd "$BACKEND_DIR"
-
-if command -v docker &>/dev/null && docker compose version &>/dev/null; then
-    docker compose up -d --remove-orphans
-    log "Docker Compose Dienste gestartet."
-else
-    err "Docker Compose wurde nicht gefunden."
+# -----------------------------------------------------------------------------
+# 1. Docker prüfen
+# -----------------------------------------------------------------------------
+if ! command -v docker >/dev/null 2>&1; then
+    err "Docker wurde nicht gefunden. Bitte Docker installieren."
     exit 1
 fi
 
-echo ""
+if ! docker compose version >/dev/null 2>&1; then
+    err "Docker Compose (Plugin) wurde nicht gefunden."
+    exit 1
+fi
 
-# =============================================================================
-# Schritt 4: Warten bis MariaDB bereit ist
-# =============================================================================
-log "Warte auf MariaDB..."
+# -----------------------------------------------------------------------------
+# 2. .env anlegen
+# -----------------------------------------------------------------------------
+if [ ! -f .env ]; then
+    log "Erstelle .env aus .env.example ..."
+    cp .env.example .env
+fi
 
+set -a
+# shellcheck disable=SC1091
+. ./.env
+set +a
+
+# -----------------------------------------------------------------------------
+# 3. Dienste starten
+# -----------------------------------------------------------------------------
+log "Starte Docker Compose (MariaDB, API, Tools, Nginx) ..."
+docker compose up -d --build --remove-orphans
+
+# -----------------------------------------------------------------------------
+# 4. Auf MariaDB warten
+# -----------------------------------------------------------------------------
+log "Warte auf MariaDB ..."
 for i in $(seq 1 60); do
-    if docker exec bdp_mariadb mariadb-admin ping &>/dev/null; then
-        log "MariaDB ist bereit! ($i Sekunden)"
+    if docker exec bdp_mariadb mariadb-admin ping --silent >/dev/null 2>&1; then
+        log "MariaDB ist bereit (${i}s)."
         break
     fi
     if [ "$i" -eq 60 ]; then
         err "MariaDB wurde nach 60 Sekunden nicht bereit."
+        docker compose logs --tail=50 db >&2 || true
         exit 1
     fi
     sleep 1
 done
 
-# =============================================================================
-# Schritt 5: Datenbank initialisieren
-# =============================================================================
-log "Initialisiere Datenbank..."
+# -----------------------------------------------------------------------------
+# 5. Schema + Seed-Daten anwenden
+# -----------------------------------------------------------------------------
+log "Wende Datenbank-Migrationen an ..."
+"$SCRIPT_DIR/scripts/migrate.sh"
 
-# Schema anwenden
-log "  Wende Schema an..."
-docker exec -i bdp_mariadb mariadb -u root -p"$DB_ROOT_PASSWORD" "$DB_NAME" < "$BACKEND_DIR/migrations/01-schema/schema.sql" || (
-    # Falls Tabellen existieren, ignoriere Fehler
-    true
-)
-log "  Schema angewendet."
+# -----------------------------------------------------------------------------
+# 6. Auf API warten
+# -----------------------------------------------------------------------------
+log "Warte auf API ..."
+for i in $(seq 1 60); do
+    if curl -fsS "http://localhost:${API_SERVICE_PORT:-4000}/api/health" >/dev/null 2>&1; then
+        log "API ist bereit (${i}s)."
+        break
+    fi
+    if [ "$i" -eq 60 ]; then
+        warn "API ist noch nicht erreichbar. Logs:"
+        docker compose logs --tail=50 api >&2 || true
+        break
+    fi
+    sleep 1
+done
 
-# Seed-Daten anwenden
-log "  Wende Seed-Daten an..."
-docker exec -i bdp_mariadb mariadb -u root -p"$DB_ROOT_PASSWORD" "$DB_NAME" < "$BACKEND_DIR/migrations/02-seed/seed.sql" || true
-log "  Seed-Daten angewendet."
-
+# -----------------------------------------------------------------------------
+# 7. Zusammenfassung
+# -----------------------------------------------------------------------------
 echo ""
-
-# =============================================================================
-# Schritt 6: Status anzeigen
-# =============================================================================
 echo "============================================================"
-echo "  ✅ Backend erfolgreich eingerichtet!"
+echo "  ✅ Backend erfolgreich gestartet!"
 echo "============================================================"
 echo ""
-echo "Verfügbare Dienste:"
-echo "  ┌──────────────────────────────────────────────────────────────┐"
-echo "  │ MariaDB     │ localhost:3306     │ Hauptdatenbank            │"
-echo "  │ phpMyAdmin  │ localhost:8081     │ Web-Datenbankverwaltung   │"
-echo "  │ Adminer     │ localhost:9090     │ Lightweight DB-Manager    │"
-echo "  │ API Proxy   │ localhost:8000     │ Nginx Reverse Proxy       │"
-echo "  └──────────────────────────────────────────────────────────────┘"
+echo "Dienste:"
+echo "  API (Gateway)  http://localhost:${API_PORT:-8000}/api/health"
+echo "  API (direkt)   http://localhost:${API_SERVICE_PORT:-4000}/api/health"
+echo "  phpMyAdmin     http://localhost:${PMA_PORT:-8081}"
+echo "  Adminer        http://localhost:${ADMINER_PORT:-9090}"
+echo "  MariaDB        localhost:${DB_PORT:-3306}"
 echo ""
 echo "Verbindungsdaten:"
-echo "  Host:      localhost"
-echo "  Port:      $DB_PORT"
-echo "  Datenbank: $DB_NAME"
-echo "  Benutzer:  $DB_USER"
-echo "  Passwort:  $DB_PASSWORD"
-echo "  Root:      $DB_ROOT_PASSWORD"
+echo "  Datenbank: ${DB_NAME:-bildungsprogramm}"
+echo "  Benutzer:  ${DB_USER:-bp_user}"
+echo "  Passwort:  ${DB_PASSWORD:-bp_secret_2026}"
 echo ""
-echo "Häufige Befehle:"
-echo "  docker compose up -d              → Starte Dienste"
-echo "  docker compose down               → Stoppe Dienste"
+echo "Nützliche Befehle:"
+echo "  docker compose logs -f api        → API-Logs"
 echo "  docker compose logs -f db         → DB-Logs"
-echo "  docker compose restart            → Neustart"
-echo "  docker compose ps                 → Status prüfen"
-echo "  docker exec -it bdp_mariadb bash  → In Container"
+echo "  ./scripts/migrate.sh              → Migrationen erneut anwenden"
+echo "  docker compose down               → Dienste stoppen"
 echo ""
-echo "============================================================"
 
-# Automatisch phpMyAdmin im Browser öffnen
-read -p "phpMyAdmin im Browser öffnen? (j/n): " -n 1 -r
-echo ""
-if [[ $REPLY =~ ^[Yy]$ ]]; then
-    if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-        xdg-open "http://localhost:8081" 2>/dev/null || true
-    elif [[ "$OSTYPE" == "darwin"* ]]; then
-        open "http://localhost:8081" 2>/dev/null || true
+if [ "$OPEN_BROWSER" -eq 1 ] && [ -t 0 ]; then
+    read -r -p "phpMyAdmin im Browser öffnen? (j/n): " -n 1 REPLY || true
+    echo ""
+    if [[ "${REPLY:-}" =~ ^[Yy]$ ]]; then
+        URL="http://localhost:${PMA_PORT:-8081}"
+        if [[ "$OSTYPE" == "linux-gnu"* ]]; then
+            xdg-open "$URL" >/dev/null 2>&1 || true
+        elif [[ "$OSTYPE" == "darwin"* ]]; then
+            open "$URL" >/dev/null 2>&1 || true
+        fi
     fi
 fi

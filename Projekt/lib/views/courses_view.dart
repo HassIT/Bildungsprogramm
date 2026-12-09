@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../models/models.dart';
+import '../services/services.dart';
+import '../widgets/widgets.dart';
+
+class CoursesView extends StatefulWidget {
+  const CoursesView({super.key});
+
+  @override
+  State<CoursesView> createState() => _CoursesViewState();
+}
+
+class _CoursesViewState extends State<CoursesView> {
+  final _searchController = TextEditingController();
+  String? _status;
+  late Future<List<Course>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_onSearchChanged);
+    _future = _load();
+  }
+
+  void _onSearchChanged() {
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<List<Course>> _load() {
+    return context.read<CourseService>().fetchCourses(
+          query: _searchController.text,
+          status: _status,
+        );
+  }
+
+  void _reload() {
+    setState(() => _future = _load());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Kurse'),
+        actions: [
+          IconButton(
+            tooltip: 'Aktualisieren',
+            onPressed: _reload,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _reload(),
+              decoration: InputDecoration(
+                hintText: 'Kurse durchsuchen …',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Suche löschen',
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchController.clear();
+                          _reload();
+                        },
+                      ),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                _FilterChip(
+                  label: 'Alle',
+                  selected: _status == null,
+                  onSelected: () {
+                    setState(() => _status = null);
+                    _reload();
+                  },
+                ),
+                for (final entry in const {
+                  'aktiv': 'Aktiv',
+                  'entwurf': 'Entwurf',
+                  'pausiert': 'Pausiert',
+                  'beendet': 'Beendet',
+                }.entries)
+                  _FilterChip(
+                    label: entry.value,
+                    selected: _status == entry.key,
+                    onSelected: () {
+                      setState(() => _status = entry.key);
+                      _reload();
+                    },
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: AsyncView<List<Course>>(
+              future: _future,
+              onRetry: _reload,
+              builder: (context, courses) {
+                if (courses.isEmpty) {
+                  return const EmptyState(
+                    icon: Icons.school_outlined,
+                    title: 'Keine Kurse gefunden',
+                    message: 'Passe den Suchbegriff oder den Status an.',
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.only(top: 8, bottom: 24),
+                  itemCount: courses.length,
+                  itemBuilder: (context, index) {
+                    final course = courses[index];
+                    return CourseCard(
+                      course: course,
+                      onTap: () => context.push('/courses/${course.id}'),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: FilterChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onSelected(),
+      ),
+    );
+  }
+}

@@ -1,0 +1,117 @@
+'use strict';
+
+const express = require('express');
+const cors = require('cors');
+const config = require('./config');
+const db = require('./db');
+const { HttpError } = require('./http');
+
+const app = express();
+
+app.disable('x-powered-by');
+app.use(cors({ origin: config.corsOrigin }));
+app.use(express.json({ limit: '1mb' }));
+
+// Request-Log (kompakt, ohne sensible Daten)
+app.use((req, res, next) => {
+  const started = Date.now();
+  res.on('finish', () => {
+    // eslint-disable-next-line no-console
+    console.log(`${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - started}ms)`);
+  });
+  next();
+});
+
+app.get('/', (_req, res) => {
+  res.json({
+    name: 'Bildungsprogramm API',
+    version: require('../package.json').version,
+    endpoints: [
+      'GET /api/health',
+      'GET /api/stats',
+      'GET /api/courses',
+      'GET /api/courses/:id',
+      'GET /api/events',
+      'GET /api/events/:id',
+      'GET /api/persons',
+      'GET /api/persons/:id',
+      'GET /api/registrations',
+      'POST /api/registrations',
+      'PATCH /api/registrations/:id',
+      'DELETE /api/registrations/:id',
+      'GET /api/feedback',
+      'POST /api/feedback',
+      'GET /api/tree',
+      'GET /api/tree/:id',
+      'GET /api/tree/:id/descendants',
+      'GET /api/videos',
+      'GET /api/notes',
+      'GET /api/mime',
+      'GET /api/config',
+    ],
+  });
+});
+
+app.use('/api/courses', require('./routes/courses'));
+app.use('/api/events', require('./routes/events'));
+app.use('/api/persons', require('./routes/persons'));
+app.use('/api/registrations', require('./routes/registrations'));
+app.use('/api/feedback', require('./routes/feedback'));
+app.use('/api/tree', require('./routes/tree'));
+app.use('/api/videos', require('./routes/videos'));
+app.use('/api/notes', require('./routes/notes'));
+app.use('/api', require('./routes/meta'));
+
+// 404
+app.use((req, res) => {
+  res.status(404).json({
+    error: { code: 'not_found', message: `Route ${req.method} ${req.originalUrl} existiert nicht.` },
+  });
+});
+
+// Zentraler Fehler-Handler
+// eslint-disable-next-line no-unused-vars
+app.use((err, _req, res, _next) => {
+  if (err instanceof HttpError) {
+    return res.status(err.status).json({
+      error: { code: err.code, message: err.message, details: err.details },
+    });
+  }
+
+  if (err && err.code === 'ER_DUP_ENTRY') {
+    return res.status(409).json({
+      error: { code: 'conflict', message: 'Der Datensatz existiert bereits.' },
+    });
+  }
+
+  if (err && (err.code === 'ER_NO_REFERENCED_ROW_2' || err.code === 'ER_ROW_IS_REFERENCED_2')) {
+    return res.status(400).json({
+      error: { code: 'reference_error', message: 'Referenzierter Datensatz existiert nicht oder wird noch verwendet.' },
+    });
+  }
+
+  // eslint-disable-next-line no-console
+  console.error('Unbehandelter Fehler:', err);
+  return res.status(500).json({
+    error: { code: 'internal_error', message: 'Interner Serverfehler.' },
+  });
+});
+
+const server = app.listen(config.port, () => {
+  // eslint-disable-next-line no-console
+  console.log(`Bildungsprogramm API läuft auf Port ${config.port} (${config.nodeEnv})`);
+});
+
+async function shutdown(signal) {
+  // eslint-disable-next-line no-console
+  console.log(`${signal} empfangen – API wird beendet.`);
+  server.close(async () => {
+    await db.close().catch(() => {});
+    process.exit(0);
+  });
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+module.exports = app;

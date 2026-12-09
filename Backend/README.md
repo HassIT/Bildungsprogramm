@@ -1,45 +1,51 @@
-# 🎓 Bildungsprogramm – Backend
+# Bildungsprogramm – Backend
 
-MariaDB-Datenbank mit Docker Compose. Enthält alle Tabellen, Seed-Daten und Tools für die Flutter-App.
+MariaDB + REST-API (Node.js/Express) + Nginx-Gateway, orchestriert mit Docker
+Compose. Die Flutter-App spricht ausschließlich über die API mit der Datenbank.
 
 ---
 
 ## Schnellstart
 
-### Alles auf einmal (empfohlen)
-
 ```bash
 cd Backend
+cp .env.example .env          # optional, Defaults funktionieren out of the box
 chmod +x start-backend.sh
 ./start-backend.sh
 ```
 
-Das Skript:
-1. Erstellt die Verzeichnisstruktur
-2. Startet MariaDB, phpMyAdmin, Adminer, Nginx über Docker Compose
-3. Wartet bis MariaDB bereit ist
-4. Wendet Schema und Seed-Daten an
-5. Zeigt Verbindungsdaten an
+Das Skript startet alle Container, wartet auf MariaDB, wendet die Migrationen an,
+wartet auf die API und zeigt die Verbindungsdaten an.
 
-### Manuelles Setup
+### Manuell
 
 ```bash
-cd Backend
-
-# Docker Compose starten
-docker compose up -d
-
-# Warten bis DB bereit
-# (oder: docker exec bdp_mariadb mariadb-admin ping)
-
-# Schema anwenden
-docker exec -i bdp_mariadb mariadb -u root -pbildungsprogramm_root bildungsprogramm \
-  < migrations/01-schema/schema.sql
-
-# Seed-Daten anwenden
-docker exec -i bdp_mariadb mariadb -u root -pbildungsprogramm_root bildungsprogramm \
-  < migrations/02-seed/seed.sql
+docker compose up -d --build
+./scripts/migrate.sh
+curl http://localhost:8000/api/health
 ```
+
+---
+
+## Dienste
+
+| Dienst | Host-Port | Beschreibung |
+|--------|-----------|--------------|
+| MariaDB | `3306` | Hauptdatenbank (`bildungsprogramm`) |
+| API direkt | `4000` | Express-API ohne Proxy |
+| API-Gateway | `8000` | Nginx → `/api/...` |
+| phpMyAdmin | `8081` | Web-DB-Verwaltung |
+| Adminer | `9090` | Lightweight DB-Manager |
+
+### Verbindungsdaten (Defaults)
+
+| Feld | Wert |
+|------|------|
+| Datenbank | `bildungsprogramm` |
+| Benutzer | `bp_user` / `bp_secret_2026` |
+| Root | `root` / `bildungsprogramm_root` |
+
+Alle Werte lassen sich über `.env` überschreiben (siehe `.env.example`).
 
 ---
 
@@ -47,179 +53,111 @@ docker exec -i bdp_mariadb mariadb -u root -pbildungsprogramm_root bildungsprogr
 
 ```
 Backend/
-├── docker-compose.yml        # Docker Compose Konfiguration
-├── .env.example              # Umgebungsvariablen Vorlage
-├── start-backend.sh          # Automatischer Setup-Script
-├── init/                     # Docker-Entry-Point SQL
-│   └── 01-init.sql           # DB + Benutzer erstellen
-├── migrations/               # Datenbank-Migrationen
-│   ├── 01-schema/            # Schema-Definitionen
-│   │   └── schema.sql        # Alle Tabellen
-│   └── 02-seed/              # Beispieldaten
-│       └── seed.sql          # Kurs- und Personendaten
-├── nginx/                    # Nginx Konfiguration
-│   └── default.conf          # Reverse Proxy
-├── scripts/                  # Hilfs-Skripte
-│   └── init-database.sh      # Manuelles DB-Init
-├── data/                     # Docker Volumes
-│   ├── mysql/                # MySQL-Systemdaten
-│   └── mariadb/              # MariaDB-Files
-└── README.md                 # Diese Datei
+├── docker-compose.yml        # MariaDB, API, phpMyAdmin, Adminer, Nginx
+├── .env.example              # Umgebungsvariablen-Vorlage
+├── start-backend.sh          # Komplett-Setup (starten + migrieren)
+├── api/                      # REST-API (Node.js / Express)
+│   ├── src/
+│   │   ├── index.js          # Einstiegspunkt, Route-Mounting, Fehler-Handler
+│   │   ├── config.js         # Umgebungsvariablen
+│   │   ├── db.js             # mysql2-Pool
+│   │   ├── http.js           # Validierung, Pagination, Response-Helfer
+│   │   └── routes/           # courses, events, persons, registrations,
+│   │                         # feedback, tree, videos, notes, meta
+│   ├── Dockerfile
+│   └── README.md             # Endpunkt-Referenz
+├── init/01-init.sql          # Zeichensatz-Absicherung beim ersten DB-Start
+├── migrations/
+│   ├── 01-schema/schema.sql          # Kern-Tabellen (native UUIDs)
+│   ├── 02-seed/seed.sql              # Kurse, Personen, Events, Feedback
+│   ├── 03-jushua-tree/schema.sql     # Wissensbaum, MIME, Notizen, Videos
+│   ├── 03-jushua-tree/seed.sql       # Wissensknoten + Notizen
+│   └── 04-youtube/seed.sql           # 201 YouTube-Videos
+├── nginx/default.conf        # Proxy `/api/` → api:4000, CORS
+├── scripts/
+│   ├── migrate.sh            # Migrationen in korrekter Reihenfolge
+│   └── init-database.sh      # Wrapper auf migrate.sh
+└── README.md
 ```
 
 ---
 
-## Verfügbare Dienste
+## API
 
-| Dienst | Port | Beschreibung |
-|--------|------|-------------|
-| **MariaDB** | `localhost:3306` | Hauptdatenbank |
-| **phpMyAdmin** | `localhost:8081` | Web-DB-Verwaltung |
-| **Adminer** | `localhost:9090` | Lightweight DB-Manager |
-| **Nginx** | `localhost:8000` | API Gateway / Proxy |
-
-### phpMyAdmin öffnen
+Vollständige Referenz mit allen Filtern: [api/README.md](api/README.md).
 
 ```bash
-# Browser öffnen
-open http://localhost:8081
+curl http://localhost:8000/api/health
+curl http://localhost:8000/api/stats
+curl "http://localhost:8000/api/events?upcoming=true&limit=5"
+curl http://localhost:8000/api/tree/11
+```
 
-# Login:
-# Server: db
-# Benutzer: bp_user
-# Passwort: bp_secret_2026
-# (oder Root: root / bildungsprogramm_root)
+Listen liefern `{ "data": [...], "meta": { "total", "limit", "offset" } }`,
+Fehler `{ "error": { "code", "message" } }`.
+
+### Lokale API-Entwicklung (ohne Docker für die API)
+
+```bash
+cd api
+npm install
+DB_HOST=127.0.0.1 npm run dev
 ```
 
 ---
 
 ## Datenbank-Schema
 
-### Tabellenübersicht
-
 | Tabelle | Beschreibung |
-|---------|-------------|
+|---------|--------------|
 | `courses` | Bildungs-Kurse und -Angebote |
 | `events` | Veranstaltungen / Termine |
-| `persons` | Personen (Eltern, Kinder, Lehrer) |
+| `persons` | Personen (Eltern, Kinder, Lehrer, Organisatoren) |
 | `family_relationships` | Eltern-Kind-Beziehungen |
 | `registrations` | Anmeldungen zu Events |
 | `learning_materials` | Bildungsmaterialien |
 | `feedbacks` | Bewertungen und Feedback |
 | `activity_log` | Aktivitäts-Protokoll |
 | `system_config` | System-Einstellungen |
-| `jushua_tree` | Rekursiver Wissens-Baum (Wissenschaft, Technik, Handwerk) |
-| `mime_references` | Medien-Typen (Video, PDF, Audio, etc.) |
-| `community_notes` | Community-Anmerkungen & Qualitätsprüfung |
+| `jushua_tree` | Rekursiver Wissensbaum |
+| `mime_references` | Medien-Typen |
+| `community_notes` | Community-Anmerkungen |
+| `youtube_videos` | Lehrvideos pro Wissensknoten |
 
-### Entity Relationship Diagram
+Alle Primärschlüssel der Kern-Tabellen sind native MariaDB-`UUID`s
+(`DEFAULT uuid_v4()`); der Wissensbaum nutzt ganzzahlige IDs.
 
+---
+
+## Migrationen
+
+```bash
+./scripts/migrate.sh            # im Docker-Container
+./scripts/migrate.sh --local    # mit lokalem mariadb-Client
 ```
-┌──────────┐     ┌──────────────────┐     ┌──────────┐
-│  courses │◄───│  events           │     │  persons │
-└──────────┘     │                   │     └──────────┘
-                  │                   │           │
-                  └───────────────────┘           │
-                           │                      │
-              ┌────────────┴────────────┐         │
-              │  registrations          │◄────────┘
-              └─────────────────────────┘
-                           │
-              ┌────────────┴────────────┐
-              │  family_relationships    │
-              └─────────────────────────┘
 
-┌─────────────────────────┐
-│  learning_materials     │──► courses
-└─────────────────────────┘
+Reihenfolge (wird vom Skript eingehalten):
 
-┌─────────────────────────┐
-│  feedbacks              │──► courses, persons
-└─────────────────────────┘
-```
+1. `01-schema/schema.sql`
+2. `03-jushua-tree/schema.sql`
+3. `02-seed/seed.sql`
+4. `03-jushua-tree/seed.sql`
+5. `04-youtube/seed.sql`
+
+Die Skripte sind idempotent und können gefahrlos erneut ausgeführt werden.
 
 ---
 
 ## Häufige Befehle
 
-### Docker Compose
-
 ```bash
-docker compose up -d              # Starte
-docker compose down                 # Stoppe
-docker compose restart              # Neustart
-docker compose logs -f db           # DB-Logs
-docker compose logs -f pma          # phpMyAdmin-Logs
-docker compose ps                   # Status
-docker compose build --no-cache     # Neu bauen
-```
-
-### Datenbank
-
-```bash
-# In DB-Container
+docker compose ps
+docker compose logs -f api
+docker compose logs -f db
+docker compose down                 # stoppen
+docker compose down -v              # inkl. Daten-Volume löschen
 docker exec -it bdp_mariadb bash
-mariadb -u bp_user -p bildungsprogramm
-
-# Backup
-docker exec bdp_mariadb mariadb-dump -u root -p bildungsprogramm > backup.sql
-
-# Restore
-cat backup.sql | docker exec -i bdp_mariadb mariadb bildungsprogramm
-```
-
-### Nützliche Commands
-
-```bash
-# Alle Tabellen anzeigen
-docker exec -it bdp_mariadb mariadb bildungsprogramm -e "SHOW TABLES;"
-
-# Kurs-Daten anzeigen
-docker exec -it bdp_mariadb mariadb bildungsprogramm -e "SELECT id, name, status FROM courses;"
-
-# Personen zählen
-docker exec -it bdp_mariadb mariadb bildungsprogramm -e "SELECT role, COUNT(*) FROM persons GROUP BY role;"
-
-# Events auflisten
-docker exec -it bdp_mariadb mariadb bildungsprogramm -e "SELECT e.title, c.name, e.start_time FROM events e JOIN courses c ON e.course_id = c.id ORDER BY e.start_time;"
-```
-
----
-
-## Umgebungsvariablen
-
-| Variable | Default | Beschreibung |
-|----------|---------|-------------|
-| `DB_ROOT_PASSWORD` | `bildungsprogramm_root` | Root-Passwort |
-| `DB_NAME` | `bildungsprogramm` | Datenbankname |
-| `DB_USER` | `bp_user` | Datenbankbenutzer |
-| `DB_PASSWORD` | `bp_secret_2026` | Datenbankpasswort |
-| `DB_PORT` | `3306` | MariaDB-Port |
-| `PMA_PORT` | `8081` | phpMyAdmin-Port |
-| `ADMINER_PORT` | `9090` | Adminer-Port |
-| `API_PORT` | `8000` | Nginx-Port |
-
----
-
-## Flutter App Verbindung
-
-Die Flutter-App kann sich mit folgenden Verbindungsdaten verbinden:
-
-```yaml
-# lib/config/database_config.dart
-class DatabaseConfig {
-  static const host = 'localhost';      // oder IP des Hosts
-  static const port = 3306;
-  static const database = 'bildungsprogramm';
-  static const user = 'bp_user';
-  static const password = 'bp_secret_2026';
-}
-```
-
-Für Docker-Intern (von anderen Containern):
-
-```yaml
-host: 'db'    # Service-Name in docker-compose.yml
+docker exec -it bdp_mariadb mariadb -u root -pbildungsprogramm_root bildungsprogramm -e "SHOW TABLES;"
 ```
 
 ---
@@ -228,18 +166,12 @@ host: 'db'    # Service-Name in docker-compose.yml
 
 | Problem | Lösung |
 |---------|--------|
-| Port bereits belegt | `.env` bearbeiten und Ports ändern |
-| Container starten nicht | `docker compose down && docker compose up -d` |
-| DB nicht erreichbar | `docker exec bdp_mariadb mariadb-admin ping` prüfen |
-| Berechtigungsfehler | `docker exec bdp_mariadb mariadb -u root -p -e "GRANT ALL..."` |
-| Volumes Problem | `docker volume ls` prüfen |
-
-```bash
-# Alles zurücksetzen
-docker compose down -v          # Stoppe + lösche Volumes
-docker compose up -d            # Neu starten
-```
+| Port belegt | Ports in `.env` ändern |
+| `permission denied` auf `docker.sock` | Benutzer in Gruppe `docker` aufnehmen und neu anmelden |
+| API nicht erreichbar | `docker compose logs api`, Health-Check prüfen |
+| DB nicht bereit | `docker compose logs db` prüfen |
+| Schema-Fehler nach Änderungen | `docker compose down -v && docker compose up -d` |
 
 ---
 
-*© 2026 Bildungsprogramm | Backend-Setup*
+*© 2026 Bildungsprogramm | Backend*

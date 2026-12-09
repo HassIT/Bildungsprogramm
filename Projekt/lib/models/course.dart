@@ -1,0 +1,65 @@
+import 'course_event.dart';
+import 'feedback_summary.dart';
+import 'json_utils.dart';
+import 'learning_material.dart';
+
+class Course {
+  const Course({
+    required this.id,
+    required this.name,
+    this.description,
+    this.category = 'allgemein',
+    this.targetGroup = 'alle',
+    this.maxParticipants = 0,
+    this.minAge = 0,
+    this.maxAge = 0,
+    this.status = 'entwurf',
+    this.createdAt,
+    this.eventCount,
+    this.events = const [],
+    this.materials = const [],
+    this.feedback,
+  });
+
+  final String id;
+  final String name;
+  final String? description;
+  final String category;
+  final String targetGroup;
+  final int maxParticipants;
+  final int minAge;
+  final int maxAge;
+  final String status;
+  final DateTime? createdAt;
+  final int? eventCount;
+  final List<CourseEvent> events;
+  final List<LearningMaterial> materials;
+  final FeedbackSummary? feedback;
+
+  bool get isActive => status == 'aktiv';
+
+  factory Course.fromJson(Map<String, dynamic> json) {
+    return Course(
+      id: readString(json['id']),
+      name: readString(json['name']),
+      description: readStringOrNull(json['description']),
+      category: readString(json['category'], 'allgemein'),
+      targetGroup: readString(json['targetGroup'], 'alle'),
+      maxParticipants: readInt(json['maxParticipants']),
+      minAge: readInt(json['minAge']),
+      maxAge: readInt(json['maxAge']),
+      status: readString(json['status'], 'entwurf'),
+      createdAt: readDate(json['createdAt']),
+      eventCount: readIntOrNull(json['eventCount']),
+      events: asMapList(json['events'])
+          .map(CourseEvent.fromJson)
+          .toList(growable: false),
+      materials: asMapList(json['materials'])
+          .map(LearningMaterial.fromJson)
+          .toList(growable: false),
+      feedback: json['feedback'] is Map
+          ? FeedbackSummary.fromJson(asMap(json['feedback']))
+          : null,
+    );
+  }
+}

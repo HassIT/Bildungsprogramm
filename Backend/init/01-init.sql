@@ -1,23 +1,14 @@
 -- =============================================================================
-# Bildungsprogramm – Docker Init-Skript
-# =============================================================================
-# Wird automatisch von MariaDB beim ersten Start ausgeführt.
-# Erstellt Datenbank und Benutzer. Schema und Seed-Daten werden
-# über die Migration-Dateien separat angewendet.
-# =============================================================================
+-- Bildungsprogramm – Docker Init-Skript
+-- =============================================================================
+-- Wird automatisch von MariaDB beim ersten Start ausgeführt.
+--
+-- Datenbank und Benutzer werden bereits vom offiziellen MariaDB-Entrypoint
+-- anhand der Umgebungsvariablen MYSQL_DATABASE / MYSQL_USER / MYSQL_PASSWORD
+-- erstellt. Dieses Skript stellt nur die Zeichensatz-Einstellungen sicher.
+-- Schema und Seed-Daten werden über scripts/migrate.sh angewendet.
+-- =============================================================================
 
--- Datenbank erstellen (wenn noch nicht vorhanden)
-CREATE DATABASE IF NOT EXISTS bildungsprogramm
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
+SET NAMES utf8mb4;
 
--- Benutzer erstellen (wenn noch nicht vorhanden)
-CREATE USER IF NOT EXISTS 'bp_user'@'%' IDENTIFIED BY 'bp_secret_2026';
-CREATE USER IF NOT EXISTS 'bp_user'@'localhost' IDENTIFIED BY 'bp_secret_2026';
-
--- Berechtigungen
-GRANT ALL PRIVILEGES ON bildungsprogramm.* TO 'bp_user'@'%';
-GRANT ALL PRIVILEGES ON bildungsprogramm.* TO 'bp_user'@'localhost';
-
--- Berechtigungen übernehmen
-FLUSH PRIVILEGES;
+SELECT 'Bildungsprogramm: Basisdatenbank bereit' AS status;

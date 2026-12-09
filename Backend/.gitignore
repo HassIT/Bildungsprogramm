@@ -1,0 +1,12 @@
+# Umgebungsvariablen
+.env
+
+# Docker-Volumes / Datenbankdaten
+data/
+
+# Node.js
+api/node_modules/
+npm-debug.log*
+
+# Logs
+*.log

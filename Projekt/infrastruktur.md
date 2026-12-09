@@ -1,6 +1,7 @@
 # Bildungsprogramm App – Infrastruktur-Dokumentation
 
-Diese Datei enthält alle technischen Informationen zur Infrastruktur des Flutter-Projekts.
+Technische Referenz für das Flutter-Projekt `Projekt/` und seine Anbindung an
+die REST-API des Backends.
 
 ---
 
@@ -13,6 +14,8 @@ Diese Datei enthält alle technischen Informationen zur Infrastruktur des Flutte
 | **Version** | `1.0.0+1` |
 | **SDK** | Dart `>=3.0.0 <4.0.0` |
 | **Verzeichnis** | `Projekt/` im Repository |
+| **Plattformen** | Android, iOS, Web, Desktop (Flutter-Standard) |
+| **Backend** | REST-API unter `/api/…` (siehe `../Backend/README.md`) |
 
 ---
 
@@ -20,66 +23,62 @@ Diese Datei enthält alle technischen Informationen zur Infrastruktur des Flutte
 
 ```
 Projekt/
-├── .gitignore                  # Git-Auschlussregeln (Build-Ordner, Logs, IDE)
+├── .gitignore                  # Build-Artefakte, IDE-Dateien
 ├── .metadata                   # Flutter-Metadaten
-├── analysis_options.yaml       # Lint- & Code-Qualitätsregeln
-├── pubspec.yaml                # Abhängigkeiten, Assets, Versionsnummer
-├── README.md                   # Projektbeschreibung & Einleitung
-├── android/                    # Android-Plattform-Spezifik
-│   └── .gitkeep                # Platzhalter bis Android-Code generiert wird
-├── ios/                        # iOS-Plattform-Spezifik
-│   └── .gitkeep                # Platzhalter bis iOS-Code generiert wird
-├── assets/                     # Statische Dateianhänge
-│   ├── images/                 # Bilder (Logos, Icons, Hintergründe)
-│   └── fonts/                  # Benutzerschriften
-├── lib/                        # Quellcode (Dart)
-│   ├── main.dart               # Einstiegspunkt – runApp()
-│   ├── models/                 # Datenmodelle & DTOs
-│   ├── services/               # Business Logik & API-Clients
-│   ├── utils/                  # Hilfsfunktionen (Formatter, Extensions)
-│   ├── views/                  # UI-Screens (Stateless/Stateful Widgets)
-│   └── widgets/                # Wiederverwendbare Komponenten
-├── test/                       # Automatisierte Tests
-│   └── widget_test.dart        # Basis-Widget-Test
-└── Bild/                       # Weitere Bilder (optional)
+├── analysis_options.yaml       # Lint-Regeln (deprecated_member_use ignoriert)
+├── pubspec.yaml                # Abhängigkeiten, Assets, Version
+├── README.md                   # Einstieg & Schnellstart
+├── infrastruktur.md            # Diese Datei
+├── android/                    # Android-Plattformprojekt
+├── ios/                        # iOS-Plattformprojekt
+├── web/                        # Web-Plattformprojekt
+├── assets/images/              # Hero-, Community- und Event-Bilder
+├── lib/
+│   ├── main.dart               # runApp + Locale-Initialisierung
+│   ├── app.dart                # MaterialApp.router, Provider, Theme
+│   ├── router/app_router.dart  # go_router-Routen + ShellRoute
+│   ├── config/api_config.dart  # Basis-URL (dart-define-fähig)
+│   ├── models/                 # Datenmodelle + JSON-Helfer
+│   ├── services/               # Dio-Client + Services pro Domäne
+│   ├── views/                  # Screens
+│   ├── widgets/                # Wiederverwendbare Komponenten
+│   └── utils/                  # Theme + Formatter
+└── test/
+    ├── models_test.dart        # Parsing- und Formatierungstests
+    └── widget_test.dart        # Widget-Tests
 ```
 
 ### Ordner im Detail
 
 | Ordner | Zweck |
 |--------|-------|
-| `lib/` | Hauptsource-Ordner – enthält den gesamten Dart-Code |
-| `lib/models/` | Datenmodelle, Serialisierung, DTOs |
-| `lib/services/` | API-Clients, Datenbank-Zugriff, Business Logik |
-| `lib/views/` | Vollständige Bildschirme (Routes) |
-| `lib/widgets/` | Kleine, wiederverwendbare Widgets |
-| `lib/utils/` | Extension Methods, Helper, Formatter |
-| `test/` | Unit- & Widget-Tests |
-| `assets/` | Nicht-kompilierte Dateien (Bilder, Fonts, JSON) |
+| `lib/config/` | Zentrale API-Konfiguration |
+| `lib/models/` | Datenmodelle, defensive JSON-Konvertierung |
+| `lib/services/` | API-Zugriff (Kurse, Events, Personen, Baum, Stats, Anmeldungen, Feedback) |
+| `lib/views/` | Vollständige Bildschirme |
+| `lib/widgets/` | Karten, Chips, Shell, Async-/Fehler-/Leerzustände |
+| `lib/utils/` | `AppTheme`, `Fmt` (Datum, Zahl, Status-Labels) |
 
 ---
 
 ## 3. Abhängigkeiten (pubspec.yaml)
 
-### Runtime-Abhängigkeiten
+### Runtime
 
 | Paket | Version | Zweck |
 |-------|---------|-------|
 | `flutter` | SDK | Basis-Framework |
-| `provider` | `^6.1.2` | State Management (ChangeNotifier) |
-| `go_router` | `^14.0.0` | Declarative Navigation & Routing |
-| `dio` | `^5.4.0` | HTTP-Client für API-Requests |
-| `intl` | `^0.19.0` | Datums-/Zahlenformatierung (i18n) |
-| `uuid` | `^4.3.3` | Generierung von UUIDs |
+| `provider` | `^6.1.2` | Service-Bereitstellung per `Provider` |
+| `go_router` | `^14.0.0` | Declarative Navigation & Deep Links |
+| `dio` | `^5.4.0` | HTTP-Client für die REST-API |
+| `intl` | `^0.19.0` | Deutsche Datums-/Zahlenformatierung |
 
-### Dev-Dependencies
+### Dev
 
 | Paket | Version | Zweck |
 |-------|---------|-------|
-| `flutter_test` | SDK | Widget- & Integrationstests |
-| `flutter_lints` | `^4.0.0` | Static Code Analysis |
-
-### Abhängigkeiten installieren
+| `flutter_test` | SDK | Widget- & Unit-Tests |
+| `flutter_lints` | `^4.0.0` | Statische Analyse |
 
 ```bash
 cd Projekt
@@ -88,199 +87,206 @@ flutter pub get
 
 ---
 
-## 4. Build-Konfiguration
+## 4. API-Anbindung
+
+### Basis-URL (`lib/config/api_config.dart`)
+
+| Ziel | Standard-URL |
+|------|--------------|
+| Web / Desktop | `http://localhost:8000` |
+| Android-Emulator | `http://10.0.2.2:8000` |
+
+Überschreiben:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8000
+```
+
+### Antwortformat
+
+```json
+{ "data": […], "meta": { "total": 8, "limit": 100, "offset": 0 } }
+```
+
+Fehler:
+
+```json
+{ "error": { "code": "validation_error", "message": "…" } }
+```
+
+`ApiClient` mappt Netzwerk-/HTTP-Fehler auf `ApiException` mit lesbarer
+deutscher Meldung.
+
+### Services
+
+| Service | Endpunkte |
+|---------|-----------|
+| `StatsService` | `/api/stats` |
+| `CourseService` | `/api/courses`, `/api/courses/:id` |
+| `EventService` | `/api/events`, `/api/events/:id` |
+| `TreeService` | `/api/tree`, `/api/tree/:id` |
+| `PersonService` | `/api/persons`, `/api/persons/:id` |
+| `RegistrationService` | `/api/registrations` (GET/POST/PATCH/DELETE) |
+| `FeedbackService` | `/api/feedback` (GET/POST) |
+
+---
+
+## 5. Architektur
+
+### Schichten
+
+| Schicht | Pfad | Aufgabe |
+|---------|------|---------|
+| Views | `lib/views/` | Screens, laden Daten über Services |
+| Widgets | `lib/widgets/` | Präsentation, `AsyncView` für Zustände |
+| Services | `lib/services/` | API-Aufrufe, Mapping auf Modelle |
+| Models | `lib/models/` | Typsichere DTOs, defensives Parsing |
+| Config/Utils | `lib/config/`, `lib/utils/` | URL, Theme, Formatter |
+
+### Navigation
+
+`go_router` mit einer `ShellRoute`:
+
+| Pfad | Screen |
+|------|--------|
+| `/` | Dashboard |
+| `/courses`, `/courses/:id` | Kursliste, Kursdetails |
+| `/events` | Veranstaltungen |
+| `/tree`, `/tree/:id` | Wissensbaum, Knoten |
+| `/persons`, `/persons/:id` | Personen, Personendetails |
+
+Ab 900 px Breite erscheint eine `NavigationRail` (ab 1280 px erweitert),
+darunter eine `NavigationBar`.
+
+### Zustände
+
+- Services werden über `provider` in `app.dart` bereitgestellt.
+- Screens halten jeweils ein `Future` im State und rendern es über `AsyncView`.
+- `AsyncView` zeigt Ladeindikator, `ErrorView` (mit Retry) oder `EmptyState`.
+
+---
+
+## 6. Build-Konfiguration
 
 ### analysis_options.yaml
 
 ```yaml
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  exclude: [build/**, android/**, ios/**, web/**]
+  errors:
+    # Flutter 3.50 verweist auf package:material_ui (noch nicht im SDK)
+    deprecated_member_use: ignore
+
 linter:
   rules:
-    prefer_const_constructors: true          # const wo möglich
+    prefer_const_constructors: true
     prefer_const_literals_to_create_immutables: true
-    avoid_print: false                        # print() in Debug OK
+    avoid_print: false
 ```
 
-### pubspec.yaml – Flutter-Abschnitt
+### Assets
 
 ```yaml
 flutter:
-  uses-material-design: true                # Material Icons aktiviert
+  uses-material-design: true
   assets:
-    - assets/images/                        # Bilder-Verzeichnis
-    - assets/fonts/                         # Fonts-Verzeichnis
+    - assets/images/
 ```
+
+Verwendet werden die Bilder aus `../assets/images/` (Hero, Community,
+Eltern-Event).
 
 ---
 
-## 5. Environment / Voraussetzungen
+## 7. Voraussetzungen
 
-| Komponente | Mindestversion | Hinweis |
-|------------|---------------|---------|
-| Flutter SDK | >= 3.0.0 | [Installationsguide](https://flutter.dev/docs/get-started/install) |
-| Dart SDK | >= 3.0.0 | Wird mit Flutter mitgeliefert |
-| Xcode | 15+ | Für iOS-Builds (macOS) |
-| Android Studio / cmdline-tools | Aktuell | Für Android-Builds |
-| Node.js | optional | Falls CocoaPods/Gradle Extras benötigt |
-
-### Environment-Setup (Linux)
+| Komponente | Version | Hinweis |
+|------------|---------|---------|
+| Flutter SDK | >= 3.0.0 (getestet mit 3.50.2) | https://flutter.dev |
+| Dart SDK | >= 3.0.0 | im Flutter SDK enthalten |
+| Docker + Compose | aktuell | für das Backend |
+| Xcode | 15+ | iOS (macOS) |
+| Android Studio | aktuell | Android |
 
 ```bash
-# Flutter SDK herunterladen & entpacken
 git clone https://github.com/flutter/flutter.git -b stable --depth 1 ~/flutter
-export PATH="$HOME/flutter/bin:$HOME/flutter/bin/cache/dart-sdk/bin:$PATH"
-
-# Installation prüfen
+export PATH="$HOME/flutter/bin:$PATH"
 flutter doctor
 ```
 
 ---
 
-## 6. Build-Skripte & Befehle
+## 8. Befehle
 
 ### Entwicklung
 
 | Befehl | Beschreibung |
-|--------|-------------|
+|--------|--------------|
 | `flutter pub get` | Abhängigkeiten installieren |
-| `flutter run` | App auf verbundenem Gerät starten |
+| `flutter run` | App auf Gerät/Emulator starten |
 | `flutter run -d chrome` | Web-Version starten |
-| `flutter run -d <device>` | Auf spezifischem Gerät starten |
+| `flutter run -d web-server --web-port 3000` | Web ohne Browser-Start |
 
 ### Build
 
 | Befehl | Ausgabe |
 |--------|---------|
-| `flutter build apk` | Release-APK → `build/app/outputs/flutter-apk/` |
+| `flutter build web --release` | `build/web/` |
+| `flutter build apk` | Release-APK |
 | `flutter build appbundle` | AAB für Play Store |
 | `flutter build ios` | iOS-Archiv (macOS) |
-| `flutter build ios --release --no-codesign` | Debug-Build für Simulator |
-| `flutter build web --release` | Web-Build → `build/web/` |
-| `flutter build linux --release` | Desktop Linux |
-| `flutter build windows --release` | Desktop Windows |
+| `flutter build linux --release` | Linux-Desktop |
+| `flutter build windows --release` | Windows-Desktop |
 
-### Code-Qualität
+### Qualität
 
 | Befehl | Beschreibung |
-|--------|-------------|
-| `flutter analyze` | Statische Analyse (Lint-Checks) |
-| `flutter analyze --fatal-infos` | Build bei Infos fehlschlagen lassen |
-| `flutter test` | Unit- & Widget-Tests |
-| `flutter test --coverage` | Test-Coverage generieren |
+|--------|--------------|
+| `flutter analyze` | Statische Analyse |
+| `flutter test` | Alle Tests |
+| `flutter test test/models_test.dart` | nur Modelltests |
+| `flutter test --coverage` | Coverage erzeugen |
 
 ---
 
-## 7. Architektur-Entscheidungen
+## 9. Tests
 
-### State Management
-- **Provider** (`^6.1.2`) – Lightweight, von Flutter-Team empfohlen
-- Pattern: `ChangeNotifier` + `ChangeNotifierProvider`
-
-### Navigation
-- **go_router** (`^14.0.0`) – Declarative, URL-basiertes Routing
-- Ermöglicht Deep Linking & Web-Support
-
-### Architektur-Muster
-- **Clean Architecture (vereinfacht)**
-  - `lib/models/` – Datenmodelle
-  - `lib/services/` – Business Logik & Datenzugriff
-  - `lib/views/` – Presentation Layer
-  - `lib/widgets/` – Wiederverwendbare UI-Komponenten
-  - `lib/utils/` – Extensions & Helper
-
-### Konventionen
-
-| Regel | Detail |
+| Datei | Inhalt |
 |-------|--------|
-| Benennung | `camelCase` für Variablen/Functions |
-| Klassen | `PascalCase` |
-| Dateinamen | `snake_case` |
-| Imports | relative Pfade ab `lib/` |
-| Widgets | Stateless bevorzugen, nur bei Notwendigkeit Stateful |
+| `test/models_test.dart` | `Course`, `KnowledgeNode`, `Fmt` (Datum, Dauer, Status, Alter) |
+| `test/widget_test.dart` | `StatCard`, `EmptyState` |
 
----
-
-## 8. CI / CD (geplant)
-
-### Mögliche Pipelines
-
-#### GitHub Actions (`./.github/workflows/`)
-
-```yaml
-name: Flutter CI
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  analyze:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
-      - run: flutter pub get
-      - run: flutter analyze
-
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: flutter pub get
-      - run: flutter test
-```
-
-### Manuelles Deploy
-
-| Plattform | Prozess |
-|-----------|---------|
-| **Google Play** | `flutter build appbundle` → Play Console hochladen |
-| **App Store** | `flutter build ios` → Xcode Archive → App Store Connect |
-| **Web** | `flutter build web` → Firebase Hosting / Netlify / Eigener Server |
-| **Desktop** | `flutter build linux/windows` → Installer generieren |
-
----
-
-## 9. Wichtige Pfade
-
-| Pfad | Inhalt |
-|------|--------|
-| `lib/main.dart` | App-Einstieg – `void main() { runApp(...) }` |
-| `pubspec.yaml` | Alle Abhängigkeiten & Build-Konfiguration |
-| `analysis_options.yaml` | Lint-Regeln |
-| `.gitignore` | Build-Artefakte, IDE-Files |
-| `.metadata` | Flutter-Interner Metadaten-Block |
-| `android/` | Android-Gradle-Build (nach `flutter create` gefüllt) |
-| `ios/` | iOS Xcode-Projekt (nach `flutter create` gefüllt) |
+Aktueller Stand: 7 Tests, alle grün.
 
 ---
 
 ## 10. Häufige Aufgaben
 
-### Neues Widget anlegen
-```
-lib/widgets/mein_widget.dart
-```
-
 ### Neuen Screen anlegen
-```
-lib/views/mein_screen.dart
-```
+
+1. Datei in `lib/views/` erstellen.
+2. Route in `lib/router/app_router.dart` ergänzen.
+3. Bei Bedarf Navigationseintrag in `lib/widgets/app_shell.dart`.
+
+### Neues Model anlegen
+
+1. Datei in `lib/models/` erstellen (mit `json_utils.dart`).
+2. In `lib/models/models.dart` exportieren.
+3. Service-Methode in `lib/services/` ergänzen.
 
 ### Neue Abhängigkeit
+
 ```bash
 flutter pub add <paket>
-# oder manuell in pubspec.yaml und dann:
-flutter pub get
 ```
 
 ### Assets hinzufügen
-1. Datei in `assets/` kopieren
-2. In `pubspec.yaml` unter `flutter > assets` auflisten
-3. `flutter pub get` ausführen
-4. Zugriff: `AssetImage('assets/...')`
+
+1. Datei nach `assets/images/` kopieren.
+2. Ggf. `pubspec.yaml` anpassen (Verzeichnis ist bereits eingetragen).
+3. `flutter pub get`, dann `Image.asset('assets/images/…')`.
 
 ---
 
@@ -288,22 +294,22 @@ flutter pub get
 
 | Problem | Lösung |
 |---------|--------|
-| `Flutter not found` | `export PATH` setzen – s.o. Environment |
-| `pub get failed` | `flutter clean` + `flutter pub get` |
-| `Xcode build failed` | `pod install` im iOS-Ordner |
-| `Android build failed` | `./gradlew clean` im android/ Ordner |
-| `Hot Reload funktioniert nicht` | `r` statt `R` drücken – volle Neustart mit `q` |
-
-### Nützliche Commands
+| `Flutter not found` | `export PATH="$HOME/flutter/bin:$PATH"` |
+| `pub get failed` | `flutter clean && flutter pub get` |
+| API nicht erreichbar | Backend starten, `curl localhost:8000/api/health` |
+| CORS-Fehler im Web | Nginx-Header prüfen (`Backend/nginx/default.conf`) |
+| Android-Emulator erreicht API nicht | `10.0.2.2` statt `localhost` nutzen |
+| Xcode-Buildfehler | `pod install` in `ios/` |
+| Android-Buildfehler | `./gradlew clean` in `android/` |
 
 ```bash
-flutter clean                           # Cache leeren
-flutter pub cache repair                # Pakete neu installieren
-flutter doctor -v                       # Detaillierte Diagnose
-flutter devices                         # Verbundene Geräte
+flutter clean
+flutter pub cache repair
+flutter doctor -v
+flutter devices
 ```
 
 ---
 
-*Zuletzt aktualisiert: 2026-01-01*
+*Zuletzt aktualisiert: 2026-12-09*
 *Projekt: bildungsprogramm_app | Version: 1.0.0+1*

@@ -44,29 +44,38 @@ Bildungsprogramm/
 │   ├── install-macos.sh        # macOS / iOS-Installation (Bash/Zsh)
 │   ├── install-windows.cmd     # Windows-Installation (CMD)
 │   └── README.md               # Installations-Anleitung
-├── Backend/                    # Backend – MariaDB + Docker Compose
+├── Backend/                    # Backend – MariaDB + REST-API + Docker Compose
 │   ├── docker-compose.yml      # Docker Compose Konfiguration
 │   ├── .env.example            # Umgebungsvariablen Vorlage
 │   ├── start-backend.sh        # Automatischer Setup-Script
+│   ├── api/                    # REST-API (Node.js / Express)
+│   │   ├── src/                # API-Quellcode (Routen, DB, Konfiguration)
+│   │   ├── Dockerfile          # API-Container
+│   │   └── README.md           # Endpunkt-Referenz
 │   ├── init/                   # Docker-Entry-Point SQL
-│   ├── migrations/             # Datenbank-Migrationen
-│   │   ├── 01-schema/          # Schema-Definitionen
-│   │   └── 02-seed/            # Beispieldaten
-│   ├── nginx/                  # Nginx Reverse Proxy
-│   ├── scripts/                # Hilfs-Skripte
+│   ├── migrations/             # Datenbank-Migrationen (in Reihenfolge anwenden)
+│   │   ├── 01-schema/          # Kern-Tabellen
+│   │   ├── 02-seed/            # Beispieldaten (Kurse, Personen, Events)
+│   │   ├── 03-jushua-tree/     # Wissensbaum: Schema + Seed
+│   │   └── 04-youtube/         # YouTube-Videos zum Wissensbaum
+│   ├── nginx/                  # Nginx Reverse Proxy / API-Gateway
+│   ├── scripts/                # Hilfs-Skripte (migrate.sh, init-database.sh)
 │   ├── data/                   # Docker Volumes
 │   └── README.md               # Backend-Anleitung
 ├── Projekt/                    # Flutter-App-Projekt
 │   ├── lib/                    # Quellcode (Dart)
 │   │   ├── main.dart           # Einstiegspunkt – runApp()
-│   │   ├── views/              # UI-Screens (HomeView)
-│   │   ├── models/             # Datenmodelle & DTOs (Platzhalter)
-│   │   ├── services/           # Business Logik & API-Clients (Platzhalter)
-│   │   ├── widgets/            # Wiederverwendbare Komponenten (Platzhalter)
-│   │   └── utils/              # Hilfsfunktionen (Platzhalter)
+│   │   ├── app.dart            # MaterialApp, Provider-Setup, Theme
+│   │   ├── router/             # go_router-Routen
+│   │   ├── config/             # API-Basis-URL
+│   │   ├── views/              # UI-Screens (Dashboard, Kurse, Events, Baum, Personen)
+│   │   ├── models/             # Datenmodelle & DTOs
+│   │   ├── services/           # API-Clients (Dio) pro Domäne
+│   │   ├── widgets/            # Wiederverwendbare Komponenten
+│   │   └── utils/              # Theme, Formatter, Helfer
 │   ├── test/                   # Automatisierte Tests
-│   │   └── widget_test.dart    # Basis-Widget-Test
 │   ├── assets/                 # Statische Dateianhänge
+│   ├── web/                    # Web-Plattform (flutter create --platforms web)
 │   ├── pubspec.yaml            # Abhängigkeiten & Build-Konfiguration
 │   ├── analysis_options.yaml   # Lint- & Code-Qualitätsregeln
 │   ├── infrastruktur.md        # Detaillierte Infrastruktur-Dokumentation
@@ -142,8 +151,10 @@ Das Projekt folgt einer **vereinfachten Clean Architecture**:
 | Navigation | [go_router](https://pub.dev/packages/go_router) | ^14.0.0 |
 | HTTP Client | [dio](https://pub.dev/packages/dio) | ^5.4.0 |
 | i18n | [intl](https://pub.dev/packages/intl) | ^0.19.0 |
-| IDs | [uuid](https://pub.dev/packages/uuid) | ^4.3.3 |
 | Linting | [flutter_lints](https://pub.dev/packages/flutter_lints) | ^4.0.0 |
+| Datenbank | MariaDB (Docker) | 11.4 |
+| API | Node.js + Express + mysql2 | Node >= 20 |
+| Gateway | Nginx (Reverse Proxy) | alpine |
 
 ### Konventionen
 
@@ -174,9 +185,17 @@ Die eigentliche Flutter-App befindet sich im Unterverzeichnis `Projekt/`.
 
 ### Aktuelle App-Funktionalität
 
-- **Startbildschirm** (`HomeScreen` in `lib/main.dart`): Begrüßungstext
-- **Platzhalter-View** (`HomeView` in `lib/views/home_view.dart`): Erweiterte UI-View
-- **Test**: Basis-Widget-Test prüft den Willkommenstext
+- **Dashboard** (`lib/views/home_view.dart`): Kennzahlen, kommende Termine und Wissensbaum-Einstieg
+- **Kurse** (`courses_view.dart`, `course_detail_view.dart`): Suche, Statusfilter, Termine und Materialien
+- **Events** (`events_view.dart`): kommende und alle Termine inkl. Auslastung
+- **Wissensbaum** (`tree_view.dart`, `tree_detail_view.dart`): Suche, Hierarchie, Videos und Community-Notizen
+- **Personen** (`persons_view.dart`, `person_detail_view.dart`): Rollenfilter, Familienbeziehungen und Anmeldungen
+- **Responsive Shell**: NavigationBar auf Mobilgeräten, NavigationRail ab 900 px
+- **API-Anbindung**: typisierte Modelle und Services über Dio, konfigurierbar per `--dart-define=API_BASE_URL=…`
+- **Tests**: Modell-/Formatter-Tests (`test/models_test.dart`) und Widget-Tests (`test/widget_test.dart`)
+
+Die App erwartet die API standardmäßig unter `http://localhost:8000` (Web/Desktop) bzw.
+`http://10.0.2.2:8000` (Android-Emulator).
 
 ### App-README
 
@@ -190,7 +209,8 @@ Siehe auch: [Projekt/infrastruktur.md](Projekt/infrastruktur.md)
 
 ## 7. Backend (`Backend/`)
 
-Das Backend bietet die MariaDB-Datenbank als Docker-Container mit allen Tabellen, Seed-Daten und Verwaltungstools.
+Das Backend besteht aus MariaDB, einer REST-API (Node.js/Express) und Nginx als Gateway –
+alles über Docker Compose orchestriert.
 
 ### Schnellstart
 
@@ -200,14 +220,49 @@ chmod +x start-backend.sh
 ./start-backend.sh
 ```
 
+> **Port-Konflikt?** Ist `8000` bereits belegt, in `Backend/.env` z. B.
+> `API_PORT=8008` setzen und die App mit
+> `flutter run --dart-define=API_BASE_URL=http://localhost:8008` starten.
+
 ### Verfügbare Dienste
 
 | Dienst | Port | Beschreibung |
 |--------|------|-------------|
 | **MariaDB** | `localhost:3306` | Hauptdatenbank |
+| **API (direkt)** | `localhost:4000` | Express-API ohne Proxy |
+| **API (Gateway)** | `localhost:8000` | Nginx → API (`/api/...`) |
 | **phpMyAdmin** | `localhost:8081` | Web-Datenbankverwaltung |
 | **Adminer** | `localhost:9090` | Lightweight DB-Manager |
-| **Nginx** | `localhost:8000` | API Gateway / Reverse Proxy |
+
+### REST-API
+
+| Methode | Pfad | Beschreibung |
+|---------|------|--------------|
+| GET | `/api/health` | Health-Check inkl. DB-Status |
+| GET | `/api/stats` | Kennzahlen für das Dashboard |
+| GET | `/api/courses`, `/api/courses/:id` | Kurse und Kursdetails |
+| GET | `/api/events`, `/api/events/:id` | Veranstaltungen und Details |
+| GET | `/api/persons`, `/api/persons/:id` | Personen inkl. Familie |
+| GET/POST/PATCH/DELETE | `/api/registrations…` | Anmeldungen verwalten |
+| GET/POST | `/api/feedback` | Feedback lesen/anlegen |
+| GET | `/api/tree`, `/api/tree/:id`, `/api/tree/:id/descendants` | Wissensbaum |
+| GET | `/api/videos`, `/api/notes`, `/api/mime`, `/api/config` | Zusatzdaten |
+
+Antwortformat: `{ "data": …, "meta": { "total", "limit", "offset" } }`.
+Fehler: `{ "error": { "code", "message" } }`.
+Vollständige Referenz: [Backend/api/README.md](Backend/api/README.md).
+
+### Migrations-Reihenfolge
+
+`scripts/migrate.sh` wendet automatisch in dieser Reihenfolge an:
+
+1. `01-schema/schema.sql`
+2. `03-jushua-tree/schema.sql`
+3. `02-seed/seed.sql`
+4. `03-jushua-tree/seed.sql`
+5. `04-youtube/seed.sql`
+
+Alle Skripte sind idempotent (`INSERT IGNORE` mit festen UUIDs) und können erneut laufen.
 
 ### Datenbank-Schema
 
@@ -226,26 +281,24 @@ chmod +x start-backend.sh
 | `mime_references` | Medien-Typen (Video, PDF, Audio, etc.) |
 | `community_notes` | Community-Anmerkungen & Qualitätsprüfung |
 
-### Datenbanken-Verbindung (für Flutter-App)
+### App ↔ API
 
-```yaml
-# lib/config/database_config.dart
-class DatabaseConfig {
-  static const host = 'localhost';
-  static const port = 3306;
-  static const database = 'bildungsprogramm';
-  static const user = 'bp_user';
-  static const password = 'bp_secret_2026';
-}
+Die App greift **nicht** direkt auf MariaDB zu, sondern ausschließlich über die REST-API:
+
+```dart
+// Standard: http://localhost:8000
+// Überschreiben beim Start:
+// flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8000
 ```
 
 ### Wichtige Befehle
 
 ```bash
-docker compose up -d              # Starte alle Dienste
+docker compose up -d --build      # Starte alle Dienste
 docker compose down               # Stoppe alle Dienste
+docker compose logs -f api        # API-Logs
 docker compose logs -f db         # DB-Logs
-docker exec -it bdp_mariadb bash  # In DB-Container
+./scripts/migrate.sh              # Migrationen erneut anwenden
 ```
 
 Siehe auch: [Backend/README.md](Backend/README.md)
@@ -300,6 +353,7 @@ Die App enthält ebenfalls ein `assets/` Verzeichnis für zukünftige Bilddateie
 ### Voraussetzungen
 
 - [Flutter SDK](https://flutter.dev/docs/get-started/install) >= 3.0.0
+- [Docker](https://docs.docker.com/engine/install/) + Docker Compose (für das Backend)
 - [Android Studio](https://developer.android.com/studio) oder VS Code
 - [Xcode](https://developer.apple.com/xcode/) (macOS, für iOS-Builds)
 
@@ -323,28 +377,31 @@ Siehe auch: [install/README.md](install/README.md) für vollständige Installati
 ### Manuelles Setup
 
 ```bash
-# In das App-Verzeichnis wechseln
-cd Projekt
+# 1. Backend starten (MariaDB + API + Gateway)
+cd Backend
+cp .env.example .env
+docker compose up -d --build
+./scripts/migrate.sh
 
-# Abhängigkeiten installieren
+# 2. App starten
+cd ../Projekt
 flutter pub get
-
-# App starten
-flutter run
-
-# Web-Version
-flutter run -d chrome
+flutter run                  # Gerät/Emulator
+flutter run -d chrome        # Web
+flutter build web --release  # Produktions-Build
 ```
 
 ### Tests ausführen
 
 ```bash
+cd Projekt
 flutter test
 ```
 
 ### Code-Qualität prüfen
 
 ```bash
+cd Projekt
 flutter analyze
 ```
 
@@ -358,13 +415,18 @@ flutter analyze
 | Infrastruktur | [Projekt/infrastruktur.md](Projekt/infrastruktur.md) | Vollständige technische Infrastruktur-Dokumentation |
 | App Konfiguration | [Projekt/pubspec.yaml](Projekt/pubspec.yaml) | Abhängigkeiten, Assets, Build-Konfiguration |
 | Lint-Konfiguration | [Projekt/analysis_options.yaml](Projekt/analysis_options.yaml) | Code-Qualitätsregeln |
-| App Einstiegspunkt | [Projekt/lib/main.dart](Projekt/lib/main.dart) | `runApp()` und `HomeScreen` |
-| View (Platzhalter) | [Projekt/lib/views/home_view.dart](Projekt/lib/views/home_view.dart) | `HomeView` Widget |
-| Models (Platzhalter) | [Projekt/lib/models/models.dart](Projekt/lib/models/models.dart) | Datenmodelle |
-| Services (Platzhalter) | [Projekt/lib/services/services.dart](Projekt/lib/services/services.dart) | Business Logik |
-| Widgets (Platzhalter) | [Projekt/lib/widgets/widgets.dart](Projekt/lib/widgets/widgets.dart) | Wiederverwendbare Widgets |
-| Utils (Platzhalter) | [Projekt/lib/utils/utils.dart](Projekt/lib/utils/utils.dart) | Hilfsfunktionen |
-| Widget-Test | [Projekt/test/widget_test.dart](Projekt/test/widget_test.dart) | Willkommenstext-Test |
+| App Einstiegspunkt | [Projekt/lib/main.dart](Projekt/lib/main.dart) | `runApp()` und Locale-Initialisierung |
+| App-Shell | [Projekt/lib/app.dart](Projekt/lib/app.dart) | Provider, Router, Theme |
+| Router | [Projekt/lib/router/app_router.dart](Projekt/lib/router/app_router.dart) | go_router-Routen |
+| Views | [Projekt/lib/views/](Projekt/lib/views/) | Dashboard, Kurse, Events, Wissensbaum, Personen |
+| Models | [Projekt/lib/models/models.dart](Projekt/lib/models/models.dart) | Typisierte Datenmodelle |
+| Services | [Projekt/lib/services/services.dart](Projekt/lib/services/services.dart) | API-Clients pro Domäne |
+| Widgets | [Projekt/lib/widgets/widgets.dart](Projekt/lib/widgets/widgets.dart) | Wiederverwendbare Komponenten |
+| Utils | [Projekt/lib/utils/utils.dart](Projekt/lib/utils/utils.dart) | Theme und Formatter |
+| API-Referenz | [Backend/api/README.md](Backend/api/README.md) | Alle REST-Endpunkte |
+| Migrationen | [Backend/migrations/](Backend/migrations/) | Schema + Seed-Daten |
+| Modell-Tests | [Projekt/test/models_test.dart](Projekt/test/models_test.dart) | Parsing und Formatierung |
+| Widget-Tests | [Projekt/test/widget_test.dart](Projekt/test/widget_test.dart) | UI-Komponenten |
 
 ### Externe Referenzen
 

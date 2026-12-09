@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Bildungsprogramm – Datenbank-Migrationen anwenden
+# =============================================================================
+# Wendet alle Schema- und Seed-Dateien in der richtigen Reihenfolge an.
+# Die Skripte sind idempotent und können gefahrlos erneut ausgeführt werden.
+#
+# Verwendung:
+#   ./scripts/migrate.sh                 # nutzt den Docker-Container bdp_mariadb
+#   ./scripts/migrate.sh --local         # nutzt lokalen mariadb-Client
+# =============================================================================
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKEND_DIR="$(dirname "$SCRIPT_DIR")"
+
+GREEN='\033[0;32m'
+RED='\033[0;31m'
+NC='\033[0m'
+log()  { echo -e "${GREEN}[MIGRATE]${NC} $1"; }
+err()  { echo -e "${RED}[MIGRATE]${NC} $1" >&2; }
+
+# .env laden (falls vorhanden)
+if [ -f "$BACKEND_DIR/.env" ]; then
+    set -a
+    # shellcheck disable=SC1090
+    . "$BACKEND_DIR/.env"
+    set +a
+fi
+
+DB_NAME="${DB_NAME:-bildungsprogramm}"
+DB_ROOT_PASSWORD="${DB_ROOT_PASSWORD:-bildungsprogramm_root}"
+CONTAINER="${DB_CONTAINER:-bdp_mariadb}"
+MODE="${1:-docker}"
+
+MIGRATIONS=(
+    "01-schema/schema.sql"
+    "03-jushua-tree/schema.sql"
+    "02-seed/seed.sql"
+    "03-jushua-tree/seed.sql"
+    "04-youtube/seed.sql"
+)
+
+run_sql() {
+    local file="$1"
+    if [ "$MODE" = "--local" ]; then
+        MYSQL_PWD="$DB_ROOT_PASSWORD" mariadb \
+            -h "${DB_HOST:-127.0.0.1}" -P "${DB_PORT:-3306}" \
+            -u root "$DB_NAME" < "$file"
+    else
+        docker exec -i -e MYSQL_PWD="$DB_ROOT_PASSWORD" "$CONTAINER" \
+            mariadb -u root "$DB_NAME" < "$file"
+    fi
+}
+
+for migration in "${MIGRATIONS[@]}"; do
+    file="$BACKEND_DIR/migrations/$migration"
+    if [ ! -f "$file" ]; then
+        err "Migration nicht gefunden: $file"
+        exit 1
+    fi
+    log "Wende an: $migration"
+    run_sql "$file"
+done
+
+log "Alle Migrationen erfolgreich angewendet."

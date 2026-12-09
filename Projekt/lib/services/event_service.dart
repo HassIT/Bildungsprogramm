@@ -1,0 +1,33 @@
+import '../models/models.dart';
+import 'api_client.dart';
+
+class EventService {
+  EventService(this._client);
+
+  final ApiClient _client;
+
+  Future<List<CourseEvent>> fetchEvents({
+    bool upcoming = false,
+    String? query,
+    String? courseId,
+    String? status,
+    int limit = 100,
+  }) async {
+    final rows = await _client.getList('/api/events', query: {
+      if (upcoming) 'upcoming': 'true',
+      if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+      if (courseId != null) 'courseId': courseId,
+      if (status != null) 'status': status,
+      'limit': limit,
+    });
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(CourseEvent.fromJson)
+        .toList(growable: false);
+  }
+
+  Future<CourseEvent> fetchEvent(String id) async {
+    final json = await _client.getObject('/api/events/$id');
+    return CourseEvent.fromJson(json);
+  }
+}
