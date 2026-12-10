@@ -44,6 +44,16 @@ class _PersonsViewState extends State<PersonsView> {
           ),
         ],
       ),
+      floatingActionButton: isCurrentUserAdmin(context)
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final saved = await showPersonEditor(context);
+                if (saved == true) _reload();
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Neue Person'),
+            )
+          : null,
       body: Column(
         children: [
           SizedBox(

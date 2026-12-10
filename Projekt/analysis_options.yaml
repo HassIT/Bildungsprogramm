@@ -4,6 +4,7 @@ analyzer:
     - android/**
     - ios/**
     - web/**
+    - linux/**
   errors:
     # Flutter 3.50 empfiehlt package:material_ui, das (noch) nicht Teil des
     # SDK ist. Bis zur Migration bleibt der bewährte material-Import.

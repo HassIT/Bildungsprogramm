@@ -37,6 +37,8 @@ void main() {
           {'id': 'm1', 'title': 'Material-Liste', 'materialType': 'dokument'},
         ],
         'feedback': {'count': 2, 'averageRating': 4.5},
+        'bookingCount': 3,
+        'bookedByMe': true,
       });
 
       expect(course.name, 'Kreatives Gestalten');
@@ -45,6 +47,24 @@ void main() {
       expect(course.events.first.utilisation, closeTo(0.4, 0.001));
       expect(course.materials, hasLength(1));
       expect(course.feedback?.averageRating, 4.5);
+      expect(course.bookingCount, 3);
+      expect(course.bookedByMe, isTrue);
+    });
+
+    test('CourseBooking parst Buchungs-JSON', () {
+      final booking = CourseBooking.fromJson({
+        'id': 'b1',
+        'courseId': 'c1',
+        'courseName': 'Kreatives Gestalten',
+        'status': 'gebucht',
+        'createdAt': '2026-12-10T10:00:00.000Z',
+      });
+
+      expect(booking.id, 'b1');
+      expect(booking.courseId, 'c1');
+      expect(booking.courseName, 'Kreatives Gestalten');
+      expect(booking.status, 'gebucht');
+      expect(booking.createdAt, isNotNull);
     });
 
     test('KnowledgeNode parst Kinder, Videos und Notizen', () {

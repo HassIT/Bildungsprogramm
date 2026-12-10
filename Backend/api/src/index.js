@@ -57,6 +57,12 @@ app.get('/', (_req, res) => {
       'GET /api/notes',
       'GET /api/mime',
       'GET /api/config',
+      'POST /api/auth/register',
+      'POST /api/auth/login',
+      'GET /api/auth/me',
+      'PATCH /api/auth/profile',
+      'POST /api/auth/geolocation',
+      'POST /api/auth/logout',
     ],
   });
 });
@@ -70,11 +76,13 @@ app.use('/api/courses', require('./routes/courses'));
 app.use('/api/events', require('./routes/events'));
 app.use('/api/persons', require('./routes/persons'));
 app.use('/api/registrations', require('./routes/registrations'));
+app.use('/api/bookings', require('./routes/bookings'));
 app.use('/api/feedback', require('./routes/feedback'));
 app.use('/api/tree', require('./routes/tree'));
 app.use('/api/videos', require('./routes/videos'));
 app.use('/api/materials', require('./routes/materials'));
 app.use('/api/notes', require('./routes/notes'));
+app.use('/api/auth', require('./routes/users'));
 app.use('/api', require('./routes/meta'));
 
 // 404

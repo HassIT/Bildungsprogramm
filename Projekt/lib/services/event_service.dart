@@ -30,4 +30,19 @@ class EventService {
     final json = await _client.getObject('/api/events/$id');
     return CourseEvent.fromJson(json);
   }
+
+  /// Legt eine neue Veranstaltung an (nur Admin).
+  Future<CourseEvent> create(Map<String, dynamic> body) async {
+    final json = await _client.post('/api/events', body: body);
+    return CourseEvent.fromJson(json);
+  }
+
+  /// Aktualisiert eine Veranstaltung (nur Admin).
+  Future<CourseEvent> update(String id, Map<String, dynamic> body) async {
+    final json = await _client.patch('/api/events/$id', body: body);
+    return CourseEvent.fromJson(json);
+  }
+
+  /// Löscht eine Veranstaltung (nur Admin, soft delete).
+  Future<void> delete(String id) => _client.delete('/api/events/$id');
 }

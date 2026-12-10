@@ -1,4 +1,5 @@
 export 'api_client.dart';
+export 'booking_service.dart';
 export 'course_service.dart';
 export 'event_service.dart';
 export 'person_service.dart';

@@ -1,10 +1,21 @@
 'use strict';
 
+const crypto = require('node:crypto');
 const express = require('express');
 const db = require('../db');
-const { HttpError, asyncHandler, buildWhere, pagination, sendData } = require('../http');
+const { requireAdmin } = require('../auth');
+const {
+  HttpError,
+  asyncHandler,
+  buildWhere,
+  pagination,
+  requireString,
+  sendData,
+} = require('../http');
 
 const router = express.Router();
+
+const PERSON_ROLES = ['teilnehmer', 'eltern', 'kind', 'lehrer', 'organisator'];
 
 const baseSelect = `
   SELECT
@@ -13,6 +24,41 @@ const baseSelect = `
     created_at AS createdAt, updated_at AS updatedAt
   FROM persons
 `;
+
+function optString(value, max = 5000) {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  const text = String(value).trim();
+  if (text.length === 0) return null;
+  if (text.length > max) {
+    throw new HttpError(400, 'validation_error', `Text darf maximal ${max} Zeichen lang sein.`);
+  }
+  return text;
+}
+
+function optEnum(value, allowed, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  if (!allowed.includes(value)) {
+    throw new HttpError(400, 'validation_error', `Wert muss einer von: ${allowed.join(', ')} sein.`);
+  }
+  return value;
+}
+
+/** Wandelt ein Datum in das MySQL-DATE-Format (YYYY-MM-DD) um. */
+function toMysqlDate(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new HttpError(400, 'validation_error', 'Ungültiges Datum.');
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+async function loadPerson(id) {
+  return db.one(`${baseSelect} WHERE id = ? AND deleted_at IS NULL`, [id]);
+}
 
 router.get('/', asyncHandler(async (req, res) => {
   const { limit, offset } = pagination(req);
@@ -39,7 +85,7 @@ router.get('/', asyncHandler(async (req, res) => {
 }));
 
 router.get('/:id', asyncHandler(async (req, res) => {
-  const person = await db.one(`${baseSelect} WHERE id = ? AND deleted_at IS NULL`, [req.params.id]);
+  const person = await loadPerson(req.params.id);
   if (!person) throw new HttpError(404, 'not_found', 'Person nicht gefunden.');
 
   const [children, parents, registrations] = await Promise.all([
@@ -73,6 +119,70 @@ router.get('/:id', asyncHandler(async (req, res) => {
   ]);
 
   sendData(res, { ...person, children, parents, registrations });
+}));
+
+router.post('/', requireAdmin, asyncHandler(async (req, res) => {
+  const firstName = requireString(req.body.firstName, 'firstName', { max: 100 });
+  const lastName = requireString(req.body.lastName, 'lastName', { max: 100 });
+  const id = crypto.randomUUID();
+
+  await db.query(
+    `INSERT INTO persons
+      (id, first_name, last_name, email, phone, date_of_birth, role, notes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      firstName,
+      lastName,
+      optString(req.body.email, 255) ?? null,
+      optString(req.body.phone, 30) ?? null,
+      toMysqlDate(req.body.dateOfBirth) ?? null,
+      optEnum(req.body.role, PERSON_ROLES, 'teilnehmer'),
+      optString(req.body.notes) ?? null,
+    ],
+  );
+
+  sendData(res.status(201), await loadPerson(id));
+}));
+
+router.patch('/:id', requireAdmin, asyncHandler(async (req, res) => {
+  const person = await loadPerson(req.params.id);
+  if (!person) throw new HttpError(404, 'not_found', 'Person nicht gefunden.');
+
+  const updates = [];
+  const params = [];
+  const add = (column, value) => {
+    if (value === undefined) return;
+    updates.push(`${column} = ?`);
+    params.push(value);
+  };
+
+  if (req.body.firstName !== undefined) {
+    add('first_name', requireString(req.body.firstName, 'firstName', { max: 100 }));
+  }
+  if (req.body.lastName !== undefined) {
+    add('last_name', requireString(req.body.lastName, 'lastName', { max: 100 }));
+  }
+  add('email', optString(req.body.email, 255));
+  add('phone', optString(req.body.phone, 30));
+  add('date_of_birth', toMysqlDate(req.body.dateOfBirth));
+  add('role', optEnum(req.body.role, PERSON_ROLES, undefined));
+  add('notes', optString(req.body.notes));
+
+  if (updates.length) {
+    params.push(person.id);
+    await db.query(`UPDATE persons SET ${updates.join(', ')} WHERE id = ?`, params);
+  }
+
+  sendData(res, await loadPerson(person.id));
+}));
+
+router.delete('/:id', requireAdmin, asyncHandler(async (req, res) => {
+  const person = await loadPerson(req.params.id);
+  if (!person) throw new HttpError(404, 'not_found', 'Person nicht gefunden.');
+
+  await db.query('UPDATE persons SET deleted_at = NOW() WHERE id = ?', [person.id]);
+  res.status(204).end();
 }));
 
 module.exports = router;

@@ -57,11 +57,38 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.20:8000
 
 ## Tests & Qualität
 
+### Schneller Start
+
 ```bash
-flutter test
-flutter analyze
-flutter build web --release
+./scripts/run-tests.sh   # Analyse + alle Unit-Tests
 ```
+
+### Einzelschritte
+
+```bash
+flutter analyze --no-pub              # Statische Analyse
+flutter test --no-pub                 # Alle Unit-Tests
+flutter test test/path/to/test.dart   # Einzeltest
+```
+
+### Test-Struktur
+
+| Datei | Testet |
+|-------|--------|
+| `test/json_utils_test.dart` | JSON-Helfer (`readString`, `readInt`, `readBool`, `readDate`, `asMap`, `asMapList`) |
+| `test/auth_user_test.dart` | `AuthUser` (displayName, Default-Rollen, toMap) |
+| `test/person_test.dart` | `Person`, `FamilyMember`, `PersonRegistration` |
+| `test/registration_test.dart` | `Registration`, `Feedback` |
+| `test/course_event_test.dart` | `CourseEvent` (utilisation, Status-Flags, toJson) |
+| `test/knowledge_node_test.dart` | `KnowledgeNode`, `YoutubeVideo`, `CommunityNote`, `TreePathItem` |
+| `test/learning_material_test.dart` | `LearningMaterial` |
+| `test/feedback_summary_test.dart` | `FeedbackSummary` |
+| `test/widget_test.dart` | `StatCard`, `EmptyState` Widgets |
+
+### Geolocation-Tests
+
+Die Geolocation-Funktionalität (Standortabfrage, Berechtigungsanfrage,
+Geolocation-Speicherung) wird im `auth_service_test.dart` abgedeckt.
 
 ## Architektur-Hinweise
 

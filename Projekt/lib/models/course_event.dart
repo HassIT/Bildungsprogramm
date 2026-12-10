@@ -8,6 +8,9 @@ class CourseEvent {
     this.courseName,
     this.description,
     this.location,
+    this.address,
+    this.latitude,
+    this.longitude,
     this.startTime,
     this.endTime,
     this.maxParticipants = 0,
@@ -21,6 +24,9 @@ class CourseEvent {
   final String? courseName;
   final String? description;
   final String? location;
+  final String? address;
+  final double? latitude;
+  final double? longitude;
   final DateTime? startTime;
   final DateTime? endTime;
   final int maxParticipants;
@@ -31,6 +37,14 @@ class CourseEvent {
     final start = startTime;
     return start != null && start.isAfter(DateTime.now());
   }
+
+  /// Echtes Geopositions-Paar, sofern hinterlegt.
+  bool get hasCoordinates => latitude != null && longitude != null;
+
+  /// Bevorzugt die vollständige Adresse, sonst den Raum/Ort.
+  String? get place => (address != null && address!.trim().isNotEmpty)
+      ? address
+      : location;
 
   double get utilisation {
     if (maxParticipants <= 0) return 0;
@@ -45,6 +59,9 @@ class CourseEvent {
       courseName: readStringOrNull(json['courseName']),
       description: readStringOrNull(json['description']),
       location: readStringOrNull(json['location']),
+      address: readStringOrNull(json['address']),
+      latitude: readDoubleOrNull(json['latitude']),
+      longitude: readDoubleOrNull(json['longitude']),
       startTime: readDate(json['startTime']),
       endTime: readDate(json['endTime']),
       maxParticipants: readInt(json['maxParticipants']),

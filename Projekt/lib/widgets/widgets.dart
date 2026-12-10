@@ -1,11 +1,17 @@
 export 'app_shell.dart';
+export 'admin_helpers.dart';
 export 'async_view.dart';
 export 'content_panel.dart';
+export 'course_editor.dart';
 export 'course_card.dart';
+export 'editor_shell.dart';
+export 'event_editor.dart';
 export 'event_card.dart';
+export 'event_map.dart';
 export 'inline_video_player.dart';
 export 'media_tiles.dart';
 export 'person_card.dart';
+export 'person_editor.dart';
 export 'section_header.dart';
 export 'stat_card.dart';
 export 'status_chip.dart';

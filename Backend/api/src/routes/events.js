@@ -1,15 +1,28 @@
 'use strict';
 
+const crypto = require('node:crypto');
 const express = require('express');
 const db = require('../db');
-const { HttpError, asyncHandler, buildWhere, pagination, sendData } = require('../http');
+const { requireAdmin } = require('../auth');
+const {
+  HttpError,
+  asyncHandler,
+  buildWhere,
+  pagination,
+  requireString,
+  requireUuid,
+  sendData,
+} = require('../http');
 
 const router = express.Router();
+
+const EVENT_STATUS = ['geplant', 'angemeldet', 'stattfinden', 'abgesagt', 'abgeschlossen'];
 
 const baseSelect = `
   SELECT
     e.id, e.course_id AS courseId, c.name AS courseName,
-    e.title, e.description, e.location,
+    e.title, e.description, e.location, e.address,
+    e.latitude, e.longitude,
     e.start_time AS startTime, e.end_time AS endTime,
     e.max_participants AS maxParticipants,
     (SELECT COUNT(*) FROM registrations r
@@ -18,6 +31,61 @@ const baseSelect = `
   FROM events e
   JOIN courses c ON c.id = e.course_id
 `;
+
+function optString(value, max = 5000) {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  const text = String(value).trim();
+  if (text.length === 0) return null;
+  if (text.length > max) {
+    throw new HttpError(400, 'validation_error', `Text darf maximal ${max} Zeichen lang sein.`);
+  }
+  return text;
+}
+
+function optInt(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) {
+    throw new HttpError(400, 'validation_error', 'Zahl erwartet.');
+  }
+  return parsed;
+}
+
+function optNumber(value, fallback = null) {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new HttpError(400, 'validation_error', 'Zahl erwartet.');
+  }
+  return parsed;
+}
+
+function optEnum(value, allowed, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  if (!allowed.includes(value)) {
+    throw new HttpError(400, 'validation_error', `Wert muss einer von: ${allowed.join(', ')} sein.`);
+  }
+  return value;
+}
+
+/** Wandelt ISO-/Datums-Strings in das MySQL-DATETIME-Format um. */
+function toMysqlDateTime(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    throw new HttpError(400, 'validation_error', 'Ungültiges Datum.');
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+async function loadEvent(id) {
+  return db.one(`${baseSelect} WHERE e.id = ? AND e.deleted_at IS NULL`, [id]);
+}
 
 router.get('/', asyncHandler(async (req, res) => {
   const { limit, offset } = pagination(req);
@@ -51,7 +119,7 @@ router.get('/', asyncHandler(async (req, res) => {
 }));
 
 router.get('/:id', asyncHandler(async (req, res) => {
-  const event = await db.one(`${baseSelect} WHERE e.id = ? AND e.deleted_at IS NULL`, [req.params.id]);
+  const event = await loadEvent(req.params.id);
   if (!event) throw new HttpError(404, 'not_found', 'Veranstaltung nicht gefunden.');
 
   const [statusCounts, feedback] = await Promise.all([
@@ -77,6 +145,87 @@ router.get('/:id', asyncHandler(async (req, res) => {
       averageRating: feedback.averageRating === null ? null : Number(feedback.averageRating),
     },
   });
+}));
+
+router.post('/', requireAdmin, asyncHandler(async (req, res) => {
+  const courseId = requireUuid(req.body.courseId, 'courseId');
+  const title = requireString(req.body.title, 'title', { max: 255 });
+  const startTime = toMysqlDateTime(req.body.startTime);
+  if (!startTime) throw new HttpError(400, 'validation_error', 'startTime ist erforderlich.');
+
+  const course = await db.one('SELECT id FROM courses WHERE id = ? AND deleted_at IS NULL', [courseId]);
+  if (!course) throw new HttpError(404, 'not_found', 'Kurs nicht gefunden.');
+
+  const id = crypto.randomUUID();
+  await db.query(
+    `INSERT INTO events
+      (id, course_id, title, description, location, address, latitude, longitude,
+       start_time, end_time, max_participants, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      courseId,
+      title,
+      optString(req.body.description) ?? null,
+      optString(req.body.location, 255) ?? null,
+      optString(req.body.address, 500) ?? null,
+      optNumber(req.body.latitude),
+      optNumber(req.body.longitude),
+      startTime,
+      toMysqlDateTime(req.body.endTime) ?? null,
+      optInt(req.body.maxParticipants, 50),
+      optEnum(req.body.status, EVENT_STATUS, 'geplant'),
+    ],
+  );
+
+  sendData(res.status(201), await loadEvent(id));
+}));
+
+router.patch('/:id', requireAdmin, asyncHandler(async (req, res) => {
+  const event = await loadEvent(req.params.id);
+  if (!event) throw new HttpError(404, 'not_found', 'Veranstaltung nicht gefunden.');
+
+  const updates = [];
+  const params = [];
+  const add = (column, value) => {
+    if (value === undefined) return;
+    updates.push(`${column} = ?`);
+    params.push(value);
+  };
+
+  if (req.body.courseId !== undefined) {
+    const courseId = requireUuid(req.body.courseId, 'courseId');
+    const course = await db.one('SELECT id FROM courses WHERE id = ? AND deleted_at IS NULL', [courseId]);
+    if (!course) throw new HttpError(404, 'not_found', 'Kurs nicht gefunden.');
+    add('course_id', courseId);
+  }
+  if (req.body.title !== undefined) {
+    add('title', requireString(req.body.title, 'title', { max: 255 }));
+  }
+  add('description', optString(req.body.description));
+  add('location', optString(req.body.location, 255));
+  add('address', optString(req.body.address, 500));
+  add('latitude', optNumber(req.body.latitude));
+  add('longitude', optNumber(req.body.longitude));
+  add('start_time', toMysqlDateTime(req.body.startTime));
+  add('end_time', toMysqlDateTime(req.body.endTime));
+  add('max_participants', optInt(req.body.maxParticipants, event.maxParticipants));
+  add('status', optEnum(req.body.status, EVENT_STATUS, undefined));
+
+  if (updates.length) {
+    params.push(event.id);
+    await db.query(`UPDATE events SET ${updates.join(', ')} WHERE id = ?`, params);
+  }
+
+  sendData(res, await loadEvent(event.id));
+}));
+
+router.delete('/:id', requireAdmin, asyncHandler(async (req, res) => {
+  const event = await loadEvent(req.params.id);
+  if (!event) throw new HttpError(404, 'not_found', 'Veranstaltung nicht gefunden.');
+
+  await db.query('UPDATE events SET deleted_at = NOW() WHERE id = ?', [event.id]);
+  res.status(204).end();
 }));
 
 module.exports = router;

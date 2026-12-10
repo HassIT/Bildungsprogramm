@@ -1,5 +1,6 @@
 export 'community_note.dart';
 export 'course.dart';
+export 'course_booking.dart';
 export 'course_event.dart';
 export 'feedback_summary.dart';
 export 'json_utils.dart';

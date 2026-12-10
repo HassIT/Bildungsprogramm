@@ -91,7 +91,7 @@ class _HomeViewState extends State<HomeView> {
               ...data.events.map(
                 (event) => EventCard(
                   event: event,
-                  onTap: () => context.go('/events'),
+                  onTap: () => context.push('/events/${event.id}'),
                 ),
               ),
             SectionHeader(

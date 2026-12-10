@@ -34,4 +34,19 @@ class CourseService {
     final json = await _client.getObject('/api/materials/$id');
     return LearningMaterial.fromJson(json);
   }
+
+  /// Legt einen neuen Kurs an (nur Admin).
+  Future<Course> create(Map<String, dynamic> body) async {
+    final json = await _client.post('/api/courses', body: body);
+    return Course.fromJson(json);
+  }
+
+  /// Aktualisiert einen Kurs (nur Admin).
+  Future<Course> update(String id, Map<String, dynamic> body) async {
+    final json = await _client.patch('/api/courses/$id', body: body);
+    return Course.fromJson(json);
+  }
+
+  /// Löscht einen Kurs (nur Admin, soft delete).
+  Future<void> delete(String id) => _client.delete('/api/courses/$id');
 }

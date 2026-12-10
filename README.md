@@ -195,6 +195,8 @@ Die eigentliche Flutter-App befindet sich im Unterverzeichnis `Projekt/`.
 - **Personen** (`persons_view.dart`, `person_detail_view.dart`): Rollenfilter, Familienbeziehungen und Anmeldungen
 - **Responsive Shell**: NavigationBar auf Mobilgeräten, NavigationRail ab 900 px
 - **API-Anbindung**: typisierte Modelle und Services über Dio, konfigurierbar per `--dart-define=API_BASE_URL=…`
+- **Pflegen (Admin)**: Admins sehen in Kurse/Events/Personen einen „Neu“-Button sowie in den Details „Pflegen“ und „Löschen“. Die Formulare öffnen sich direkt mit Eingabefeldern.
+- **Kurse buchen (Personen)**: Nicht-Admin-Benutzer können einen Kurs buchen und die Buchung wieder stornieren; „Meine Buchungen“ erscheint im Profil.
 - **Tests**: Modell-/Formatter-Tests (`test/models_test.dart`) und Widget-Tests (`test/widget_test.dart`)
 
 Die App erwartet die API standardmäßig unter `http://localhost:8000` (Web/Desktop) bzw.
@@ -237,6 +239,20 @@ chmod +x start-backend.sh
 | **phpMyAdmin** | `localhost:8081` | Web-Datenbankverwaltung |
 | **Adminer** | `localhost:9090` | Lightweight DB-Manager |
 
+### Demo-Zugänge (Login)
+
+Die App verlangt eine Anmeldung. Diese Demo-Benutzer werden über
+`Backend/migrations/08-auth/seed.sql` angelegt:
+
+| E-Mail | Passwort | Rolle |
+|--------|----------|-------|
+| `admin@bildungsprogramm.local` | `Admin1234!` | `admin` |
+| `test@example.com` | `Test1234!` | `teilnehmer` |
+
+> Die Passwörter sind mit PBKDF2-SHA512 gehasht (identisch zu
+> `Backend/api/src/routes/users.js`). Neue Konten lassen sich über den
+> „Registrieren“-Button in der App anlegen.
+
 ### REST-API
 
 | Methode | Pfad | Beschreibung |
@@ -244,8 +260,13 @@ chmod +x start-backend.sh
 | GET | `/api/health` | Health-Check inkl. DB-Status |
 | GET | `/api/stats` | Kennzahlen für das Dashboard |
 | GET | `/api/courses`, `/api/courses/:id` | Kurse und Kursdetails |
+| POST/PATCH/DELETE | `/api/courses…` | Kurse pflegen (nur Admin) |
 | GET | `/api/events`, `/api/events/:id` | Veranstaltungen und Details |
+| POST/PATCH/DELETE | `/api/events…` | Termine pflegen (nur Admin) |
 | GET | `/api/persons`, `/api/persons/:id` | Personen inkl. Familie |
+| POST/PATCH/DELETE | `/api/persons…` | Personen pflegen (nur Admin) |
+| GET | `/api/bookings` | Eigene Kurs-Buchungen (angemeldet) |
+| POST/DELETE | `/api/bookings/:courseId` | Kurs buchen / stornieren (angemeldet) |
 | GET/POST/PATCH/DELETE | `/api/registrations…` | Anmeldungen verwalten |
 | GET/POST | `/api/feedback` | Feedback lesen/anlegen |
 | GET | `/api/tree`, `/api/tree/:id`, `/api/tree/:id/descendants` | Wissensbaum |
@@ -264,11 +285,15 @@ Vollständige Referenz: [Backend/api/README.md](Backend/api/README.md).
 
 1. `01-schema/schema.sql`
 2. `03-jushua-tree/schema.sql`
-3. `02-seed/seed.sql`
-4. `03-jushua-tree/seed.sql`
-5. `04-youtube/seed.sql`
-6. `05-content/seed.sql`
-7. `06-media/seed.sql`
+3. `08-auth/schema.sql`
+4. `09-bookings/schema.sql`
+5. `02-seed/seed.sql`
+6. `03-jushua-tree/seed.sql`
+7. `04-youtube/seed.sql`
+8. `05-content/seed.sql`
+9. `06-media/seed.sql`
+10. `07-geo/seed.sql`
+11. `08-auth/seed.sql`
 
 Alle Skripte sind idempotent (`INSERT IGNORE` mit festen UUIDs) und können erneut laufen.
 
@@ -288,6 +313,8 @@ Alle Skripte sind idempotent (`INSERT IGNORE` mit festen UUIDs) und können erne
 | `jushua_tree` | Rekursiver Wissens-Baum (Wissenschaft, Technik, Handwerk) |
 | `mime_references` | Medien-Typen (Video, PDF, Audio, etc.) |
 | `community_notes` | Community-Anmerkungen & Qualitätsprüfung |
+| `course_bookings` | Kurs-Buchungen angemeldeter Benutzer |
+| `users` | Login-Benutzer inkl. Rolle (admin/teilnehmer) |
 
 ### App ↔ API
 

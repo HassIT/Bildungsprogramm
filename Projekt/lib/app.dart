@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'router/app_router.dart';
+import 'services/auth_provider.dart';
+import 'services/auth_service.dart';
 import 'services/services.dart';
 import 'utils/utils.dart';
 
@@ -24,16 +27,46 @@ class BildungsprogrammApp extends StatelessWidget {
         Provider<TreeService>(create: (_) => TreeService(client)),
         Provider<StatsService>(create: (_) => StatsService(client)),
         Provider<RegistrationService>(create: (_) => RegistrationService(client)),
+        Provider<BookingService>(create: (_) => BookingService(client)),
         Provider<FeedbackService>(create: (_) => FeedbackService(client)),
+        Provider<AuthService>(create: (_) => AuthService(client)),
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) => AuthProvider(AuthService(client))..init(),
+        ),
       ],
-      child: MaterialApp.router(
-        title: 'Bildungsprogramm',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.system,
-        routerConfig: appRouter,
-      ),
+      child: const _AppRouter(),
+    );
+  }
+}
+
+/// Baut den Router mit dem aktuellen Auth-Zustand auf.
+class _AppRouter extends StatefulWidget {
+  const _AppRouter();
+
+  @override
+  State<_AppRouter> createState() => _AppRouterState();
+}
+
+class _AppRouterState extends State<_AppRouter> {
+  late final AuthProvider _auth;
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _auth = context.read<AuthProvider>();
+    _router = createAppRouter(_auth);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp.router(
+      title: 'Bildungsprogramm',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
+      routerConfig: _router,
     );
   }
 }

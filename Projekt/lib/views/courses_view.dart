@@ -60,6 +60,16 @@ class _CoursesViewState extends State<CoursesView> {
           ),
         ],
       ),
+      floatingActionButton: isCurrentUserAdmin(context)
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final saved = await showCourseEditor(context);
+                if (saved == true) _reload();
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Neuer Kurs'),
+            )
+          : null,
       body: Column(
         children: [
           Padding(

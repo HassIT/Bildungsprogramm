@@ -26,4 +26,19 @@ class PersonService {
     final json = await _client.getObject('/api/persons/$id');
     return Person.fromJson(json);
   }
+
+  /// Legt eine neue Person an (nur Admin).
+  Future<Person> create(Map<String, dynamic> body) async {
+    final json = await _client.post('/api/persons', body: body);
+    return Person.fromJson(json);
+  }
+
+  /// Aktualisiert eine Person (nur Admin).
+  Future<Person> update(String id, Map<String, dynamic> body) async {
+    final json = await _client.patch('/api/persons/$id', body: body);
+    return Person.fromJson(json);
+  }
+
+  /// Löscht eine Person (nur Admin, soft delete).
+  Future<void> delete(String id) => _client.delete('/api/persons/$id');
 }

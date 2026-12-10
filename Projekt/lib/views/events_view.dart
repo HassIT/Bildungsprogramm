@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
@@ -14,6 +15,7 @@ class EventsView extends StatefulWidget {
 
 class _EventsViewState extends State<EventsView> {
   bool _upcomingOnly = true;
+  String? _selectedId;
   late Future<List<CourseEvent>> _future;
 
   @override
@@ -43,6 +45,16 @@ class _EventsViewState extends State<EventsView> {
           ),
         ],
       ),
+      floatingActionButton: isCurrentUserAdmin(context)
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final saved = await showEventEditor(context);
+                if (saved == true) _reload();
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Neuer Termin'),
+            )
+          : null,
       body: Column(
         children: [
           Padding(
@@ -84,10 +96,30 @@ class _EventsViewState extends State<EventsView> {
                         : 'Es wurden noch keine Veranstaltungen angelegt.',
                   );
                 }
-                return ListView.builder(
-                  padding: const EdgeInsets.only(top: 4, bottom: 24),
-                  itemCount: events.length,
-                  itemBuilder: (context, index) => EventCard(event: events[index]),
+                final located = events.where((event) => event.hasCoordinates);
+                return Column(
+                  children: [
+                    if (located.isNotEmpty)
+                      EventMap(
+                        events: events,
+                        height: 220,
+                        selectedId: _selectedId,
+                        onEventSelected: (event) =>
+                            setState(() => _selectedId = event.id),
+                        onEventOpen: (event) =>
+                            context.push('/events/${event.id}'),
+                      ),
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.only(top: 4, bottom: 24),
+                        itemCount: events.length,
+                        itemBuilder: (context, index) => EventCard(
+                          event: events[index],
+                          onTap: () => context.push('/events/${events[index].id}'),
+                        ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),

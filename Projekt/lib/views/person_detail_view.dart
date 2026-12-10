@@ -52,6 +52,18 @@ class _PersonDetailViewState extends State<PersonDetailView> {
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             _PersonHeader(person: person),
+            if (isCurrentUserAdmin(context))
+              _PersonAdminBar(
+                person: person,
+                onChanged: _reload,
+                onDeleted: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/persons');
+                  }
+                },
+              ),
             if (person.children.isNotEmpty)
               SectionHeader(
                 title: 'Kinder',
@@ -91,6 +103,56 @@ class _PersonDetailViewState extends State<PersonDetailView> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PersonAdminBar extends StatelessWidget {
+  const _PersonAdminBar({
+    required this.person,
+    required this.onChanged,
+    required this.onDeleted,
+  });
+
+  final Person person;
+  final VoidCallback onChanged;
+  final VoidCallback onDeleted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        children: [
+          FilledButton.tonalIcon(
+            onPressed: () async {
+              final saved = await showPersonEditor(context, initial: person);
+              if (saved == true) onChanged();
+            },
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Pflegen'),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final service = context.read<PersonService>();
+              final ok = await confirmDelete(context, person.displayName);
+              if (!ok || !context.mounted) return;
+              try {
+                await service.delete(person.id);
+                onDeleted();
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text('Löschen fehlgeschlagen: $e')));
+                }
+              }
+            },
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Löschen'),
+          ),
+        ],
       ),
     );
   }

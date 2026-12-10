@@ -42,6 +42,9 @@ CREATE TABLE IF NOT EXISTS events (
     title            VARCHAR(255) NOT NULL,
     description      TEXT,
     location         VARCHAR(255),
+    address          VARCHAR(500),
+    latitude         DECIMAL(9,6),
+    longitude        DECIMAL(9,6),
     start_time       DATETIME     NOT NULL,
     end_time         DATETIME,
     max_participants INT          DEFAULT 50,
@@ -54,8 +57,15 @@ CREATE TABLE IF NOT EXISTS events (
         REFERENCES courses(id) ON DELETE CASCADE,
     INDEX idx_events_course (course_id),
     INDEX idx_events_start_time (start_time),
-    INDEX idx_events_status (status)
+    INDEX idx_events_status (status),
+    INDEX idx_events_geo (latitude, longitude)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Bestehende Datenbanken nachziehen.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS address VARCHAR(500) AFTER location;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS latitude DECIMAL(9,6) AFTER address;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS longitude DECIMAL(9,6) AFTER latitude;
+ALTER TABLE events ADD INDEX IF NOT EXISTS idx_events_geo (latitude, longitude);
 
 -- ---------------------------------------------------------------------------
 -- Personen (Eltern, Kinder, Lehrer, Organisatoren)

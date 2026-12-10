@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
@@ -50,6 +51,20 @@ class _CourseDetailViewState extends State<CourseDetailView> {
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             _CourseHeader(course: course),
+            if (isCurrentUserAdmin(context))
+              _CourseAdminBar(
+                course: course,
+                onChanged: _reload,
+                onDeleted: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/courses');
+                  }
+                },
+              )
+            else
+              _CourseBookingCard(course: course, onChanged: _reload),
             SectionHeader(
               title: 'Termine',
               subtitle: course.events.isEmpty
@@ -62,7 +77,12 @@ class _CourseDetailViewState extends State<CourseDetailView> {
                 child: Text('Für diesen Kurs sind aktuell keine Veranstaltungen hinterlegt.'),
               )
             else
-              ...course.events.map((event) => EventCard(event: event)),
+              ...course.events.map(
+                (event) => EventCard(
+                  event: event,
+                  onTap: () => context.push('/events/${event.id}'),
+                ),
+              ),
             SectionHeader(
               title: 'Materialien',
               subtitle: '${course.materials.length} Dateien und Links',
@@ -142,6 +162,158 @@ class _CourseHeader extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CourseAdminBar extends StatelessWidget {
+  const _CourseAdminBar({
+    required this.course,
+    required this.onChanged,
+    required this.onDeleted,
+  });
+
+  final Course course;
+  final VoidCallback onChanged;
+  final VoidCallback onDeleted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        children: [
+          FilledButton.tonalIcon(
+            onPressed: () async {
+              final saved = await showCourseEditor(context, initial: course);
+              if (saved == true) onChanged();
+            },
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Pflegen'),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final service = context.read<CourseService>();
+              final ok = await confirmDelete(context, course.name);
+              if (!ok || !context.mounted) return;
+              try {
+                await service.delete(course.id);
+                onDeleted();
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text('Löschen fehlgeschlagen: $e')));
+                }
+              }
+            },
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Löschen'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CourseBookingCard extends StatefulWidget {
+  const _CourseBookingCard({required this.course, required this.onChanged});
+
+  final Course course;
+  final VoidCallback onChanged;
+
+  @override
+  State<_CourseBookingCard> createState() => _CourseBookingCardState();
+}
+
+class _CourseBookingCardState extends State<_CourseBookingCard> {
+  bool _busy = false;
+
+  Future<void> _toggle() async {
+    setState(() => _busy = true);
+    final service = context.read<BookingService>();
+    final course = widget.course;
+    try {
+      if (course.bookedByMe) {
+        await service.cancel(course.id);
+      } else {
+        await service.book(course.id);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(course.bookedByMe
+                ? 'Buchung storniert.'
+                : 'Kurs gebucht – viel Erfolg!'),
+          ),
+        );
+        widget.onChanged();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Buchung fehlgeschlagen: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final course = widget.course;
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.event_available_outlined, color: theme.colorScheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '${course.bookingCount} ${course.bookingCount == 1 ? 'Buchung' : 'Buchungen'}',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                if (course.bookedByMe)
+                  const StatusChip(status: 'bestaetigt', compact: true),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: course.bookedByMe
+                  ? OutlinedButton.icon(
+                      onPressed: _busy ? null : _toggle,
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.event_busy_outlined),
+                      label: const Text('Buchung stornieren'),
+                    )
+                  : FilledButton.icon(
+                      onPressed: _busy ? null : _toggle,
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.event_available_outlined),
+                      label: const Text('Kurs buchen'),
+                    ),
+            ),
+          ],
         ),
       ),
     );

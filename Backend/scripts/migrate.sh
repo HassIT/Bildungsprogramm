@@ -37,11 +37,15 @@ MODE="${1:-docker}"
 MIGRATIONS=(
     "01-schema/schema.sql"
     "03-jushua-tree/schema.sql"
+    "08-auth/schema.sql"
+    "09-bookings/schema.sql"
     "02-seed/seed.sql"
     "03-jushua-tree/seed.sql"
     "04-youtube/seed.sql"
     "05-content/seed.sql"
     "06-media/seed.sql"
+    "07-geo/seed.sql"
+    "08-auth/seed.sql"
 )
 
 run_sql() {

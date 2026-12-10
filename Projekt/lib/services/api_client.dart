@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../config/api_config.dart';
+import 'storage.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.statusCode, this.code});
@@ -32,6 +33,20 @@ class ApiClient {
     if (baseUrl != null) {
       _dio.options.baseUrl = baseUrl;
     }
+
+    // Hängt den gespeicherten Auth-Token automatisch als Bearer-Header an jede
+    // Anfrage. Das Backend liest den Token ausschließlich aus diesem Header.
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          final token = await Storage.getToken();
+          if (token != null && token.isNotEmpty) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+          handler.next(options);
+        },
+      ),
+    );
   }
 
   final Dio _dio;

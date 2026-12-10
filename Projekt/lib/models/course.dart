@@ -19,6 +19,8 @@ class Course {
     this.events = const [],
     this.materials = const [],
     this.feedback,
+    this.bookingCount = 0,
+    this.bookedByMe = false,
   });
 
   final String id;
@@ -35,6 +37,8 @@ class Course {
   final List<CourseEvent> events;
   final List<LearningMaterial> materials;
   final FeedbackSummary? feedback;
+  final int bookingCount;
+  final bool bookedByMe;
 
   bool get isActive => status == 'aktiv';
 
@@ -60,6 +64,8 @@ class Course {
       feedback: json['feedback'] is Map
           ? FeedbackSummary.fromJson(asMap(json['feedback']))
           : null,
+      bookingCount: readInt(json['bookingCount']),
+      bookedByMe: readBool(json['bookedByMe']),
     );
   }
 }
