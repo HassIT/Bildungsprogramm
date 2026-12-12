@@ -9,7 +9,8 @@ const router = express.Router();
 const baseSelect = `
   SELECT
     id, tree_id AS treeId, video_id AS videoId, titel, beschreibung,
-    kanal, dauer, thumbnail_url AS thumbnailUrl, url, sprache, schwierigkeit
+    kanal, dauer, thumbnail_url AS thumbnailUrl, url, sprache, schwierigkeit,
+    aufrufe, veroeffentlicht
   FROM youtube_videos
 `;
 
@@ -19,7 +20,8 @@ router.get('/:id', asyncHandler(async (req, res) => {
     `SELECT
        v.id, v.tree_id AS treeId, v.video_id AS videoId, v.titel, v.beschreibung,
        v.transkript, v.kanal, v.dauer, v.thumbnail_url AS thumbnailUrl,
-       v.url, v.sprache, v.schwierigkeit, t.titel AS treeTitel
+       v.url, v.sprache, v.schwierigkeit, v.aufrufe, v.veroeffentlicht,
+       t.titel AS treeTitel
      FROM youtube_videos v
      JOIN jushua_tree t ON t.id = v.tree_id
      WHERE v.id = ?`,

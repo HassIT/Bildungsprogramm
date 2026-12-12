@@ -32,10 +32,10 @@ async function loadVideos(treeId) {
   return db.query(
     `SELECT id, tree_id AS treeId, video_id AS videoId, titel, beschreibung,
             kanal, dauer, thumbnail_url AS thumbnailUrl, url, sprache,
-            schwierigkeit
+            schwierigkeit, aufrufe, veroeffentlicht
      FROM youtube_videos
      WHERE tree_id = ?
-     ORDER BY titel ASC`,
+     ORDER BY veroeffentlicht DESC, titel ASC`,
     [treeId],
   );
 }

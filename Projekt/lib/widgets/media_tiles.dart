@@ -9,6 +9,7 @@ import 'content_panel.dart';
 import 'inline_video_player.dart';
 import 'status_chip.dart';
 import 'structured_content.dart';
+import 'youtube_embed.dart';
 
 class VideoTile extends StatefulWidget {
   const VideoTile({super.key, required this.video});
@@ -59,43 +60,57 @@ class _VideoTileState extends State<VideoTile> {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          InkWell(
             onTap: _toggle,
-            leading: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _VideoThumbnail(video: video),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          video.titel,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            height: 1.3,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          video.kanal,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _videoSubtitle(video),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    _expanded ? Icons.expand_less : Icons.expand_more,
+                    size: 20,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
               ),
-              child: Icon(
-                Icons.play_arrow_rounded,
-                color: theme.colorScheme.onErrorContainer,
-              ),
-            ),
-            title: Text(video.titel, maxLines: 2, overflow: TextOverflow.ellipsis),
-            subtitle: Text(
-              [
-                if (video.kanal.isNotEmpty) video.kanal,
-                if (video.dauer != null) video.dauer!,
-                if (video.sprache.isNotEmpty) video.sprache.toUpperCase(),
-              ].join(' · '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (video.schwierigkeit != null)
-                  StatusChip(status: video.schwierigkeit!, compact: true),
-                const SizedBox(width: 8),
-                Icon(
-                  _expanded ? Icons.expand_less : Icons.expand_more,
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
             ),
           ),
           if (_expanded) ...[
@@ -109,6 +124,8 @@ class _VideoTileState extends State<VideoTile> {
               ),
               builder: (context, detail) {
                 final theme = Theme.of(context);
+                final transcript = detail.transkript?.trim() ?? '';
+                final isDetailYouTube = _isYouTube(detail.url);
                 return ContentPanel(
                   title: detail.titel,
                   description: detail.beschreibung,
@@ -118,10 +135,16 @@ class _VideoTileState extends State<VideoTile> {
                       InfoChip(icon: Icons.person_outline, label: detail.kanal),
                     if (detail.dauer != null)
                       InfoChip(icon: Icons.schedule, label: detail.dauer!),
-                    InfoChip(
-                      icon: Icons.translate,
-                      label: detail.sprache.toUpperCase(),
-                    ),
+                    if (detail.aufrufe != null)
+                      InfoChip(
+                        icon: Icons.visibility_outlined,
+                        label: '${Fmt.number(detail.aufrufe)} Aufrufe',
+                      ),
+                    if (detail.veroeffentlicht != null)
+                      InfoChip(
+                        icon: Icons.calendar_today_outlined,
+                        label: Fmt.date(detail.veroeffentlicht),
+                      ),
                     if (detail.treeTitel != null)
                       InfoChip(icon: Icons.account_tree_outlined, label: detail.treeTitel!),
                     if (detail.schwierigkeit != null)
@@ -133,19 +156,23 @@ class _VideoTileState extends State<VideoTile> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (detail.url.isNotEmpty) ...[
+                      if (isDetailYouTube)
+                        _YouTubeWatch(video: detail)
+                      else if (detail.url.isNotEmpty) ...[
                         InlineVideoPlayer(url: detail.url, title: detail.titel),
                         const SizedBox(height: 20),
                       ],
-                      Text(
-                        'Transkript',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.primary,
+                      if (transcript.isNotEmpty) ...[
+                        Text(
+                          'Transkript',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      StructuredContent(detail.transkript ?? ''),
+                        const SizedBox(height: 10),
+                        StructuredContent(transcript),
+                      ],
                     ],
                   ),
                 );
@@ -154,6 +181,130 @@ class _VideoTileState extends State<VideoTile> {
           ],
         ],
       ),
+    );
+  }
+}
+
+bool _isYouTube(String url) {
+  final lower = url.toLowerCase();
+  return lower.contains('youtube.com') || lower.contains('youtu.be');
+}
+
+String _videoSubtitle(YoutubeVideo video) {
+  final parts = <String>[
+    if (video.aufrufe != null) '${Fmt.number(video.aufrufe)} Aufrufe',
+    if (video.veroeffentlicht != null) Fmt.date(video.veroeffentlicht),
+  ];
+  if (parts.isNotEmpty) return parts.join(' · ');
+  return [
+    if (video.kanal.isNotEmpty) video.kanal,
+    if (video.dauer != null) video.dauer!,
+    if (video.sprache.isNotEmpty) video.sprache.toUpperCase(),
+  ].join(' · ');
+}
+
+class _VideoThumbnail extends StatelessWidget {
+  const _VideoThumbnail({required this.video});
+
+  final YoutubeVideo video;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const width = 168.0;
+    const height = 94.0;
+    final url = video.thumbnailUrl;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (url != null && url.isNotEmpty)
+              Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stack) =>
+                    _thumbnailFallback(theme),
+              )
+            else
+              _thumbnailFallback(theme),
+            Positioned(
+              right: 6,
+              bottom: 6,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.78),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  video.dauer ?? '',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _thumbnailFallback(ThemeData theme) {
+    return Container(
+      color: theme.colorScheme.errorContainer,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.play_circle_outline,
+        size: 36,
+        color: theme.colorScheme.onErrorContainer,
+      ),
+    );
+  }
+}
+
+class _YouTubeWatch extends StatelessWidget {
+  const _YouTubeWatch({required this.video});
+
+  final YoutubeVideo video;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: ColoredBox(
+                  color: Colors.black,
+                  child: YoutubeEmbed(videoId: video.videoId),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Wiedergabe direkt in der App. Falls das Video nicht startet, '
+          'prüfe die Internetverbindung des Fernsehers.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }

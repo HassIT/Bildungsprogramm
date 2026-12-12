@@ -123,6 +123,7 @@ services:
       - "${API_PORT:-8000}:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/yt:/usr/share/nginx/yt:ro
       - ../Projekt/build/web:/usr/share/nginx/html:ro
     depends_on:
       api:

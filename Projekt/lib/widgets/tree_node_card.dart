@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
+import '../utils/utils.dart';
 import 'status_chip.dart';
 
 class TreeNodeCard extends StatelessWidget {
@@ -81,7 +82,7 @@ class TreeNodeCard extends StatelessWidget {
                       label: _difficulty(node.schwierigkeit!),
                     ),
                   if (node.lernzeitMin != null)
-                    InfoChip(icon: Icons.schedule, label: '${node.lernzeitMin} Min.'),
+                    InfoChip(icon: Icons.schedule, label: Fmt.duration(node.lernzeitMin)),
                   if (node.childCount > 0)
                     InfoChip(icon: Icons.account_tree_outlined, label: '${node.childCount} Themen'),
                   if (node.videoCount > 0)

@@ -14,6 +14,8 @@ class YoutubeVideo {
     this.url = '',
     this.sprache = 'de',
     this.schwierigkeit,
+    this.aufrufe,
+    this.veroeffentlicht,
     this.treeTitel,
   });
 
@@ -29,6 +31,8 @@ class YoutubeVideo {
   final String url;
   final String sprache;
   final String? schwierigkeit;
+  final int? aufrufe;
+  final DateTime? veroeffentlicht;
   final String? treeTitel;
 
   factory YoutubeVideo.fromJson(Map<String, dynamic> json) {
@@ -45,6 +49,8 @@ class YoutubeVideo {
       url: readString(json['url']),
       sprache: readString(json['sprache'], 'de'),
       schwierigkeit: readStringOrNull(json['schwierigkeit']),
+      aufrufe: readIntOrNull(json['aufrufe']),
+      veroeffentlicht: readDate(json['veroeffentlicht']),
       treeTitel: readStringOrNull(json['treeTitel']),
     );
   }

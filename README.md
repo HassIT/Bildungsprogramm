@@ -59,8 +59,9 @@ Bildungsprogramm/
 │   │   ├── 03-jushua-tree/     # Wissensbaum: Schema + Seed
 │   │   ├── 04-youtube/         # YouTube-Videos zum Wissensbaum
 │   │   ├── 05-content/         # Beschreibungen + Transkripte
-│   │   └── 06-media/           # Lernclip-URLs (über /api/media)
-│   ├── nginx/                  # Nginx Reverse Proxy / API-Gateway
+│   │   ├── 06-media/           # Lernclip-URLs (über /api/media)
+│   │   └── 10-grenzen-des-wissens/ # Kanal „Grenzen des Wissens“ (137 Videos)
+│   ├── nginx/                  # Nginx Reverse Proxy / API-Gateway (inkl. /yt/-Player)
 │   ├── scripts/                # Hilfs-Skripte (migrate.sh, init-database.sh)
 │   ├── data/                   # Docker Volumes
 │   └── README.md               # Backend-Anleitung
@@ -190,8 +191,10 @@ Die eigentliche Flutter-App befindet sich im Unterverzeichnis `Projekt/`.
 - **Dashboard** (`lib/views/home_view.dart`): Kennzahlen, kommende Termine und Wissensbaum-Einstieg
 - **Kurse** (`courses_view.dart`, `course_detail_view.dart`): Suche, Statusfilter, Termine und Materialien
 - **Events** (`events_view.dart`): kommende und alle Termine inkl. Auslastung
-- **Wissensbaum** (`tree_view.dart`, `tree_detail_view.dart`): Suche, Hierarchie, Videos und Community-Notizen
+- **Wissensbaum** (`tree_view.dart`, `tree_detail_view.dart`): Suche über Wissensknoten und Videos, Hierarchie, Videos und Community-Notizen
 - **Video-Wiedergabe**: Beim Aufklappen eines Videos werden Beschreibung, Lernclip (MP4) und Transkript direkt in der Seite angezeigt. Die Clips erzeugt `Backend/scripts/generate-videos.py` (ffmpeg) und die API liefert sie unter `/api/media/videos/<id>.mp4`.
+- **YouTube-Player**: YouTube-Videos laufen als eingebetteter Player direkt in der App. Da webOS die App über `file://` lädt und YouTube das Einbetten solcher Seiten mit Fehler 153 verweigert, wird der Player über die Backend-Seite `/yt/?v=<videoId>` (Nginx, eigener HTTP-Ursprung) geladen. Die Metadaten (Thumbnail, Titel, Kanal, Dauer, Aufrufe, Datum, Beschreibung) werden YouTube-ähnlich dargestellt.
+- **Kanal „Grenzen des Wissens“**: 137 Videos von Prof. Gerd Ganteför, verteilt auf sieben Themenknoten (Kosmologie & Astrophysik, Physik & Relativität, Klima & Erde, Leben & Evolution, Gesellschaft & Politik, KI/Bewusstsein/Zukunft, Glaube & Philosophie). Migration: `Backend/migrations/10-grenzen-des-wissens/`.
 - **Personen** (`persons_view.dart`, `person_detail_view.dart`): Rollenfilter, Familienbeziehungen und Anmeldungen
 - **Responsive Shell**: NavigationBar auf Mobilgeräten, NavigationRail ab 900 px
 - **API-Anbindung**: typisierte Modelle und Services über Dio, konfigurierbar per `--dart-define=API_BASE_URL=…`
