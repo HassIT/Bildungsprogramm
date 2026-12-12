@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../config/map_config.dart';
 import '../models/models.dart';
 
 /// Karte mit einem oder mehreren Veranstaltungsstandorten.
 ///
-/// Die Karte nutzt OpenStreetMap-Kacheln und zeigt für jeden Termin mit
-/// hinterlegter Geolocation einen Marker. Ein Tipp auf den Marker wählt den
-/// Termin aus.
+/// Die Karte nutzt die in [MapConfig] konfigurierten Kacheln und zeigt für
+/// jeden Termin mit hinterlegter Geolocation einen Marker. Ein Tipp auf den
+/// Marker wählt den Termin aus.
 class EventMap extends StatefulWidget {
   const EventMap({
     super.key,
@@ -117,9 +118,9 @@ class _EventMapState extends State<EventMap> {
             options: options,
             children: [
               TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'de.bildungsprogramm.app',
-                maxNativeZoom: 19,
+                urlTemplate: MapConfig.tileUrlTemplate,
+                userAgentPackageName: MapConfig.userAgentPackageName,
+                maxNativeZoom: MapConfig.maxNativeZoom,
               ),
               MarkerLayer(
                 markers: [
@@ -135,7 +136,7 @@ class _EventMapState extends State<EventMap> {
               if (widget.showAttribution)
                 SimpleAttributionWidget(
                   source: Text(
-                    '© OpenStreetMap',
+                    MapConfig.attribution,
                     style: theme.textTheme.labelSmall,
                   ),
                   backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.85),

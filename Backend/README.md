@@ -47,6 +47,22 @@ curl http://localhost:8000/api/health
 
 Alle Werte lassen sich über `.env` überschreiben (siehe `.env.example`).
 
+### Kartenkacheln (Tile-Proxy)
+
+Der Nginx-Gateway liefert OpenStreetMap-Kacheln unter
+`/tiles/{z}/{x}/{y}.png` aus und cached sie lokal
+(`/var/cache/nginx/tiles`, bis 2 GB, 30 Tage).
+
+Die App nutzt diesen Proxy statt `tile.openstreetmap.org` direkt, weil
+Browser und webOS-Web-Apps (`file://`-Origin) keinen eigenen User-Agent
+setzen können. OSM blockiert solche Anfragen mit HTTP 403. Der Proxy setzt
+einen aussagekräftigen User-Agent und reduziert die Last durch Caching.
+
+> **Wichtig:** OSM blockt Platzhalter-Domains wie `example.org` – und liefert
+> dabei sogar HTTP 200 mit einem 403-Fehlerbild, das dann im Cache landet.
+> Der Kontakt im User-Agent (`nginx/default.conf`) muss daher eine echte,
+> projektbezogene Adresse sein.
+
 ---
 
 ## Verzeichnisstruktur
