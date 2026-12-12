@@ -90,6 +90,46 @@ flutter test test/path/to/test.dart   # Einzeltest
 Die Geolocation-Funktionalität (Standortabfrage, Berechtigungsanfrage,
 Geolocation-Speicherung) wird im `auth_service_test.dart` abgedeckt.
 
+## webOS-Paket (LG-Fernseher)
+
+Flutter hat keinen offiziellen webOS-Support. Deshalb wird die Web-Version
+gebaut und mit den webOS-Tools als Web-App (`.ipk`) verpackt.
+
+```bash
+npm install -g @webos-tools/cli   # einmalig
+./scripts/build-webos.sh          # erzeugt dist/com.bildungsprogramm.app_1.0.0_all.ipk
+```
+
+Die API-Basis-URL muss auf die LAN-Adresse des Backends zeigen (der Fernseher
+kann `localhost` nicht erreichen):
+
+```bash
+API_BASE_URL=http://192.168.1.20:8000 ./scripts/build-webos.sh
+```
+
+Installation (TV im Entwicklermodus, Gerät per `ares-setup-device` angelegt):
+
+```bash
+ares-install -d tv dist/com.bildungsprogramm.app_1.0.0_all.ipk
+ares-launch  -d tv com.bildungsprogramm.app
+```
+
+Paket-Metadaten liegen in `webos/appinfo.json`, Icons in `webos/`. Der Build
+nutzt CanvasKit lokal (`--no-web-resources-cdn`), damit der Fernseher keine
+Internetverbindung zum CDN braucht.
+
+### Warum der Service-Worker entfernt wird
+
+webOS lädt Web-Apps über `file:///media/developer/...`. Eine
+Service-Worker-Registrierung auf `file://` bringt den WAM-Renderer zum
+Absturz: Die App startet, der Bildschirm bleibt schwarz, und webOS wechselt
+nach zwei Neustartversuchen zurück zum Home-Screen. Der Build entfernt daher
+`serviceWorkerSettings` aus `flutter_bootstrap.js` und löscht
+`flutter_service_worker.js`.
+
+Getestet auf webOS 11.2 (2025, Chromium 132). CanvasKit/WebGL2, ES-Module und
+`fetch` funktionieren dort; nur der Service Worker ist das Problem.
+
 ## Architektur-Hinweise
 
 - **State**: `provider` stellt API-Services bereit; Screens laden per `Future`.

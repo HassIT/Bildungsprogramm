@@ -1,0 +1,16 @@
+{
+  "id": "com.bildungsprogramm.app",
+  "version": "1.0.0",
+  "vendor": "Bildungsprogramm",
+  "type": "web",
+  "main": "index.html",
+  "title": "Bildungsprogramm",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#101828",
+  "resolution": "1920x1080",
+  "uiRevision": 2,
+  "handlesRelaunch": true,
+  "supportGIP": true,
+  "disableBackHistoryAPI": false
+}
