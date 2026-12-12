@@ -82,6 +82,37 @@ class ApiClient {
     throw const ApiException('Unerwartete Antwort der API.');
   }
 
+  /// Sendet ein Formular inklusive Dateien (multipart/form-data).
+  ///
+  /// [files] ordnet Feldnamen (z. B. `images`) den Dateien zu.
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    Map<String, List<MultipartFile>> files = const {},
+  }) async {
+    final form = FormData();
+    fields.forEach((key, value) => form.fields.add(MapEntry(key, value)));
+    files.forEach((field, list) {
+      for (final file in list) {
+        form.files.add(MapEntry(field, file));
+      }
+    });
+
+    final data = await _request(
+      () => _dio.post<dynamic>(
+        path,
+        data: form,
+        options: Options(
+          sendTimeout: const Duration(minutes: 10),
+          receiveTimeout: const Duration(minutes: 5),
+        ),
+      ),
+    );
+    final object = data is Map<String, dynamic> ? data['data'] : data;
+    if (object is Map<String, dynamic>) return object;
+    throw const ApiException('Unerwartete Antwort der API.');
+  }
+
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? body,

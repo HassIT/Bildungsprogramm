@@ -60,9 +60,10 @@ Bildungsprogramm/
 │   │   ├── 04-youtube/         # YouTube-Videos zum Wissensbaum
 │   │   ├── 05-content/         # Beschreibungen + Transkripte
 │   │   ├── 06-media/           # Lernclip-URLs (über /api/media)
-│   │   └── 10-grenzen-des-wissens/ # Kanal „Grenzen des Wissens“ (137 Videos)
+│   │   ├── 10-grenzen-des-wissens/ # Kanal „Grenzen des Wissens“ (137 Videos)
+│   │   └── 11-erklaervideo/    # Scheduler + Tabelle erklaervideo (Erklär-Videos)
 │   ├── nginx/                  # Nginx Reverse Proxy / API-Gateway (inkl. /yt/-Player)
-│   ├── scripts/                # Hilfs-Skripte (migrate.sh, init-database.sh)
+│   ├── scripts/                # Hilfs-Skripte (migrate.sh, install-video-tools.sh)
 │   ├── data/                   # Docker Volumes
 │   └── README.md               # Backend-Anleitung
 ├── Projekt/                    # Flutter-App-Projekt
@@ -157,6 +158,7 @@ Das Projekt folgt einer **vereinfachten Clean Architecture**:
 | Linting | [flutter_lints](https://pub.dev/packages/flutter_lints) | ^4.0.0 |
 | Datenbank | MariaDB (Docker) | 11.4 |
 | API | Node.js + Express + mysql2 | Node >= 20 |
+| Video-Rendering | HyperFrames + Remotion + ffmpeg | HyperFrames 0.10 |
 | Gateway | Nginx (Reverse Proxy) | alpine |
 
 ### Konventionen
@@ -192,6 +194,7 @@ Die eigentliche Flutter-App befindet sich im Unterverzeichnis `Projekt/`.
 - **Kurse** (`courses_view.dart`, `course_detail_view.dart`): Suche, Statusfilter, Termine und Materialien
 - **Events** (`events_view.dart`): kommende und alle Termine inkl. Auslastung
 - **Wissensbaum** (`tree_view.dart`, `tree_detail_view.dart`): Suche über Wissensknoten und Videos, Hierarchie, Videos und Community-Notizen
+- **Erklär-Video erstellen** (`erklaervideo_view.dart`): Prompt plus Referenzbilder/-video hochladen, Auftrag läuft asynchron über die Tabelle `scheduler`, Fortschrittsanzeige mit Polling. Fertige MP4s liegen unter `Backend/api/media/erklaervideo/` und werden mit Thumbnail und Player in der App angezeigt.
 - **Video-Wiedergabe**: Beim Aufklappen eines Videos werden Beschreibung, Lernclip (MP4) und Transkript direkt in der Seite angezeigt. Die Clips erzeugt `Backend/scripts/generate-videos.py` (ffmpeg) und die API liefert sie unter `/api/media/videos/<id>.mp4`.
 - **YouTube-Player**: YouTube-Videos laufen als eingebetteter Player direkt in der App. Da webOS die App über `file://` lädt und YouTube das Einbetten solcher Seiten mit Fehler 153 verweigert, wird der Player über die Backend-Seite `/yt/?v=<videoId>` (Nginx, eigener HTTP-Ursprung) geladen. Die Metadaten (Thumbnail, Titel, Kanal, Dauer, Aufrufe, Datum, Beschreibung) werden YouTube-ähnlich dargestellt.
 - **Kanal „Grenzen des Wissens“**: 137 Videos von Prof. Gerd Ganteför, verteilt auf sieben Themenknoten (Kosmologie & Astrophysik, Physik & Relativität, Klima & Erde, Leben & Evolution, Gesellschaft & Politik, KI/Bewusstsein/Zukunft, Glaube & Philosophie). Migration: `Backend/migrations/10-grenzen-des-wissens/`.
@@ -239,6 +242,7 @@ chmod +x start-backend.sh
 | **MariaDB** | `localhost:3306` | Hauptdatenbank |
 | **API (direkt)** | `localhost:4000` | Express-API ohne Proxy |
 | **API (Gateway)** | `localhost:8000` | Nginx → API (`/api/...`) |
+| **Worker** | – | Asynchroner Erklär-Video-Renderer (HyperFrames/ffmpeg) |
 | **phpMyAdmin** | `localhost:8081` | Web-Datenbankverwaltung |
 | **Adminer** | `localhost:9090` | Lightweight DB-Manager |
 
@@ -275,6 +279,10 @@ Die App verlangt eine Anmeldung. Diese Demo-Benutzer werden über
 | GET | `/api/tree`, `/api/tree/:id`, `/api/tree/:id/descendants` | Wissensbaum |
 | GET | `/api/videos`, `/api/videos/:id` | Videos inkl. Beschreibung/Transkript |
 | GET | `/api/media/videos/:id.mp4` | Lernclip als MP4 |
+| POST | `/api/erklaervideo` | Erklär-Video-Auftrag anlegen (multipart: `prompt`, `titel`, `images[]`, `video`) |
+| GET | `/api/erklaervideo`, `/api/erklaervideo/:id` | Fertige Erklär-Videos |
+| GET | `/api/scheduler/:id` | Fortschritt/Status eines asynchronen Auftrags |
+| GET | `/api/media/erklaervideo/:datei` | Fertiges Erklär-Video / Thumbnail |
 | GET | `/api/materials/:id` | Material inkl. standardisiertem Inhalt |
 | GET | `/api/notes`, `/api/mime`, `/api/config` | Zusatzdaten |
 
@@ -290,13 +298,14 @@ Vollständige Referenz: [Backend/api/README.md](Backend/api/README.md).
 2. `03-jushua-tree/schema.sql`
 3. `08-auth/schema.sql`
 4. `09-bookings/schema.sql`
-5. `02-seed/seed.sql`
-6. `03-jushua-tree/seed.sql`
-7. `04-youtube/seed.sql`
-8. `05-content/seed.sql`
-9. `06-media/seed.sql`
-10. `07-geo/seed.sql`
-11. `08-auth/seed.sql`
+5. `11-erklaervideo/schema.sql`
+6. `02-seed/seed.sql`
+7. `03-jushua-tree/seed.sql`
+8. `04-youtube/seed.sql`
+9. `05-content/seed.sql`
+10. `06-media/seed.sql`
+11. `07-geo/seed.sql`
+12. `08-auth/seed.sql`
 
 Alle Skripte sind idempotent (`INSERT IGNORE` mit festen UUIDs) und können erneut laufen.
 
@@ -318,6 +327,32 @@ Alle Skripte sind idempotent (`INSERT IGNORE` mit festen UUIDs) und können erne
 | `community_notes` | Community-Anmerkungen & Qualitätsprüfung |
 | `course_bookings` | Kurs-Buchungen angemeldeter Benutzer |
 | `users` | Login-Benutzer inkl. Rolle (admin/teilnehmer) |
+| `scheduler` | Asynchrone Aufträge (Erklär-Videos) mit Status/Fortschritt |
+| `erklaervideo` | Fertige Erklär-Videos inkl. Dauer, Größe, Thumbnail |
+
+### Erklär-Videos (Rendering-Stack)
+
+Erklär-Videos werden **nicht** über eine KI-Video-API erzeugt, sondern lokal
+programmatisch gerendert:
+
+1. Die App lädt Prompt und Referenzmaterial über `POST /api/erklaervideo` hoch.
+2. Die API legt einen Auftrag in `scheduler` an (`status = queued`).
+3. Der Worker (`api/src/worker.js`, eigener Compose-Service `worker`) baut aus
+   Prompt und Referenzen eine HTML/GSAP-Komposition (`api/src/composition.js`)
+   und rendert sie mit **HyperFrames** deterministisch zu einem MP4.
+4. **ffmpeg/ffprobe** erzeugen Thumbnail und Metadaten (Dauer, Auflösung).
+5. Das Ergebnis landet in `api/media/erklaervideo/` und in der Tabelle
+   `erklaervideo`; die API meldet den Fortschritt über `GET /api/scheduler/:id`.
+
+Benötigte Werkzeuge: **ffmpeg**, **Node.js ≥ 22**, **HyperFrames**, **Remotion**
+und **Chrome** (für HyperFrames). Im Docker-Betrieb sind alle im Image
+enthalten; lokal richtet `Backend/scripts/install-video-tools.sh` sie ein
+(automatisch aufgerufen von `start-backend.sh`, überspringbar mit
+`--skip-video-tools`).
+
+```bash
+docker compose logs -f worker   # Render-Fortschritt verfolgen
+```
 
 ### App ↔ API
 

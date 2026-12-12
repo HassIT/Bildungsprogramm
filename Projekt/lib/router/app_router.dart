@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../services/auth_provider.dart';
 import '../views/course_detail_view.dart';
 import '../views/courses_view.dart';
+import '../views/erklaervideo_view.dart';
 import '../views/event_detail_view.dart';
 import '../views/events_view.dart';
 import '../views/home_view.dart';
@@ -101,6 +102,11 @@ GoRouter createAppRouter(AuthProvider auth) {
                 ),
               ),
             ],
+          ),
+          GoRoute(
+            path: '/erklaervideo',
+            name: 'erklaervideo',
+            builder: (context, state) => const ErklaervideoView(),
           ),
           GoRoute(
             path: '/persons',

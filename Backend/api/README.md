@@ -27,6 +27,11 @@ hinter Nginx und greift auf die MariaDB zu.
 | GET | `/api/videos` | YouTube-Videos (`treeId`, `sprache`, `q`) |
 | GET | `/api/videos/:id` | Video inkl. Beschreibung und Transkript |
 | GET | `/api/media/videos/:id.mp4` | Lernclip als MP4 (Range-Requests unterstützt) |
+| POST | `/api/erklaervideo` | Erklär-Video-Auftrag anlegen (multipart: `prompt`, `titel`, `images[]`, `video`) |
+| GET | `/api/erklaervideo` | Fertige Erklär-Videos (neueste zuerst) |
+| GET | `/api/erklaervideo/:id` | Detail eines fertigen Erklär-Videos |
+| GET | `/api/scheduler/:id` | Fortschritt eines asynchronen Auftrags inkl. Ergebnis |
+| GET | `/api/media/erklaervideo/:datei` | Fertiges Erklär-Video / Thumbnail |
 | GET | `/api/materials/:id` | Lernmaterial inkl. standardisiertem Inhalt |
 | GET | `/api/notes` | Community-Notizen (`treeId`, `kategorie`, `verifiziert`) |
 | GET | `/api/mime` | MIME-Referenzen |

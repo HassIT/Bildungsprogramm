@@ -11,5 +11,8 @@ npm-debug.log*
 # Generierte Lernclips (scripts/generate-videos.py)
 api/media/videos/
 
+# Generierte Erklär-Videos (Uploads, Render-Jobs, fertige MP4s)
+api/media/erklaervideo/
+
 # Logs
 *.log

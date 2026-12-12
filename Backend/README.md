@@ -34,6 +34,7 @@ curl http://localhost:8000/api/health
 | MariaDB | `3306` | Hauptdatenbank (`bildungsprogramm`) |
 | API direkt | `4000` | Express-API ohne Proxy |
 | API-Gateway | `8000` | Nginx → `/api/...` |
+| Worker | – | Erklär-Video-Renderer (`node src/worker.js`) |
 | phpMyAdmin | `8081` | Web-DB-Verwaltung |
 | Adminer | `9090` | Lightweight DB-Manager |
 
@@ -139,6 +140,8 @@ DB_HOST=127.0.0.1 npm run dev
 | `mime_references` | Medien-Typen |
 | `community_notes` | Community-Anmerkungen |
 | `youtube_videos` | Lehrvideos pro Wissensknoten |
+| `scheduler` | Asynchrone Aufträge (Erklär-Videos) inkl. Status/Fortschritt |
+| `erklaervideo` | Fertige Erklär-Videos inkl. Metadaten und Thumbnail |
 
 Alle Primärschlüssel der Kern-Tabellen sind native MariaDB-`UUID`s
 (`DEFAULT uuid_v4()`); der Wissensbaum nutzt ganzzahlige IDs.

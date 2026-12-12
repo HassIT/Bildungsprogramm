@@ -6,8 +6,13 @@
 # anschließend alle Migrationen an.
 #
 # Verwendung:
-#   ./start-backend.sh              # starten + Migrationen
-#   ./start-backend.sh --no-open    # ohne Browser zu öffnen
+#   ./start-backend.sh                     # starten + Migrationen
+#   ./start-backend.sh --no-open           # ohne Browser zu öffnen
+#   ./start-backend.sh --skip-video-tools  # Video-Tools lokal nicht prüfen
+#
+# Die Erklär-Video-Tools (ffmpeg, HyperFrames, Remotion) stecken im
+# Docker-Image. Zusätzlich werden sie – falls nötig – lokal für die
+# Entwicklung eingerichtet (scripts/install-video-tools.sh).
 # =============================================================================
 
 set -euo pipefail
@@ -25,9 +30,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 OPEN_BROWSER=1
-if [ "${1:-}" = "--no-open" ]; then
-    OPEN_BROWSER=0
-fi
+VIDEO_TOOLS=1
+for arg in "$@"; do
+    case "$arg" in
+        --no-open) OPEN_BROWSER=0 ;;
+        --skip-video-tools) VIDEO_TOOLS=0 ;;
+        *) warn "Unbekannte Option ignoriert: $arg" ;;
+    esac
+done
 
 echo "============================================================"
 echo "  🎓 Bildungsprogramm – Backend Setup"
@@ -90,6 +100,22 @@ log "Wende Datenbank-Migrationen an ..."
 "$SCRIPT_DIR/scripts/migrate.sh"
 
 # -----------------------------------------------------------------------------
+# 5a. Erklär-Video-Tools (ffmpeg, HyperFrames, Remotion, Chrome)
+# -----------------------------------------------------------------------------
+# Im Docker-Betrieb sind diese Werkzeuge bereits im Image enthalten. Für die
+# lokale Entwicklung (Worker direkt auf dem Host) richten wir sie zusätzlich
+# einmalig ein.
+if [ "$VIDEO_TOOLS" -eq 1 ]; then
+    if command -v ffmpeg >/dev/null 2>&1 && command -v node >/dev/null 2>&1; then
+        log "Prüfe Video-Tools (ffmpeg, HyperFrames, Remotion) ..."
+        "$SCRIPT_DIR/scripts/install-video-tools.sh" \
+            || warn "Video-Tools konnten nicht vollständig eingerichtet werden. Erklär-Videos laufen weiterhin über den Docker-Worker."
+    else
+        warn "ffmpeg/Node lokal nicht gefunden – Video-Tools werden nicht lokal eingerichtet (Docker-Worker enthält sie)."
+    fi
+fi
+
+# -----------------------------------------------------------------------------
 # 5b. Lernclips erzeugen (nur wenn noch keine vorhanden sind)
 # -----------------------------------------------------------------------------
 if command -v ffmpeg >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
@@ -140,6 +166,7 @@ echo "  Passwort:  ${DB_PASSWORD:-bp_secret_2026}"
 echo ""
 echo "Nützliche Befehle:"
 echo "  docker compose logs -f api        → API-Logs"
+echo "  docker compose logs -f worker     → Erklär-Video-Worker (Render-Fortschritt)"
 echo "  docker compose logs -f db         → DB-Logs"
 echo "  ./scripts/migrate.sh              → Migrationen erneut anwenden"
 echo "  docker compose down               → Dienste stoppen"

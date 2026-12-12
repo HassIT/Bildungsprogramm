@@ -40,6 +40,7 @@ MIGRATIONS=(
     "10-grenzen-des-wissens/schema.sql"
     "08-auth/schema.sql"
     "09-bookings/schema.sql"
+    "11-erklaervideo/schema.sql"
     "02-seed/seed.sql"
     "03-jushua-tree/seed.sql"
     "04-youtube/seed.sql"

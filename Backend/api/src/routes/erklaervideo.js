@@ -1,0 +1,238 @@
+'use strict';
+
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const express = require('express');
+const multer = require('multer');
+
+const config = require('../config');
+const db = require('../db');
+const { HttpError, asyncHandler, intParam, sendData } = require('../http');
+
+const router = express.Router();
+
+const MEDIA_ROOT = path.join(config.mediaDir, 'erklaervideo');
+const UPLOAD_ROOT = path.join(MEDIA_ROOT, 'uploads');
+const MAX_IMAGES = 12;
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+
+const IMAGE_TYPES = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
+const VIDEO_TYPES = {
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'video/quicktime': '.mov',
+  'video/x-matroska': '.mkv',
+};
+
+fs.mkdirSync(UPLOAD_ROOT, { recursive: true });
+
+const storage = multer.diskStorage({
+  destination(req, _file, cb) {
+    if (!req.uploadId) {
+      req.uploadId = crypto.randomUUID();
+      req.uploadDir = path.join(UPLOAD_ROOT, req.uploadId);
+    }
+    fs.mkdir(req.uploadDir, { recursive: true }, (err) => cb(err, req.uploadDir));
+  },
+  filename(_req, file, cb) {
+    const ext = IMAGE_TYPES[file.mimetype] || VIDEO_TYPES[file.mimetype] || '.bin';
+    cb(null, `${crypto.randomBytes(8).toString('hex')}${ext}`);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: {
+    files: MAX_IMAGES + 1,
+    fileSize: MAX_VIDEO_BYTES,
+    fields: 10,
+  },
+  fileFilter(_req, file, cb) {
+    if (file.fieldname === 'images' && IMAGE_TYPES[file.mimetype]) return cb(null, true);
+    if (file.fieldname === 'video' && VIDEO_TYPES[file.mimetype]) return cb(null, true);
+    return cb(new HttpError(
+      400,
+      'invalid_file_type',
+      `Dateityp ${file.mimetype} wird nicht unterstützt (Bilder: JPG/PNG/WebP/GIF, Video: MP4/WebM/MOV/MKV).`,
+    ));
+  },
+});
+
+function uploadFields(req, res, next) {
+  upload.fields([
+    { name: 'images', maxCount: MAX_IMAGES },
+    { name: 'video', maxCount: 1 },
+  ])(req, res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError) {
+      const message = err.code === 'LIMIT_FILE_SIZE'
+        ? 'Eine Datei ist zu groß (Bilder max. 25 MB, Video max. 200 MB).'
+        : `Upload fehlgeschlagen: ${err.message}`;
+      return next(new HttpError(400, 'upload_error', message));
+    }
+    return next(err);
+  });
+}
+
+function toPublicPath(absPath) {
+  return path.relative(config.mediaDir, absPath).split(path.sep).join('/');
+}
+
+function taskRow(row) {
+  let eingaben = [];
+  if (row.eingaben) {
+    try {
+      eingaben = JSON.parse(row.eingaben);
+    } catch (_) {
+      eingaben = [];
+    }
+  }
+  return {
+    id: row.id,
+    typ: row.typ,
+    status: row.status,
+    fortschritt: row.fortschritt,
+    nachricht: row.nachricht,
+    prompt: row.prompt,
+    titel: row.titel,
+    eingaben,
+    ergebnisId: row.ergebnis_id,
+    fehler: row.fehler,
+    createdAt: row.created_at,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+  };
+}
+
+function videoRow(row) {
+  return {
+    id: row.id,
+    schedulerId: row.scheduler_id,
+    titel: row.titel,
+    prompt: row.prompt,
+    dateiname: row.dateiname,
+    thumbnail: row.thumbnail,
+    mimeType: row.mime_type,
+    dauerSekunden: row.dauer_sekunden,
+    groesseBytes: row.groesse_bytes,
+    breite: row.breite,
+    hoehe: row.hoehe,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/erklaervideo – Auftrag anlegen (multipart/form-data)
+// ---------------------------------------------------------------------------
+router.post('/', uploadFields, asyncHandler(async (req, res) => {
+  const prompt = typeof req.body.prompt === 'string' ? req.body.prompt.trim() : '';
+  if (prompt.length < 10) {
+    throw new HttpError(400, 'validation_error', 'Bitte einen Prompt mit mindestens 10 Zeichen angeben.');
+  }
+  if (prompt.length > 8000) {
+    throw new HttpError(400, 'validation_error', 'Der Prompt darf maximal 8000 Zeichen enthalten.');
+  }
+
+  const images = (req.files && req.files.images) || [];
+  const videos = (req.files && req.files.video) || [];
+  if (images.length === 0 && videos.length === 0) {
+    throw new HttpError(400, 'validation_error', 'Bitte mindestens ein Referenzbild oder ein Referenzvideo hochladen.');
+  }
+  if (images.some((file) => file.size > MAX_IMAGE_BYTES)) {
+    throw new HttpError(400, 'validation_error', 'Ein Referenzbild ist zu groß (max. 25 MB).');
+  }
+
+  const eingaben = [
+    ...images.map((file) => ({
+      typ: 'bild',
+      name: file.originalname,
+      pfad: toPublicPath(file.path),
+      mime: file.mimetype,
+      groesse: file.size,
+    })),
+    ...videos.map((file) => ({
+      typ: 'video',
+      name: file.originalname,
+      pfad: toPublicPath(file.path),
+      mime: file.mimetype,
+      groesse: file.size,
+    })),
+  ];
+
+  const titel = (typeof req.body.titel === 'string' && req.body.titel.trim())
+    || prompt.split(/\r?\n/)[0].slice(0, 120);
+
+  const result = await db.query(
+    `INSERT INTO scheduler (typ, status, fortschritt, nachricht, prompt, titel, eingaben)
+     VALUES ('erklaervideo', 'queued', 0, 'In Warteschlange', ?, ?, ?)`,
+    [prompt, titel, JSON.stringify(eingaben)],
+  );
+
+  const row = await db.one('SELECT * FROM scheduler WHERE id = ?', [result.insertId]);
+  res.status(202);
+  sendData(res, taskRow(row));
+}));
+
+// ---------------------------------------------------------------------------
+// GET /api/erklaervideo – fertige Videos (neueste zuerst)
+// ---------------------------------------------------------------------------
+router.get('/', asyncHandler(async (req, res) => {
+  const limit = intParam(req.query.limit, 50, { min: 1, max: 200 });
+  const rows = await db.query(
+    `SELECT * FROM erklaervideo
+     WHERE status = 'fertig'
+     ORDER BY created_at DESC, id DESC
+     LIMIT ?`,
+    [limit],
+  );
+  sendData(res, rows.map(videoRow));
+}));
+
+// ---------------------------------------------------------------------------
+// GET /api/erklaervideo/:id – Detail eines fertigen Videos
+// ---------------------------------------------------------------------------
+router.get('/:id', asyncHandler(async (req, res) => {
+  const id = intParam(req.params.id, NaN, { min: 1 });
+  if (!Number.isFinite(id)) {
+    throw new HttpError(400, 'validation_error', 'id muss eine positive Ganzzahl sein.');
+  }
+  const row = await db.one('SELECT * FROM erklaervideo WHERE id = ?', [id]);
+  if (!row) throw new HttpError(404, 'not_found', 'Erklär-Video nicht gefunden.');
+  sendData(res, videoRow(row));
+}));
+
+// ---------------------------------------------------------------------------
+// Scheduler-Router: GET /api/scheduler/:id – Fortschritt eines Auftrags
+// ---------------------------------------------------------------------------
+const schedulerRouter = express.Router();
+
+schedulerRouter.get('/:id', asyncHandler(async (req, res) => {
+  const id = intParam(req.params.id, NaN, { min: 1 });
+  if (!Number.isFinite(id)) {
+    throw new HttpError(400, 'validation_error', 'id muss eine positive Ganzzahl sein.');
+  }
+  const row = await db.one('SELECT * FROM scheduler WHERE id = ?', [id]);
+  if (!row) throw new HttpError(404, 'not_found', 'Auftrag nicht gefunden.');
+
+  let ergebnis = null;
+  if (row.ergebnis_id) {
+    const video = await db.one('SELECT * FROM erklaervideo WHERE id = ?', [row.ergebnis_id]);
+    if (video) ergebnis = videoRow(video);
+  }
+  sendData(res, { ...taskRow(row), ergebnis });
+}));
+
+module.exports = router;
+module.exports.schedulerRouter = schedulerRouter;
+module.exports.IMAGE_TYPES = IMAGE_TYPES;
+module.exports.VIDEO_TYPES = VIDEO_TYPES;
+module.exports.MAX_IMAGE_BYTES = MAX_IMAGE_BYTES;

@@ -2,7 +2,6 @@
 
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 const config = require('./config');
 const db = require('./db');
 const { HttpError } = require('./http');
@@ -53,6 +52,10 @@ app.get('/', (_req, res) => {
       'GET /api/tree/:id/descendants',
       'GET /api/videos',
       'GET /api/videos/:id',
+      'POST /api/erklaervideo',
+      'GET /api/erklaervideo',
+      'GET /api/erklaervideo/:id',
+      'GET /api/scheduler/:id',
       'GET /api/materials/:id',
       'GET /api/notes',
       'GET /api/mime',
@@ -67,8 +70,8 @@ app.get('/', (_req, res) => {
   });
 });
 
-// Statische Medien (Lernclips) – über /api/media erreichbar.
-app.use('/api/media', express.static(path.join(__dirname, '..', 'media'), {
+// Statische Medien (Lernclips, Erklär-Videos) – über /api/media erreichbar.
+app.use('/api/media', express.static(config.mediaDir, {
   maxAge: '1h',
 }));
 
@@ -82,6 +85,8 @@ app.use('/api/tree', require('./routes/tree'));
 app.use('/api/videos', require('./routes/videos'));
 app.use('/api/materials', require('./routes/materials'));
 app.use('/api/notes', require('./routes/notes'));
+app.use('/api/erklaervideo', require('./routes/erklaervideo'));
+app.use('/api/scheduler', require('./routes/erklaervideo').schedulerRouter);
 app.use('/api/auth', require('./routes/users'));
 app.use('/api', require('./routes/meta'));
 

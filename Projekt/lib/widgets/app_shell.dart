@@ -6,13 +6,22 @@ class AppShell extends StatelessWidget {
 
   final Widget child;
 
-  static const _paths = ['/', '/courses', '/events', '/tree', '/persons', '/profile'];
+  static const _paths = [
+    '/',
+    '/courses',
+    '/events',
+    '/tree',
+    '/erklaervideo',
+    '/persons',
+    '/profile',
+  ];
 
   static const _destinations = [
     (icon: Icons.dashboard_outlined, selected: Icons.dashboard, label: 'Start'),
     (icon: Icons.school_outlined, selected: Icons.school, label: 'Kurse'),
     (icon: Icons.event_outlined, selected: Icons.event, label: 'Events'),
     (icon: Icons.account_tree_outlined, selected: Icons.account_tree, label: 'Wissen'),
+    (icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome, label: 'Erklärvideo'),
     (icon: Icons.people_outline, selected: Icons.people, label: 'Personen'),
     (icon: Icons.person_outline, selected: Icons.person, label: 'Profil'),
   ];
@@ -21,8 +30,9 @@ class AppShell extends StatelessWidget {
     if (location.startsWith('/courses')) return 1;
     if (location.startsWith('/events')) return 2;
     if (location.startsWith('/tree')) return 3;
-    if (location.startsWith('/persons')) return 4;
-    if (location.startsWith('/profile')) return 5;
+    if (location.startsWith('/erklaervideo')) return 4;
+    if (location.startsWith('/persons')) return 5;
+    if (location.startsWith('/profile')) return 6;
     return 0;
   }
 
