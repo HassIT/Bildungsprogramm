@@ -255,7 +255,10 @@ async function processJob(job) {
       }
     }
 
-    if (!images.length && !videoRef) throw new Error('Kein verwendbares Referenzmaterial gefunden.');
+    if (!images.length && !videoRef) {
+      // Ohne Referenzen wird allein aus dem Prompt ein Video erzeugt.
+      log(`Auftrag ${job.id}: keine Referenzdateien, rendere nur aus Prompt.`);
+    }
 
     await setProgress(job.id, 8, 'Komposition wird erstellt');
 
@@ -265,6 +268,7 @@ async function processJob(job) {
       images,
       video: videoRef,
       maxSeconds: config.erklaervideoMaxSekunden,
+      targetSeconds: job.dauer_sekunden ? Number(job.dauer_sekunden) : null,
     });
 
     await fsp.writeFile(path.join(jobDir, 'index.html'), html, 'utf8');

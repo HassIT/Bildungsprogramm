@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS scheduler (
     nachricht     VARCHAR(255)    NULL,
     prompt        TEXT            NOT NULL,
     titel         VARCHAR(255)    NULL,
+    dauer_sekunden INT UNSIGNED   NULL COMMENT 'Gewünschte Videolänge in Sekunden',
     eingaben      LONGTEXT        NULL COMMENT 'JSON-Liste der Uploads',
     ergebnis_id   BIGINT UNSIGNED NULL,
     fehler        TEXT            NULL,
@@ -58,4 +59,5 @@ CREATE TABLE IF NOT EXISTS erklaervideo (
 
 -- Nachträgliche Spalte für ältere Installationen (idempotent).
 ALTER TABLE scheduler ADD COLUMN IF NOT EXISTS titel VARCHAR(255) NULL AFTER prompt;
-ALTER TABLE scheduler ADD COLUMN IF NOT EXISTS eingaben LONGTEXT NULL AFTER titel;
+ALTER TABLE scheduler ADD COLUMN IF NOT EXISTS dauer_sekunden INT UNSIGNED NULL AFTER titel;
+ALTER TABLE scheduler ADD COLUMN IF NOT EXISTS eingaben LONGTEXT NULL AFTER dauer_sekunden;

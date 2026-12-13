@@ -104,6 +104,45 @@ if not exist "%ANDROID_HOME%" (
 )
 
 REM =============================================================================
+REM Schritt 4b: Video-Tools fuer Erklaer-Videos (ffmpeg, HyperFrames, Remotion)
+REM =============================================================================
+call :log "Richte Video-Tools ein (ffmpeg, HyperFrames, Remotion) ..."
+
+where ffmpeg >nul 2>nul
+if errorlevel 1 (
+    where choco >nul 2>nul
+    if !errorlevel! equ 0 (
+        echo [INFO] Installiere ffmpeg mit Chocolatey...
+        choco install ffmpeg -y
+    )
+)
+
+where node >nul 2>nul
+if errorlevel 1 (
+    where choco >nul 2>nul
+    if !errorlevel! equ 0 (
+        echo [INFO] Installiere Node.js LTS mit Chocolatey...
+        choco install nodejs-lts -y
+    )
+)
+
+set "PROJECT_ROOT=%~dp0.."
+set "API_DIR=%PROJECT_ROOT%\Backend\api"
+if exist "%API_DIR%\package.json" (
+    pushd "%API_DIR%"
+    echo [INFO] Installiere HyperFrames und Remotion ...
+    call npm ci --omit=dev
+    if !errorlevel! neq 0 call npm install --omit=dev
+    echo [INFO] Stelle Chrome fuer HyperFrames bereit ...
+    call node node_modules\hyperframes\bin\hyperframes.mjs browser ensure
+    popd
+) else (
+    echo [WARN] Backend\api\package.json nicht gefunden - Video-Tools uebersprungen.
+)
+
+echo.
+
+REM =============================================================================
 REM Schritt 5: Projekt initialisieren
 REM =============================================================================
 set PROJECT_ROOT=%~dp0..

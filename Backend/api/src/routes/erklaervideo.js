@@ -103,6 +103,7 @@ function taskRow(row) {
     nachricht: row.nachricht,
     prompt: row.prompt,
     titel: row.titel,
+    dauerSekunden: row.dauer_sekunden,
     eingaben,
     ergebnisId: row.ergebnis_id,
     fehler: row.fehler,
@@ -144,11 +145,22 @@ router.post('/', uploadFields, asyncHandler(async (req, res) => {
 
   const images = (req.files && req.files.images) || [];
   const videos = (req.files && req.files.video) || [];
-  if (images.length === 0 && videos.length === 0) {
-    throw new HttpError(400, 'validation_error', 'Bitte mindestens ein Referenzbild oder ein Referenzvideo hochladen.');
-  }
   if (images.some((file) => file.size > MAX_IMAGE_BYTES)) {
     throw new HttpError(400, 'validation_error', 'Ein Referenzbild ist zu groß (max. 25 MB).');
+  }
+
+  const maxSeconds = config.erklaervideoMaxSekunden;
+  let dauerSekunden = null;
+  if (req.body.dauerSekunden !== undefined && String(req.body.dauerSekunden).trim() !== '') {
+    const parsed = Number.parseInt(req.body.dauerSekunden, 10);
+    if (!Number.isFinite(parsed) || parsed < 5 || parsed > maxSeconds) {
+      throw new HttpError(
+        400,
+        'validation_error',
+        `Die Videolänge muss zwischen 5 und ${maxSeconds} Sekunden liegen.`,
+      );
+    }
+    dauerSekunden = parsed;
   }
 
   const eingaben = [
@@ -172,9 +184,9 @@ router.post('/', uploadFields, asyncHandler(async (req, res) => {
     || prompt.split(/\r?\n/)[0].slice(0, 120);
 
   const result = await db.query(
-    `INSERT INTO scheduler (typ, status, fortschritt, nachricht, prompt, titel, eingaben)
-     VALUES ('erklaervideo', 'queued', 0, 'In Warteschlange', ?, ?, ?)`,
-    [prompt, titel, JSON.stringify(eingaben)],
+    `INSERT INTO scheduler (typ, status, fortschritt, nachricht, prompt, titel, dauer_sekunden, eingaben)
+     VALUES ('erklaervideo', 'queued', 0, 'In Warteschlange', ?, ?, ?, ?)`,
+    [prompt, titel, dauerSekunden, JSON.stringify(eingaben)],
   );
 
   const row = await db.one('SELECT * FROM scheduler WHERE id = ?', [result.insertId]);

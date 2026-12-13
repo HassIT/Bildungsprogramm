@@ -54,9 +54,18 @@ function clamp(value, min, max) {
  * @param {Array<{typ:string, pfad:string, name:string, mime?:string}>} input.images
  * @param {{pfad:string, dauer:number, hatTon:boolean}|null} input.video
  * @param {number} input.maxSeconds
+ * @param {number|null} input.targetSeconds  Gewünschte Gesamtlänge (optional)
  */
-function buildComposition({ prompt, titel, images = [], video = null, maxSeconds = 120 }) {
+function buildComposition({
+  prompt,
+  titel,
+  images = [],
+  video = null,
+  maxSeconds = 120,
+  targetSeconds = null,
+}) {
   const chunks = chunkText(prompt);
+  const hasReferences = images.length > 0 || Boolean(video);
   const scenes = [];
 
   scenes.push({
@@ -113,7 +122,8 @@ function buildComposition({ prompt, titel, images = [], video = null, maxSeconds
   }
 
   if (video) {
-    const duration = clamp(video.dauer || 8, 3, Math.min(30, maxSeconds / 3));
+    const limit = targetSeconds ? Math.min(30, targetSeconds / 3) : Math.min(30, maxSeconds / 3);
+    const duration = clamp(video.dauer || 8, 3, Math.max(3, limit));
     scenes.push({
       kind: 'video',
       label: 'Referenzvideo',
@@ -130,17 +140,33 @@ function buildComposition({ prompt, titel, images = [], video = null, maxSeconds
     kind: 'outro',
     label: 'Fertig',
     title: titel || 'Erklärvideo',
-    text: 'Erstellt mit HyperFrames · Referenzmaterial und Prompt',
+    text: 'Erstellt mit HyperFrames · aus deinem Prompt',
     image: null,
     duration: 4,
   });
 
-  // Gesamtdauer begrenzen: Szenen gleichmäßig kürzen.
+  // Gewünschte Gesamtlänge setzen: Szenen gleichmäßig strecken bzw. kürzen.
   let total = scenes.reduce((sum, scene) => sum + scene.duration, 0);
-  if (total > maxSeconds) {
+  const minDuration = 1.4;
+  if (targetSeconds && targetSeconds > 0 && Math.abs(total - targetSeconds) > 0.05) {
+    const factor = targetSeconds / total;
+    for (const scene of scenes) {
+      scene.duration = Math.max(minDuration, scene.duration * factor);
+    }
+    total = scenes.reduce((sum, scene) => sum + scene.duration, 0);
+
+    // Restdifferenz (z. B. durch Mindestdauer) der letzten Szene zuschlagen.
+    const diff = targetSeconds - total;
+    if (Math.abs(diff) > 0.05 && scenes.length) {
+      const last = scenes[scenes.length - 1];
+      last.duration = Math.max(minDuration, last.duration + diff);
+      total = scenes.reduce((sum, scene) => sum + scene.duration, 0);
+    }
+  } else if (total > maxSeconds) {
+    // Ohne Wunschlänge nur die harte Obergrenze einhalten.
     const factor = maxSeconds / total;
     for (const scene of scenes) {
-      scene.duration = Math.max(2, scene.duration * factor);
+      scene.duration = Math.max(minDuration, scene.duration * factor);
     }
     total = scenes.reduce((sum, scene) => sum + scene.duration, 0);
   }
@@ -168,7 +194,7 @@ function buildComposition({ prompt, titel, images = [], video = null, maxSeconds
           <div class="brand">Grenzen des Wissens · Erklärvideo</div>
           <h1>${escapeHtml(scene.title)}</h1>
           <div class="rule"></div>
-          <p class="sub">Aus Referenzmaterial und Prompt automatisch erstellt</p>
+          <p class="sub">${hasReferences ? 'Aus Prompt und Referenzmaterial automatisch erstellt' : 'Aus deinem Prompt automatisch erstellt'}</p>
         </div>
       </section>`);
     } else if (scene.kind === 'text') {

@@ -155,6 +155,44 @@ fi
 echo ""
 
 # =============================================================================
+# Schritt 4b: Video-Tools für Erklär-Videos (ffmpeg, HyperFrames, Remotion)
+# =============================================================================
+log "Richte Video-Tools ein (ffmpeg, HyperFrames, Remotion) ..."
+
+# ffmpeg
+if command -v ffmpeg &> /dev/null && command -v ffprobe &> /dev/null; then
+    log "ffmpeg ist bereits installiert."
+elif command -v apt-get &> /dev/null; then
+    sudo apt-get install -y ffmpeg
+fi
+
+# Node.js >= 22 (HyperFrames benötigt Node >= 22.19)
+NODE_OK=0
+if command -v node &> /dev/null; then
+    NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
+    [ "$NODE_MAJOR" -ge 22 ] && NODE_OK=1
+fi
+if [ "$NODE_OK" -ne 1 ]; then
+    log "Installiere Node.js 22 (für HyperFrames) ..."
+    if command -v apt-get &> /dev/null; then
+        curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+        sudo apt-get install -y nodejs
+    else
+        warn "Bitte Node.js >= 22 manuell installieren: https://nodejs.org"
+    fi
+fi
+
+# HyperFrames + Remotion + Chrome (gemeinsames Skript des Backends)
+if [ -x "$PROJECT_ROOT/Backend/scripts/install-video-tools.sh" ]; then
+    "$PROJECT_ROOT/Backend/scripts/install-video-tools.sh" \
+        || warn "Video-Tools konnten nicht vollständig eingerichtet werden."
+else
+    warn "Backend/scripts/install-video-tools.sh nicht gefunden."
+fi
+
+echo ""
+
+# =============================================================================
 # Schritt 5: Flutter-Projekt initialisieren
 # =============================================================================
 log "Wechsle in das App-Verzeichnis: $APP_DIR"

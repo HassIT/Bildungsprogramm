@@ -101,15 +101,36 @@ brew install \
     git \
     curl \
     wget \
-    wget \
     libxml2 \
     libxslt \
     icu4c \
     openssl@3 \
     coreutils \
-    xquartz
+    xquartz \
+    ffmpeg \
+    node
 
 log "Homebrew-Pakete installiert"
+
+echo ""
+
+# =============================================================================
+# Schritt 3b: Video-Tools für Erklär-Videos (ffmpeg, HyperFrames, Remotion)
+# =============================================================================
+log "Richte Video-Tools ein (ffmpeg, HyperFrames, Remotion) ..."
+
+if command -v node &> /dev/null && [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -ge 22 ]; then
+    log "Node.js $(node -v) gefunden."
+else
+    warn "Node.js >= 22 fehlt. Bitte 'brew install node' ausführen."
+fi
+
+if [ -x "$PROJECT_ROOT/Backend/scripts/install-video-tools.sh" ]; then
+    "$PROJECT_ROOT/Backend/scripts/install-video-tools.sh" \
+        || warn "Video-Tools konnten nicht vollständig eingerichtet werden."
+else
+    warn "Backend/scripts/install-video-tools.sh nicht gefunden."
+fi
 
 echo ""
 

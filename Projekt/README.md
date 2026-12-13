@@ -1,7 +1,12 @@
 # Bildungsprogramm App
 
 Flutter-App für das Bildungsprogramm – Dashboard, Kurse, Veranstaltungen,
-Wissensbaum und Personen, angebunden an die REST-API des Backends.
+Wissensbaum, Personen und Erklär-Videos, angebunden an die REST-API des
+Backends.
+
+> Der Menüpunkt **Erklärvideo** ist für Web/webOS ausgelegt: Referenzbilder und
+> -videos werden dort über den Browser-Dateidialog ausgewählt; auf Android/iOS
+> steht derzeit ein Platzhalter ohne Dateiauswahl bereit.
 
 ## Projektstruktur
 

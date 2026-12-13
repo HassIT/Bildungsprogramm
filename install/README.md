@@ -6,9 +6,13 @@ Dieser Ordner enthält Installations-Skripte für alle Plattformen, um das Proje
 
 | Plattform | Skript | Typ | Beschreibung |
 |-----------|--------|-----|-------------|
-| **Linux** | [`install-linux.sh`](install-linux.sh) | Bash | Flutter SDK, Desktop-Abhängigkeiten, ADB |
-| **macOS / iOS** | [`install-macos.sh`](install-macos.sh) | Bash / Zsh | Flutter SDK, CocoaPods, iOS-Simulator |
-| **Windows** | [`install-windows.cmd`](install-windows.cmd) | CMD / Batch | Flutter SDK, Visual Studio Build Tools |
+| **Linux** | [`install-linux.sh`](install-linux.sh) | Bash | Flutter SDK, Desktop-Abhängigkeiten, ADB, Video-Tools |
+| **macOS / iOS** | [`install-macos.sh`](install-macos.sh) | Bash / Zsh | Flutter SDK, CocoaPods, iOS-Simulator, Video-Tools |
+| **Windows** | [`install-windows.cmd`](install-windows.cmd) | CMD / Batch | Flutter SDK, Visual Studio Build Tools, Video-Tools |
+
+Die Video-Tools (**ffmpeg**, **HyperFrames**, **Remotion**, Chrome) werden für
+den Menüpunkt „Erklärvideo“ mitinstalliert. Details:
+[`../Backend/scripts/install-video-tools.sh`](../Backend/scripts/install-video-tools.sh).
 
 ## Verwendung
 

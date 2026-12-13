@@ -13,6 +13,7 @@ class ErklaervideoService {
   Future<SchedulerTask> create({
     required String prompt,
     String? titel,
+    int? dauerSekunden,
     List<PickedFile> images = const [],
     PickedFile? video,
   }) async {
@@ -38,6 +39,7 @@ class ErklaervideoService {
       fields: {
         'prompt': prompt.trim(),
         if (titel != null && titel.trim().isNotEmpty) 'titel': titel.trim(),
+        if (dauerSekunden != null) 'dauerSekunden': '$dauerSekunden',
       },
       files: {
         if (imageFiles.isNotEmpty) 'images': imageFiles,

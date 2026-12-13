@@ -194,7 +194,7 @@ Die eigentliche Flutter-App befindet sich im Unterverzeichnis `Projekt/`.
 - **Kurse** (`courses_view.dart`, `course_detail_view.dart`): Suche, Statusfilter, Termine und Materialien
 - **Events** (`events_view.dart`): kommende und alle Termine inkl. Auslastung
 - **Wissensbaum** (`tree_view.dart`, `tree_detail_view.dart`): Suche über Wissensknoten und Videos, Hierarchie, Videos und Community-Notizen
-- **Erklär-Video erstellen** (`erklaervideo_view.dart`): Prompt plus Referenzbilder/-video hochladen, Auftrag läuft asynchron über die Tabelle `scheduler`, Fortschrittsanzeige mit Polling. Fertige MP4s liegen unter `Backend/api/media/erklaervideo/` und werden mit Thumbnail und Player in der App angezeigt.
+- **Erklär-Video erstellen** (`erklaervideo_view.dart`): Prompt, gewünschte Videolänge und optional Referenzbilder/-video hochladen. Der Auftrag läuft asynchron über die Tabelle `scheduler` mit Fortschrittsanzeige; ohne Referenzen wird allein aus dem Prompt gerendert. Fertige MP4s liegen unter `Backend/api/media/erklaervideo/` und werden mit Thumbnail und Player angezeigt.
 - **Video-Wiedergabe**: Beim Aufklappen eines Videos werden Beschreibung, Lernclip (MP4) und Transkript direkt in der Seite angezeigt. Die Clips erzeugt `Backend/scripts/generate-videos.py` (ffmpeg) und die API liefert sie unter `/api/media/videos/<id>.mp4`.
 - **YouTube-Player**: YouTube-Videos laufen als eingebetteter Player direkt in der App. Da webOS die App über `file://` lädt und YouTube das Einbetten solcher Seiten mit Fehler 153 verweigert, wird der Player über die Backend-Seite `/yt/?v=<videoId>` (Nginx, eigener HTTP-Ursprung) geladen. Die Metadaten (Thumbnail, Titel, Kanal, Dauer, Aufrufe, Datum, Beschreibung) werden YouTube-ähnlich dargestellt.
 - **Kanal „Grenzen des Wissens“**: 137 Videos von Prof. Gerd Ganteför, verteilt auf sieben Themenknoten (Kosmologie & Astrophysik, Physik & Relativität, Klima & Erde, Leben & Evolution, Gesellschaft & Politik, KI/Bewusstsein/Zukunft, Glaube & Philosophie). Migration: `Backend/migrations/10-grenzen-des-wissens/`.
@@ -279,7 +279,7 @@ Die App verlangt eine Anmeldung. Diese Demo-Benutzer werden über
 | GET | `/api/tree`, `/api/tree/:id`, `/api/tree/:id/descendants` | Wissensbaum |
 | GET | `/api/videos`, `/api/videos/:id` | Videos inkl. Beschreibung/Transkript |
 | GET | `/api/media/videos/:id.mp4` | Lernclip als MP4 |
-| POST | `/api/erklaervideo` | Erklär-Video-Auftrag anlegen (multipart: `prompt`, `titel`, `images[]`, `video`) |
+| POST | `/api/erklaervideo` | Erklär-Video-Auftrag anlegen (multipart: `prompt`, `titel`, `dauerSekunden`, optional `images[]`/`video`) |
 | GET | `/api/erklaervideo`, `/api/erklaervideo/:id` | Fertige Erklär-Videos |
 | GET | `/api/scheduler/:id` | Fortschritt/Status eines asynchronen Auftrags |
 | GET | `/api/media/erklaervideo/:datei` | Fertiges Erklär-Video / Thumbnail |
@@ -335,7 +335,9 @@ Alle Skripte sind idempotent (`INSERT IGNORE` mit festen UUIDs) und können erne
 Erklär-Videos werden **nicht** über eine KI-Video-API erzeugt, sondern lokal
 programmatisch gerendert:
 
-1. Die App lädt Prompt und Referenzmaterial über `POST /api/erklaervideo` hoch.
+1. Die App lädt Prompt, optionale Videolänge (`dauerSekunden`) und optionales
+   Referenzmaterial über `POST /api/erklaervideo` hoch. Ohne Referenzen wird
+   allein aus dem Prompt gerendert.
 2. Die API legt einen Auftrag in `scheduler` an (`status = queued`).
 3. Der Worker (`api/src/worker.js`, eigener Compose-Service `worker`) baut aus
    Prompt und Referenzen eine HTML/GSAP-Komposition (`api/src/composition.js`)

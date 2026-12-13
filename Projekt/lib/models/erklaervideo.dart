@@ -82,6 +82,7 @@ class SchedulerTask {
     this.nachricht,
     this.titel,
     this.prompt,
+    this.dauerSekunden,
     this.fehler,
     this.ergebnis,
     this.createdAt,
@@ -94,6 +95,7 @@ class SchedulerTask {
   final String? nachricht;
   final String? titel;
   final String? prompt;
+  final int? dauerSekunden;
   final String? fehler;
   final Erklaervideo? ergebnis;
   final DateTime? createdAt;
@@ -111,6 +113,7 @@ class SchedulerTask {
       nachricht: readStringOrNull(json['nachricht']),
       titel: readStringOrNull(json['titel']),
       prompt: readStringOrNull(json['prompt']),
+      dauerSekunden: readIntOrNull(json['dauerSekunden']),
       fehler: readStringOrNull(json['fehler']),
       ergebnis: json['ergebnis'] is Map
           ? Erklaervideo.fromJson(asMap(json['ergebnis']))

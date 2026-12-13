@@ -19,6 +19,7 @@ class ErklaervideoView extends StatefulWidget {
 class _ErklaervideoViewState extends State<ErklaervideoView> {
   final _titelController = TextEditingController();
   final _promptController = TextEditingController();
+  final _dauerController = TextEditingController(text: '30');
 
   final List<PickedFile> _images = [];
   PickedFile? _video;
@@ -39,6 +40,7 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
     _pollTimer?.cancel();
     _titelController.dispose();
     _promptController.dispose();
+    _dauerController.dispose();
     super.dispose();
   }
 
@@ -80,8 +82,11 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
       _showError('Bitte beschreibe den Inhalt mit mindestens 10 Zeichen.');
       return;
     }
-    if (_images.isEmpty && _video == null) {
-      _showError('Bitte mindestens ein Referenzbild oder ein Referenzvideo hinzufügen.');
+
+    final dauerText = _dauerController.text.trim();
+    final dauer = dauerText.isEmpty ? null : int.tryParse(dauerText);
+    if (dauerText.isNotEmpty && (dauer == null || dauer < 5 || dauer > 120)) {
+      _showError('Bitte eine Videolänge zwischen 5 und 120 Sekunden angeben.');
       return;
     }
 
@@ -90,6 +95,7 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
       final task = await context.read<ErklaervideoService>().create(
             prompt: prompt,
             titel: _titelController.text,
+            dauerSekunden: dauer,
             images: List.unmodifiable(_images),
             video: _video,
           );
@@ -157,8 +163,8 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
               Text(
-                'Aus Referenzmaterial und Prompt entsteht ein Erklärvideo – '
-                'gerendert mit HyperFrames und ffmpeg.',
+                'Aus deinem Prompt – optional mit Referenzbildern und -video – '
+                'entsteht ein Erklärvideo, gerendert mit HyperFrames und ffmpeg.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -250,6 +256,18 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
             ),
             const SizedBox(height: 12),
             TextField(
+              controller: _dauerController,
+              enabled: !busy,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Länge des Videos (Sekunden)',
+                hintText: 'z. B. 30',
+                helperText: 'Zwischen 5 und 120 Sekunden – leer lassen für automatische Länge.',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
               controller: _promptController,
               enabled: !busy,
               minLines: 4,
@@ -265,7 +283,7 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Referenzbilder',
+              'Referenzbilder (optional)',
               style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -296,7 +314,7 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
             ),
             const SizedBox(height: 14),
             Text(
-              'Referenzvideo',
+              'Referenzvideo (optional)',
               style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -425,6 +443,15 @@ class _ProgressCard extends StatelessWidget {
                 color: failed ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
               ),
             ),
+            if (task.dauerSekunden != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Geplante Länge: ${task.dauerSekunden} Sekunden',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
             if (failed && task.fehler != null && task.fehler!.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
