@@ -300,13 +300,9 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
                   label: const Text('Bilder hinzufügen'),
                 ),
                 for (var i = 0; i < _images.length; i++)
-                  InputChip(
-                    avatar: const Icon(Icons.image_outlined, size: 16),
-                    label: Text(
-                      '${_images[i].name} · ${_images[i].formattedSize}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onDeleted: busy
+                  _ImagePreview(
+                    file: _images[i],
+                    onRemove: busy
                         ? null
                         : () => setState(() => _images.removeAt(i)),
                   ),
@@ -321,9 +317,9 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
             ),
             const SizedBox(height: 8),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.start,
               children: [
                 OutlinedButton.icon(
                   onPressed: busy ? null : _addVideo,
@@ -331,10 +327,47 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
                   label: const Text('Video auswählen'),
                 ),
                 if (_video != null)
-                  InputChip(
-                    avatar: const Icon(Icons.movie_outlined, size: 16),
-                    label: Text('${_video!.name} · ${_video!.formattedSize}'),
-                    onDeleted: busy ? null : () => setState(() => _video = null),
+                  SizedBox(
+                    width: 380,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_video!.previewUrl != null)
+                          InlineVideoPlayer(
+                            url: _video!.previewUrl!,
+                            title: _video!.name,
+                          )
+                        else
+                          InputChip(
+                            avatar: const Icon(Icons.movie_outlined, size: 16),
+                            label: Text(_video!.name),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${_video!.name} · ${_video!.formattedSize}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Video entfernen',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: busy
+                                    ? null
+                                    : () => setState(() => _video = null),
+                                icon: const Icon(Icons.close, size: 18),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),
@@ -575,7 +608,30 @@ class _ErklaervideoCardState extends State<_ErklaervideoCard> {
                   if (video.prompt != null && video.prompt!.isNotEmpty) ...[
                     const SizedBox(height: 14),
                     Text(
+                      'Prompt',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
                       video.prompt!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  if (video.sprachtext != null && video.sprachtext!.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      'Gesprochener Text (lokal per TTS)',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      video.sprachtext!,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -597,6 +653,76 @@ class _ErklaervideoCardState extends State<_ErklaervideoCard> {
       child: Icon(
         Icons.movie_creation_outlined,
         color: theme.colorScheme.onPrimaryContainer,
+      ),
+    );
+  }
+}
+
+class _ImagePreview extends StatelessWidget {
+  const _ImagePreview({required this.file, this.onRemove});
+
+  final PickedFile file;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: 150,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.memory(
+                  file.bytes,
+                  width: 150,
+                  height: 94,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    width: 150,
+                    height: 94,
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    child: const Icon(Icons.broken_image_outlined),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 2,
+                right: 2,
+                child: Material(
+                  color: Colors.black54,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onRemove,
+                    child: const Padding(
+                      padding: EdgeInsets.all(4),
+                      child: Icon(Icons.close, size: 16, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            file.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Text(
+            file.formattedSize,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

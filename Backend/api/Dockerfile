@@ -6,6 +6,9 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ffmpeg \
         ca-certificates \
+        curl \
+        python3 \
+        python3-venv \
         fonts-dejavu-core \
         libasound2 \
         libatk-bridge2.0-0 \
@@ -34,6 +37,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libxss1 \
     && rm -rf /var/lib/apt/lists/*
 
+# Lokale Sprachausgabe: Piper TTS + deutsches Stimmmodell.
+ENV PIPER_DIR=/opt/piper
+RUN python3 -m venv "$PIPER_DIR/venv" \
+    && "$PIPER_DIR/venv/bin/pip" install --no-cache-dir --upgrade pip \
+    && "$PIPER_DIR/venv/bin/pip" install --no-cache-dir piper-tts \
+    && mkdir -p "$PIPER_DIR/models" \
+    && curl -fsSL --retry 3 -o "$PIPER_DIR/models/de_DE-thorsten-medium.onnx" \
+        https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx \
+    && curl -fsSL --retry 3 -o "$PIPER_DIR/models/de_DE-thorsten-medium.onnx.json" \
+        https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json \
+    && chown -R node:node "$PIPER_DIR"
+
 # Nur Produktions-Abhängigkeiten installieren (inkl. HyperFrames & Remotion).
 COPY package*.json ./
 RUN npm ci --omit=dev
@@ -49,6 +64,8 @@ ENV NODE_ENV=production
 ENV API_PORT=4000
 ENV MEDIA_DIR=/app/media
 ENV HYPERFRAMES_CHROME_SANDBOX=0
+ENV PIPER_BIN=/opt/piper/venv/bin/piper
+ENV PIPER_MODEL=/opt/piper/models/de_DE-thorsten-medium.onnx
 
 EXPOSE 4000
 

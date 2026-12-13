@@ -8,11 +8,15 @@ class PickedFile {
     required this.name,
     required this.bytes,
     required this.mimeType,
+    this.previewUrl,
   });
 
   final String name;
   final Uint8List bytes;
   final String mimeType;
+
+  /// Objekt-URL für die Vorschau (auf Web gesetzt, sonst null).
+  final String? previewUrl;
 
   int get size => bytes.length;
 
@@ -32,6 +36,7 @@ class Erklaervideo {
     this.schedulerId,
     required this.titel,
     this.prompt,
+    this.sprachtext,
     required this.dateiname,
     this.thumbnail,
     this.mimeType = 'video/mp4',
@@ -46,6 +51,7 @@ class Erklaervideo {
   final int? schedulerId;
   final String titel;
   final String? prompt;
+  final String? sprachtext;
   final String dateiname;
   final String? thumbnail;
   final String mimeType;
@@ -61,6 +67,7 @@ class Erklaervideo {
       schedulerId: readIntOrNull(json['schedulerId']),
       titel: readString(json['titel'], 'Erklärvideo'),
       prompt: readStringOrNull(json['prompt']),
+      sprachtext: readStringOrNull(json['sprachtext']),
       dateiname: readString(json['dateiname']),
       thumbnail: readStringOrNull(json['thumbnail']),
       mimeType: readString(json['mimeType'], 'video/mp4'),

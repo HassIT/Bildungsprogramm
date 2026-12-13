@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS erklaervideo (
     scheduler_id    BIGINT UNSIGNED NULL,
     titel           VARCHAR(255)    NOT NULL,
     prompt          TEXT            NULL,
+    sprachtext      TEXT            NULL COMMENT 'Lokal erzeugter TTS-Sprechtext',
     dateiname       VARCHAR(255)    NOT NULL,
     thumbnail       VARCHAR(255)    NULL,
     mime_type       VARCHAR(100)    NOT NULL DEFAULT 'video/mp4',
@@ -61,3 +62,6 @@ CREATE TABLE IF NOT EXISTS erklaervideo (
 ALTER TABLE scheduler ADD COLUMN IF NOT EXISTS titel VARCHAR(255) NULL AFTER prompt;
 ALTER TABLE scheduler ADD COLUMN IF NOT EXISTS dauer_sekunden INT UNSIGNED NULL AFTER titel;
 ALTER TABLE scheduler ADD COLUMN IF NOT EXISTS eingaben LONGTEXT NULL AFTER dauer_sekunden;
+
+-- Nachträgliche Spalte für ältere Installationen (idempotent).
+ALTER TABLE erklaervideo ADD COLUMN IF NOT EXISTS sprachtext TEXT NULL AFTER prompt;

@@ -1,10 +1,27 @@
 // ignore_for_file: avoid_web_libraries_in_flutter
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:html' as html;
 import 'dart:typed_data';
 
 import '../models/erklaervideo.dart';
+
+/// Einige TV-Browser (webOS) können Videos nicht von `blob:`-URLs laden.
+/// Dort wird für die Vorschau eine `data:`-URL verwendet; oberhalb der
+/// Größenbegrenzung bleibt die Vorschau aus (die Datei wird trotzdem
+/// hochgeladen).
+const int _maxDataPreviewBytes = 48 * 1024 * 1024;
+
+String? _previewUrlFor(Uint8List bytes, String mimeType) {
+  final ua = html.window.navigator.userAgent.toLowerCase();
+  final isTv = ua.contains('web0s') || ua.contains('webos') || ua.contains('smarttv');
+  if (!isTv) {
+    return html.Url.createObjectUrlFromBlob(html.Blob([bytes], mimeType));
+  }
+  if (bytes.lengthInBytes > _maxDataPreviewBytes) return null;
+  return 'data:$mimeType;base64,${base64Encode(bytes)}';
+}
 
 Future<List<PickedFile>> pickImages() => _pick(
       accept: 'image/jpeg,image/png,image/webp,image/gif',
@@ -39,16 +56,30 @@ Future<List<PickedFile>> _pick({
     final files = input.files ?? const <html.File>[];
     final picked = <PickedFile>[];
     for (final file in files) {
-      final reader = html.FileReader();
-      reader.readAsArrayBuffer(file);
-      await reader.onLoad.first;
-      final buffer = reader.result;
-      if (buffer is ByteBuffer) {
+      try {
+        final reader = html.FileReader();
+        final loaded = reader.onLoad.first;
+        final failed = reader.onError.first;
+        reader.readAsArrayBuffer(file);
+        await Future.any([loaded, failed]);
+        if (reader.error != null) continue;
+        final result = reader.result;
+        Uint8List? bytes;
+        if (result is ByteBuffer) {
+          bytes = Uint8List.view(result);
+        } else if (result is Uint8List) {
+          bytes = result;
+        }
+        if (bytes == null || bytes.isEmpty) continue;
+        final mimeType = file.type.isEmpty ? 'application/octet-stream' : file.type;
         picked.add(PickedFile(
           name: file.name,
-          bytes: Uint8List.view(buffer),
-          mimeType: file.type.isEmpty ? 'application/octet-stream' : file.type,
+          bytes: bytes,
+          mimeType: mimeType,
+          previewUrl: _previewUrlFor(bytes, mimeType),
         ));
+      } catch (_) {
+        // Datei überspringen; die übrigen Auswahlen bleiben erhalten.
       }
     }
     await changeSub.cancel().catchError((_) {});

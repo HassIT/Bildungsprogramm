@@ -119,6 +119,7 @@ function videoRow(row) {
     schedulerId: row.scheduler_id,
     titel: row.titel,
     prompt: row.prompt,
+    sprachtext: row.sprachtext,
     dateiname: row.dateiname,
     thumbnail: row.thumbnail,
     mimeType: row.mime_type,

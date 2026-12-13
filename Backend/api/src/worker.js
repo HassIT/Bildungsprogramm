@@ -16,6 +16,7 @@ const path = require('path');
 const config = require('./config');
 const db = require('./db');
 const { buildComposition } = require('./composition');
+const { generateNarration } = require('./tts');
 
 const MEDIA_ROOT = path.join(config.mediaDir, 'erklaervideo');
 const JOBS_ROOT = path.join(MEDIA_ROOT, 'jobs');
@@ -207,6 +208,38 @@ async function makeThumbnail(input, output) {
   });
 }
 
+function muxAudio(videoFile, audioFile, outputFile, duration) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('ffmpeg', [
+      '-y',
+      '-i', videoFile,
+      '-i', audioFile,
+      '-filter_complex', '[1:a]apad[a]',
+      '-map', '0:v:0',
+      '-map', '[a]',
+      '-c:v', 'copy',
+      '-c:a', 'aac',
+      '-b:a', '128k',
+      '-t', String(duration),
+      '-movflags', '+faststart',
+      outputFile,
+    ], { stdio: ['ignore', 'ignore', 'pipe'] });
+
+    let stderr = '';
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+      if (stderr.length > 2000) stderr = stderr.slice(-2000);
+    });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0 && fs.existsSync(outputFile) && fs.statSync(outputFile).size > 0) {
+        return resolve();
+      }
+      reject(new Error(`ffmpeg-Tonmux fehlgeschlagen (Exit ${code}): ${stderr.slice(-500)}`));
+    });
+  });
+}
+
 async function processJob(job) {
   const jobDir = path.join(JOBS_ROOT, String(job.id));
   const assetsDir = path.join(jobDir, 'assets');
@@ -282,6 +315,20 @@ async function processJob(job) {
       type: 'module',
     }, null, 2), 'utf8');
 
+    // Lokaler Sprechtext (Piper TTS), optional durch lokales Ollama angereichert.
+    await setProgress(job.id, 9, 'Sprachtext wird erzeugt');
+    const narrationFile = path.join(jobDir, 'narration.wav');
+    const narration = await generateNarration({
+      text: job.prompt,
+      targetSeconds: totalDuration,
+      outputFile: narrationFile,
+    });
+    if (narration.ok) {
+      log(`Auftrag ${job.id}: Sprachtext erzeugt (${narration.duration?.toFixed(1)} s).`);
+    } else {
+      log(`Auftrag ${job.id}: ohne Sprachtext – ${narration.reason}`);
+    }
+
     await setProgress(job.id, 10, 'Video wird gerendert');
     await runRender(jobDir, outputFile, job.id);
 
@@ -289,12 +336,20 @@ async function processJob(job) {
       throw new Error('Der Renderer hat keine Videodatei erzeugt.');
     }
 
+    let renderedFile = outputFile;
+    if (narration.ok) {
+      await setProgress(job.id, 91, 'Sprachtext wird eingebunden');
+      const withAudio = path.join(jobDir, 'output-audio.mp4');
+      await muxAudio(outputFile, narration.file, withAudio, totalDuration);
+      renderedFile = withAudio;
+    }
+
     await setProgress(job.id, 93, 'Video wird gespeichert');
 
-    const info = await probe(outputFile);
+    const info = await probe(renderedFile);
     const dateiname = `erklaervideo-${job.id}.mp4`;
     const finalPath = path.join(OUTPUT_ROOT, dateiname);
-    await fsp.copyFile(outputFile, finalPath);
+    await fsp.copyFile(renderedFile, finalPath);
 
     const thumbnailName = `erklaervideo-${job.id}.jpg`;
     const thumbOk = await makeThumbnail(finalPath, path.join(OUTPUT_ROOT, thumbnailName));
@@ -303,17 +358,19 @@ async function processJob(job) {
     const size = fs.statSync(finalPath).size;
     const insert = await db.query(
       `INSERT INTO erklaervideo
-         (scheduler_id, titel, prompt, dateiname, thumbnail, mime_type,
+         (scheduler_id, titel, prompt, sprachtext, dateiname, thumbnail, mime_type,
           dauer_sekunden, groesse_bytes, breite, hoehe, status)
-       VALUES (?, ?, ?, ?, ?, 'video/mp4', ?, ?, ?, ?, 'fertig')
+       VALUES (?, ?, ?, ?, ?, ?, 'video/mp4', ?, ?, ?, ?, 'fertig')
        ON DUPLICATE KEY UPDATE
-         titel = VALUES(titel), prompt = VALUES(prompt), thumbnail = VALUES(thumbnail),
+         titel = VALUES(titel), prompt = VALUES(prompt), sprachtext = VALUES(sprachtext),
+         thumbnail = VALUES(thumbnail),
          dauer_sekunden = VALUES(dauer_sekunden), groesse_bytes = VALUES(groesse_bytes),
          breite = VALUES(breite), hoehe = VALUES(hoehe), status = 'fertig'`,
       [
         job.id,
         job.titel || 'Erklärvideo',
         job.prompt,
+        narration.text || null,
         dateiname,
         thumbOk ? thumbnailName : null,
         info?.duration ? Number(info.duration.toFixed(2)) : Number(totalDuration.toFixed(2)),

@@ -79,9 +79,49 @@ else
 fi
 
 # -----------------------------------------------------------------------------
-# 4. Chrome für HyperFrames
+# 4. Piper TTS (lokale Sprachausgabe) + deutsches Stimmmodell
+# -----------------------------------------------------------------------------
+PIPER_DIR="$API_DIR/.tools/piper-venv"
+PIPER_MODEL_DIR="$API_DIR/models/piper"
+PIPER_MODEL_FILE="$PIPER_MODEL_DIR/de_DE-thorsten-medium.onnx"
+
+if command -v piper >/dev/null 2>&1 || [ -x "$PIPER_DIR/bin/piper" ]; then
+    log "Piper TTS ist bereits installiert."
+else
+    log "Installiere Piper TTS (lokal) ..."
+    if command -v python3 >/dev/null 2>&1; then
+        if ! python3 -m venv --help >/dev/null 2>&1; then
+            if command -v apt-get >/dev/null 2>&1; then
+                sudo apt-get install -y python3-venv
+            fi
+        fi
+        mkdir -p "$API_DIR/.tools"
+        python3 -m venv "$PIPER_DIR"
+        "$PIPER_DIR/bin/pip" install --upgrade pip >/dev/null
+        "$PIPER_DIR/bin/pip" install piper-tts
+    else
+        warn "python3 fehlt – Piper TTS wird nicht installiert. Videos laufen ohne Sprachtext."
+    fi
+fi
+
+if [ -f "$PIPER_MODEL_FILE" ]; then
+    log "Deutsches Piper-Stimmmodell ist vorhanden."
+else
+    log "Lade deutsches Piper-Stimmmodell (ca. 61 MB) ..."
+    mkdir -p "$PIPER_MODEL_DIR"
+    curl -fsSL --retry 3 \
+        -o "$PIPER_MODEL_FILE" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx" \
+        && curl -fsSL --retry 3 \
+        -o "$PIPER_MODEL_FILE.json" \
+        "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json" \
+        || warn "Stimmmodell konnte nicht geladen werden. Videos laufen ohne Sprachtext."
+fi
+
+# -----------------------------------------------------------------------------
+# 5. Chrome für HyperFrames
 # -----------------------------------------------------------------------------
 log "Stelle Chrome für HyperFrames bereit (einmaliger Download) ..."
 node node_modules/hyperframes/bin/hyperframes.mjs browser ensure
 
-log "Video-Tools sind einsatzbereit: ffmpeg, HyperFrames, Remotion."
+log "Video-Tools sind einsatzbereit: ffmpeg, HyperFrames, Remotion, Piper TTS."
