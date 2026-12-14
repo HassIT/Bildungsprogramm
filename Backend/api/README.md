@@ -32,6 +32,11 @@ hinter Nginx und greift auf die MariaDB zu.
 | GET | `/api/erklaervideo/:id` | Detail eines fertigen Erklär-Videos |
 | GET | `/api/scheduler/:id` | Fortschritt eines asynchronen Auftrags inkl. Ergebnis |
 | GET | `/api/media/erklaervideo/:datei` | Fertiges Erklär-Video / Thumbnail |
+| POST | `/api/youtube-channels` | YouTube-Kanal-Import starten (`urlOrId` = URL, Handle oder Channel-ID) |
+| GET | `/api/youtube-channels` | Importierte Kanäle inkl. Status und Fortschritt |
+| GET | `/api/youtube-channels/:id` | Kanal inkl. der neuesten Videos und Zuordnung |
+| GET | `/api/youtube-channels/:id/status` | Import-/Analyse-Fortschritt (für Polling) |
+| GET | `/api/youtube-channels/:id/videos` | Videos eines Kanals (`limit`, `offset`) |
 | GET | `/api/materials/:id` | Lernmaterial inkl. standardisiertem Inhalt |
 | GET | `/api/notes` | Community-Notizen (`treeId`, `kategorie`, `verifiziert`) |
 | GET | `/api/mime` | MIME-Referenzen |
@@ -67,3 +72,18 @@ Die API liest folgende Umgebungsvariablen:
 | `DB_USER` | `bp_user` |
 | `DB_PASSWORD` | `bp_secret_2026` |
 | `CORS_ORIGIN` | `*` |
+| `YOUTUBE_IMPORT_LIMIT` | `100` |
+| `AI_ENABLED` | `0` (KI-Zuordnung aus, regelbasierter Fallback aktiv) |
+| `AI_BASE_URL` | `http://10.10.10.20:11434/v1` |
+| `AI_MODEL` | `Qwen2.5-7B-Instruct-abliterated` |
+| `AI_API_KEY` | leer |
+| `AI_CONFIDENCE_THRESHOLD` | `0.7` |
+
+## YouTube-Import
+
+Der Import läuft asynchron: `POST /api/youtube-channels` legt einen Auftrag in
+`scheduler` an, der separate Container `youtube-worker` lädt die neuesten 100
+Videos über die öffentliche Innertube-Schnittstelle (ohne API-Key) und ordnet
+sie den Wissensknoten zu. Zuordnungen ab `AI_CONFIDENCE_THRESHOLD` werden direkt
+übernommen, unsichere landen mit Vorschlag im Status `review`. Zugeordnete
+Videos werden zusätzlich in `youtube_videos` eingetragen.

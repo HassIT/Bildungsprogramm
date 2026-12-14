@@ -88,6 +88,7 @@ app.use('/api/notes', require('./routes/notes'));
 app.use('/api/erklaervideo', require('./routes/erklaervideo'));
 app.use('/api/scheduler', require('./routes/erklaervideo').schedulerRouter);
 app.use('/api/auth', require('./routes/users'));
+app.use('/api/youtube-channels', require('./routes/youtube_channels'));
 app.use('/api', require('./routes/meta'));
 
 // 404

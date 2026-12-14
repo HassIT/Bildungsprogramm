@@ -10,4 +10,5 @@ export 'learning_material.dart';
 export 'person.dart';
 export 'programme_stats.dart';
 export 'registration.dart';
+export 'youtube_channel.dart';
 export 'youtube_video.dart';

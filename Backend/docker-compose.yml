@@ -61,10 +61,17 @@ services:
       DB_NAME: ${DB_NAME:-bildungsprogramm}
       DB_USER: ${DB_USER:-bp_user}
       DB_PASSWORD: ${DB_PASSWORD:-bp_secret_2026}
+      AI_BASE_URL: ${AI_BASE_URL:-http://10.10.10.20:11434/v1}
+      AI_MODEL: ${AI_MODEL:-Qwen2.5-7B-Instruct-abliterated}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_ENABLED: ${AI_ENABLED:-0}
+      YOUTUBE_IMPORT_LIMIT: ${YOUTUBE_IMPORT_LIMIT:-100}
     ports:
       - "${API_SERVICE_PORT:-4000}:4000"
     volumes:
       - ./api/media:/app/media
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       db:
         condition: service_healthy
@@ -101,10 +108,45 @@ services:
       HYPERFRAMES_CACHE_DIR: /opt/hyperframes
       PIPER_BIN: /opt/piper/venv/bin/piper
       PIPER_MODEL: /opt/piper/models/de_DE-thorsten-medium.onnx
-      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
-      ERKLAERVIDEO_AI_MODEL: ${ERKLAERVIDEO_AI_MODEL:-llama3.2}
+      AI_BASE_URL: ${AI_BASE_URL:-http://10.10.10.20:11434/v1}
+      AI_MODEL: ${AI_MODEL:-Qwen2.5-7B-Instruct-abliterated}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_ENABLED: ${AI_ENABLED:-0}
     volumes:
       - ./api/media:/app/media
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+  # -------------------------------------------------------------------------
+  # Worker – asynchrone YouTube-Kanal-Importe + KI-Einordnung
+  # -------------------------------------------------------------------------
+  youtube-worker:
+    build:
+      context: ./api
+    container_name: bdp_youtube_worker
+    restart: unless-stopped
+    command: ["node", "src/youtube_worker.js"]
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-bildungsprogramm}
+      DB_USER: ${DB_USER:-bp_user}
+      DB_PASSWORD: ${DB_PASSWORD:-bp_secret_2026}
+      WORKER_POLL_MS: ${WORKER_POLL_MS:-3000}
+      YOUTUBE_IMPORT_LIMIT: ${YOUTUBE_IMPORT_LIMIT:-100}
+      AI_BASE_URL: ${AI_BASE_URL:-http://10.10.10.20:11434/v1}
+      AI_MODEL: ${AI_MODEL:-Qwen2.5-7B-Instruct-abliterated}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-120000}
+      AI_BATCH_SIZE: ${AI_BATCH_SIZE:-8}
+      AI_CONFIDENCE_THRESHOLD: ${AI_CONFIDENCE_THRESHOLD:-0.7}
+      AI_ENABLED: ${AI_ENABLED:-0}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

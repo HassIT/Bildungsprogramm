@@ -35,6 +35,7 @@ curl http://localhost:8000/api/health
 | API direkt | `4000` | Express-API ohne Proxy |
 | API-Gateway | `8000` | Nginx → `/api/...` |
 | Worker | – | Erklär-Video-Renderer (`node src/worker.js`) |
+| YouTube-Worker | – | Asynchrone Kanal-Importe + Einordnung (`node src/youtube_worker.js`) |
 | phpMyAdmin | `8081` | Web-DB-Verwaltung |
 | Adminer | `9090` | Lightweight DB-Manager |
 
@@ -79,8 +80,14 @@ Backend/
 │   │   ├── config.js         # Umgebungsvariablen
 │   │   ├── db.js             # mysql2-Pool
 │   │   ├── http.js           # Validierung, Pagination, Response-Helfer
+│   │   ├── worker.js         # Erklär-Video-Renderer (HyperFrames, ffmpeg, Piper)
+│   │   ├── youtube_worker.js # Import-Worker für YouTube-Kanäle
+│   │   ├── youtube.js        # Innertube: Kanal/Videos ohne API-Key
+│   │   ├── youtube_import.js # Importlauf, Regel-Zuordnung, neue Knoten
+│   │   ├── ai.js             # optionale OpenAI-kompatible Anbindung
 │   │   └── routes/           # courses, events, persons, registrations,
-│   │                         # feedback, tree, videos, notes, meta
+│   │                         # feedback, tree, videos, notes, meta,
+│   │                         # erklaervideo, youtube_channels
 │   ├── Dockerfile
 │   └── README.md             # Endpunkt-Referenz
 ├── init/01-init.sql          # Zeichensatz-Absicherung beim ersten DB-Start
@@ -89,7 +96,9 @@ Backend/
 │   ├── 02-seed/seed.sql              # Kurse, Personen, Events, Feedback
 │   ├── 03-jushua-tree/schema.sql     # Wissensbaum, MIME, Notizen, Videos
 │   ├── 03-jushua-tree/seed.sql       # Wissensknoten + Notizen
-│   └── 04-youtube/seed.sql           # 201 YouTube-Videos
+│   ├── 04-youtube/seed.sql           # 201 YouTube-Videos
+│   ├── 12-youtube-channels/schema.sql # Kanäle + importierte Videos
+│   └── 13-youtube-analyse/schema.sql # Analyse-Status, Konfidenz, Vorschlag
 ├── nginx/default.conf        # Proxy `/api/` → api:4000, CORS
 ├── scripts/
 │   ├── migrate.sh            # Migrationen in korrekter Reihenfolge
@@ -140,6 +149,8 @@ DB_HOST=127.0.0.1 npm run dev
 | `mime_references` | Medien-Typen |
 | `community_notes` | Community-Anmerkungen |
 | `youtube_videos` | Lehrvideos pro Wissensknoten |
+| `youtube_channels` | Importierte YouTube-Kanäle inkl. Status/Fortschritt |
+| `youtube_channel_videos` | Neueste Videos eines Kanals inkl. Analyse/Zuordnung |
 | `scheduler` | Asynchrone Aufträge (Erklär-Videos) inkl. Status/Fortschritt |
 | `erklaervideo` | Fertige Erklär-Videos inkl. Metadaten und Thumbnail |
 
@@ -162,8 +173,41 @@ Reihenfolge (wird vom Skript eingehalten):
 3. `02-seed/seed.sql`
 4. `03-jushua-tree/seed.sql`
 5. `04-youtube/seed.sql`
+6. `05-content`, `06-media`, `07-geo`, `08-auth`, `10-grenzen-des-wissens`, `11-erklaervideo`, `12-youtube-channels`, `13-youtube-analyse`
 
 Die Skripte sind idempotent und können gefahrlos erneut ausgeführt werden.
+
+---
+
+## YouTube-Import
+
+Ein Kanal wird über die App oder per API angestoßen:
+
+```bash
+curl -X POST http://localhost:8000/api/youtube-channels \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"urlOrId":"https://www.youtube.com/@UrknallWeltallLeben"}'
+```
+
+Der Endpunkt antwortet sofort und legt einen Auftrag in `scheduler` (`typ =
+'youtube-import'`) an. Der Container `bdp_youtube_worker` lädt die neuesten
+**100** Videos (über `YOUTUBE_IMPORT_LIMIT` änderbar) inklusive Beschreibung,
+Dauer und Datum, ordnet sie den vorhandenen Wissensknoten zu und legt bei Bedarf
+neue Unterthemen an. Zugeordnete Videos erscheinen zusätzlich im Wissensbaum
+(`youtube_videos`).
+
+Unsichere Zuordnungen erhalten den Status `review` mit Vorschlag und Konfidenz
+und können in der App geprüft werden. Der Fortschritt ist über
+`GET /api/youtube-channels/:id/status` abrufbar; die App pollt diesen Endpunkt.
+
+### KI-Anbindung (optional)
+
+Die Einordnung nutzt standardmäßig Regeln (Titel stärker gewichtet als die
+Beschreibung) und funktioniert ohne externe Dienste. Eine OpenAI-kompatible
+Instanz lässt sich über `AI_BASE_URL`/`AI_MODEL` anbinden und mit
+`AI_ENABLED=1` aktivieren. Schlägt die KI fehl oder ist sie deaktiviert, greift
+automatisch die Regel-Zuordnung.
 
 ---
 

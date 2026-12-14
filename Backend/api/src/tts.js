@@ -12,6 +12,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const ai = require('./ai');
 
 const DEFAULT_MODEL = 'de_DE-thorsten-medium.onnx';
 const MAX_CHARS = 2400;
@@ -57,15 +58,13 @@ function cleanNarration(text) {
 }
 
 /**
- * Reichert den Sprechtext über ein lokales Ollama-Modell an.
+ * Reichert den Sprechtext über das lokale KI-Modell an.
  * Fällt bei Fehlern still auf den bereinigten Prompt zurück.
  */
 async function enrichNarration(text, targetSeconds) {
   const cleaned = cleanNarration(text);
-  const base = (process.env.OLLAMA_URL || '').replace(/\/$/, '');
-  if (!base || process.env.ERKLAERVIDEO_AI === '0') return cleaned;
+  if (process.env.ERKLAERVIDEO_AI === '0' || !ai.isConfigured()) return cleaned;
 
-  const model = process.env.ERKLAERVIDEO_AI_MODEL || 'llama3.2';
   const words = Math.max(20, Math.min(420, Math.round((targetSeconds || 60) * 2.2)));
   const prompt = [
     'Du schreibst den gesprochenen Text für ein kurzes deutsches Erklärvideo.',
@@ -76,25 +75,11 @@ async function enrichNarration(text, targetSeconds) {
     cleaned,
   ].join('\n');
 
-  try {
-    const response = await fetch(`${base}/api/generate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        prompt,
-        stream: false,
-        options: { temperature: 0.5, num_predict: 600 },
-      }),
-      signal: AbortSignal.timeout(30000),
-    });
-    if (!response.ok) return cleaned;
-    const data = await response.json();
-    const enriched = cleanNarration(data.response || '');
-    return enriched.length >= 30 ? enriched : cleaned;
-  } catch (_) {
-    return cleaned;
-  }
+  const answer = await ai.generateText(prompt, { maxTokens: 900, temperature: 0.5 });
+  if (!answer) return cleaned;
+
+  const enriched = cleanNarration(answer);
+  return enriched.length >= 30 ? enriched : cleaned;
 }
 
 function run(command, args, input, timeoutMs) {

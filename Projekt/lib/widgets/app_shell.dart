@@ -13,6 +13,7 @@ class AppShell extends StatelessWidget {
     '/tree',
     '/erklaervideo',
     '/persons',
+    '/youtube-channel',
     '/profile',
   ];
 
@@ -23,6 +24,7 @@ class AppShell extends StatelessWidget {
     (icon: Icons.account_tree_outlined, selected: Icons.account_tree, label: 'Wissen'),
     (icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome, label: 'Erklärvideo'),
     (icon: Icons.people_outline, selected: Icons.people, label: 'Personen'),
+    (icon: Icons.video_library_outlined, selected: Icons.video_library, label: 'YouTube-Kanal'),
     (icon: Icons.person_outline, selected: Icons.person, label: 'Profil'),
   ];
 
@@ -32,7 +34,8 @@ class AppShell extends StatelessWidget {
     if (location.startsWith('/tree')) return 3;
     if (location.startsWith('/erklaervideo')) return 4;
     if (location.startsWith('/persons')) return 5;
-    if (location.startsWith('/profile')) return 6;
+    if (location.startsWith('/youtube-channel')) return 6;
+    if (location.startsWith('/profile')) return 7;
     return 0;
   }
 

@@ -7,3 +7,4 @@ export 'person_service.dart';
 export 'registration_service.dart';
 export 'stats_service.dart';
 export 'tree_service.dart';
+export 'youtube_channel_service.dart';

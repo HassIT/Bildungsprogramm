@@ -7,3 +7,5 @@ export 'person_detail_view.dart';
 export 'persons_view.dart';
 export 'tree_detail_view.dart';
 export 'tree_view.dart';
+export 'youtube_channel_detail_view.dart';
+export 'youtube_channel_view.dart';

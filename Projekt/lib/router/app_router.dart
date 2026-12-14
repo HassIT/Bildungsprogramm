@@ -15,6 +15,8 @@ import '../views/profile_view.dart';
 import '../views/register_view.dart';
 import '../views/tree_detail_view.dart';
 import '../views/tree_view.dart';
+import '../views/youtube_channel_detail_view.dart';
+import '../views/youtube_channel_view.dart';
 import '../widgets/app_shell.dart';
 
 /// Erstellt den Router. Nicht angemeldete Benutzer werden auf die
@@ -118,6 +120,20 @@ GoRouter createAppRouter(AuthProvider auth) {
                 name: 'person',
                 builder: (context, state) => PersonDetailView(
                   personId: state.pathParameters['id']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: '/youtube-channel',
+            name: 'youtube-channel',
+            builder: (context, state) => const YouTubeChannelView(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                name: 'youtube-channel-detail',
+                builder: (context, state) => YouTubeChannelDetail(
+                  channelId: int.parse(state.pathParameters['id']!),
                 ),
               ),
             ],
