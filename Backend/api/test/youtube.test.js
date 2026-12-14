@@ -112,16 +112,30 @@ test('Fach-Erkennung bevorzugt den Titel', () => {
   );
 });
 
-test('Regel-Zuordnung nutzt vorhandene Wissensknoten', () => {
+test('Regel-Zuordnung nutzt die Knoten des Hauptbaums', () => {
   const nodes = [
-    { id: 60, titel: 'Grenzen des Wissens', detailgrad: 0 },
-    { id: 61, titel: 'Kosmologie & Astrophysik', detailgrad: 1 },
-    { id: 62, titel: 'Physik & Relativität', detailgrad: 1 },
+    { id: 1, parentId: null, titel: 'Wissenschaft', detailgrad: 0 },
+    { id: 10, parentId: 1, titel: 'Physik', detailgrad: 1 },
+    { id: 39, parentId: 10, titel: 'Astronomie', detailgrad: 2 },
   ];
   const assignment = ruleAssignment(
     { titel: 'Die Quantenphysik des Universums', beschreibung: 'Teilchen und Relativität' },
     nodes,
   );
-  assert.equal(assignment.treeId, 62);
+  assert.equal(assignment.treeId, 10);
+  assert.ok(assignment.confidence >= 0.7);
+});
+
+test('Regel-Zuordnung legt fehlende Fächer unter Wissenschaft an', () => {
+  const nodes = [
+    { id: 1, parentId: null, titel: 'Wissenschaft', detailgrad: 0 },
+    { id: 10, parentId: 1, titel: 'Physik', detailgrad: 1 },
+  ];
+  const assignment = ruleAssignment(
+    { titel: 'Klimawandel und Erderwärmung', beschreibung: 'CO2 und Atmosphäre' },
+    nodes,
+  );
+  assert.equal(assignment.treeId, null);
+  assert.deepEqual(assignment.newTopic, { parentId: 1, titel: 'Klima & Erde' });
   assert.ok(assignment.confidence >= 0.7);
 });

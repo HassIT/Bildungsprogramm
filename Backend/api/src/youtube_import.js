@@ -18,6 +18,9 @@ const youtube = require('./youtube');
 const DEFAULT_LIMIT = Number(process.env.YOUTUBE_IMPORT_LIMIT || 100);
 const AI_BATCH_SIZE = Math.max(1, Math.min(20, Number(process.env.AI_BATCH_SIZE || 8)));
 const CONFIDENCE_THRESHOLD = Number(process.env.AI_CONFIDENCE_THRESHOLD || 0.7);
+// Importierte Kanal-Inhalte gehören in den regulären Wissensbaum. Der Zweig
+// "Grenzen des Wissens" bleibt seinen kuratierten Inhalten vorbehalten.
+const EXCLUDED_TREE_ID = Number(process.env.YOUTUBE_EXCLUDE_TREE_ID || 60);
 
 function log(...args) {
   // eslint-disable-next-line no-console
@@ -43,24 +46,59 @@ function dateOnly(value) {
   return parsed.toISOString().slice(0, 10);
 }
 
+/** Prüft, ob ein Knoten im ausgeschlossenen Zweig (standardmäßig #60) liegt. */
+function isExcludedNode(node, nodeById) {
+  let current = node;
+  const seen = new Set();
+  while (current) {
+    if (Number(current.id) === EXCLUDED_TREE_ID) return true;
+    if (current.parentId === null || current.parentId === undefined) return false;
+    const parentId = Number(current.parentId);
+    if (seen.has(parentId)) return false;
+    seen.add(parentId);
+    current = nodeById.get(parentId) || null;
+  }
+  return false;
+}
+
 async function loadTreeNodes() {
-  return db.query(
+  const rows = await db.query(
     `SELECT t.id, t.parent_id AS parentId, t.detailgrad, t.titel,
             p.titel AS parentTitel
      FROM jushua_tree t
      LEFT JOIN jushua_tree p ON p.id = t.parent_id
      ORDER BY t.id`,
   );
+  const nodeById = new Map(rows.map((node) => [Number(node.id), node]));
+  return rows.filter((node) => !isExcludedNode(node, nodeById));
 }
 
 const FACHA_BEGRIFFE = [
+  {
+    fach: 'Physik',
+    keywords: [
+      'physik', 'kraft', 'energie', 'geschwindigkeit', 'beschleunigung', 'welle',
+      'licht', 'schall', 'magnet', 'elektrizität', 'quanten', 'relativität',
+      'teilchen', 'schwerkraft', 'gravitation', 'materie', 'antimaterie', 'spin',
+      'schrödinger', 'schrodinger', 'feldgleichung', 'eigenwert', 'eigenvektor',
+      'operator', 'plasma', 'fusion', 'stellarator', 'bellsche', 'verschränkung',
+      'higgs', 'standardmodell', 'raumzeit', 'gravitationswelle',
+    ],
+  },
+  {
+    fach: 'Astronomie',
+    keywords: [
+      'astronomie', 'kosmos', 'kosmologie', 'universum', 'stern', 'galaxie',
+      'planet', 'schwarzes loch', 'urknall', 'teleskop', 'sonnensystem',
+      'exoplanet', 'meteorit', 'supernova', 'neutronenstern', 'dunkle materie',
+      'dunkle energie', 'kosmische inflation',
+    ],
+  },
   { fach: 'Mathematik', keywords: ['mathematik', 'algebra', 'geometrie', 'gleichung', 'funktion', 'integral', 'ableitung', 'bruch', 'vektor'] },
-  { fach: 'Physik', keywords: ['physik', 'kraft', 'energie', 'geschwindigkeit', 'beschleunigung', 'welle', 'licht', 'schall', 'magnet', 'elektrizität', 'quanten', 'relativität', 'teilchen', 'schwerkraft', 'gravitation'] },
   { fach: 'Chemie', keywords: ['chemie', 'molekül', 'atom', 'reaktion', 'element', 'periodensystem', 'ion', 'bindung', 'säure'] },
   { fach: 'Biologie', keywords: ['biologie', 'zelle', 'dna', 'evolution', 'organismus', 'ökosystem', 'photosynthese', 'leben', 'gehirn'] },
   { fach: 'Informatik', keywords: ['informatik', 'programmierung', 'algorithmus', 'datenstruktur', 'javascript', 'python', 'html', 'css', 'api', 'datenbank', 'computer', 'software'] },
   { fach: 'Geschichte', keywords: ['geschichte', 'krieg', 'revolution', 'kaiser', 'dynastie', 'antike', 'mittelalter', 'nationalsozialismus'] },
-  { fach: 'Astronomie', keywords: ['astronomie', 'kosmos', 'kosmologie', 'universum', 'stern', 'galaxie', 'planet', 'schwarzes loch', 'urknall', 'teleskop'] },
   { fach: 'Klima', keywords: ['klima', 'erde', 'wetter', 'atmosphäre', 'co2', 'erderwärmung', 'ozean'] },
   { fach: 'Gesellschaft', keywords: ['gesellschaft', 'politik', 'demokratie', 'wirtschaft', 'sozial', 'ethik'] },
   { fach: 'Philosophie', keywords: ['philosophie', 'glaube', 'religion', 'bewusstsein', 'ethik', 'metaphysik'] },
@@ -101,16 +139,26 @@ function ruleAssignment(video, nodes) {
   const fach = fachForVideo(video);
 
   const preferredTitles = {
-    Astronomie: ['Kosmologie & Astrophysik', 'Astronomie'],
-    Physik: ['Physik & Relativität', 'Physik'],
+    Astronomie: ['Astronomie'],
+    Physik: ['Physik', 'Kernphysik', 'Optik'],
     Chemie: ['Chemie'],
-    Biologie: ['Leben & Evolution', 'Biologie'],
+    Biologie: ['Biologie', 'Leben & Evolution'],
     Informatik: ['Informatik'],
-    Klima: ['Klima & Erde'],
-    Gesellschaft: ['Gesellschaft & Politik', 'Geschichte'],
-    Philosophie: ['Glaube & Philosophie', 'Philosophie'],
+    Klima: ['Klima & Erde', 'Klima'],
+    Gesellschaft: ['Gesellschaft', 'Geschichte'],
+    Philosophie: ['Philosophie', 'Ethik'],
     Mathematik: ['Mathematik'],
-    Geschichte: ['Gesellschaft & Politik', 'Geschichte'],
+    Geschichte: ['Geschichte', 'Gesellschaft'],
+  };
+
+  // Neue Unterthemen, falls der Hauptbaum das Fach noch nicht abbildet.
+  const newTopicTitles = {
+    Biologie: 'Leben & Evolution',
+    Klima: 'Klima & Erde',
+    Gesellschaft: 'Gesellschaft & Politik',
+    Philosophie: 'Philosophie & Ethik',
+    Mathematik: 'Mathematik',
+    Geschichte: 'Geschichte',
   };
 
   let node = null;
@@ -128,14 +176,26 @@ function ruleAssignment(video, nodes) {
     ? nodeTitle.split(' ').filter((part) => part.length > 3).some((part) => combined.includes(part))
     : false;
 
+  let newTopic = null;
+  if (!node && fach && newTopicTitles[fach]) {
+    const parent = nodes.find(
+      (entry) => normalizeTitle(entry.titel) === 'wissenschaft' && !entry.parentId,
+    );
+    if (parent) {
+      newTopic = { parentId: Number(parent.id), titel: newTopicTitles[fach] };
+    }
+  }
+
   return {
     treeId: node ? Number(node.id) : null,
-    confidence: node ? (directHit ? 0.8 : 0.72) : 0,
+    confidence: node ? (directHit ? 0.8 : 0.72) : newTopic ? 0.7 : 0,
     fach,
     begruendung: node
       ? `Regelbasiert: Fach ${fach || 'unbekannt'} passt zu "${node.titel}".`
-      : 'Regelbasiert kein eindeutiger Knoten gefunden.',
-    newTopic: null,
+      : newTopic
+        ? `Regelbasiert: neues Unterthema "${newTopic.titel}" für ${fach}.`
+        : 'Regelbasiert kein eindeutiger Knoten gefunden.',
+    newTopic,
   };
 }
 
@@ -215,14 +275,15 @@ async function ensureNode(parentId, titel, nodes, cache) {
 
   const parent = nodes.find((node) => Number(node.id) === Number(parentId));
   const detailgrad = parent ? Number(parent.detailgrad || 0) + 1 : 1;
-  const result = await db.query(
+  // jushua_tree nutzt ganzzahlige IDs ohne AUTO_INCREMENT.
+  const next = await db.one('SELECT COALESCE(MAX(id), 0) + 1 AS id FROM jushua_tree');
+  const id = Number(next.id);
+  await db.query(
     `INSERT INTO jushua_tree
-       (parent_id, detailgrad, status, titel, beschreibung)
-     VALUES (?, ?, 'angelegt', ?, ?)`,
-    [parentId, detailgrad, titel.slice(0, 255), 'Automatisch aus einem YouTube-Import angelegt.'],
+       (id, parent_id, detailgrad, status, titel, beschreibung)
+     VALUES (?, ?, ?, 'angelegt', ?, ?)`,
+    [id, parentId, detailgrad, titel.slice(0, 255), 'Automatisch aus einem YouTube-Import angelegt.'],
   );
-
-  const id = result.insertId;
   cache.set(key, id);
   nodes.push({ id, parentId: Number(parentId), parentTitel: parent?.titel || null, detailgrad, titel });
   log(`Neuer Wissensknoten #${id} "${titel}" unter #${parentId}.`);

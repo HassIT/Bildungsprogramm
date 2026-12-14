@@ -73,6 +73,7 @@ Die API liest folgende Umgebungsvariablen:
 | `DB_PASSWORD` | `bp_secret_2026` |
 | `CORS_ORIGIN` | `*` |
 | `YOUTUBE_IMPORT_LIMIT` | `100` |
+| `YOUTUBE_EXCLUDE_TREE_ID` | `60` (Zweig „Grenzen des Wissens“ ausnehmen) |
 | `AI_ENABLED` | `0` (KI-Zuordnung aus, regelbasierter Fallback aktiv) |
 | `AI_BASE_URL` | `http://10.10.10.20:11434/v1` |
 | `AI_MODEL` | `Qwen2.5-7B-Instruct-abliterated` |

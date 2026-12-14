@@ -197,6 +197,13 @@ Dauer und Datum, ordnet sie den vorhandenen Wissensknoten zu und legt bei Bedarf
 neue Unterthemen an. Zugeordnete Videos erscheinen zusätzlich im Wissensbaum
 (`youtube_videos`).
 
+Importierte Kanal-Inhalte landen im regulären Wissensbaum, z. B. unter
+`Wissenschaft → Physik → Astronomie`. Der Zweig `Grenzen des Wissens` bleibt
+seinen kuratierten Inhalten vorbehalten und wird über
+`YOUTUBE_EXCLUDE_TREE_ID` (Default `60`) von der Zuordnung ausgenommen. Fehlende
+Fächer wie Klima oder Biologie werden als neue Unterthemen unter `Wissenschaft`
+angelegt.
+
 Unsichere Zuordnungen erhalten den Status `review` mit Vorschlag und Konfidenz
 und können in der App geprüft werden. Der Fortschritt ist über
 `GET /api/youtube-channels/:id/status` abrufbar; die App pollt diesen Endpunkt.
