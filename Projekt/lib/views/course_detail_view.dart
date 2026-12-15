@@ -360,7 +360,9 @@ class _CourseBookingCardState extends State<_CourseBookingCard> {
                       label: const Text('Buchung stornieren'),
                     )
                   : FilledButton.icon(
-                      onPressed: _busy ? null : _toggle,
+                      onPressed: _busy || course.isClosed || course.isCancelled
+                          ? null
+                          : _toggle,
                       icon: _busy
                           ? const SizedBox(
                               width: 18,
@@ -368,7 +370,13 @@ class _CourseBookingCardState extends State<_CourseBookingCard> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.event_available_outlined),
-                      label: const Text('Kurs buchen'),
+                      label: Text(
+                        course.isCancelled
+                            ? 'Kurs abgesagt'
+                            : course.isClosed
+                                ? 'Kurs geschlossen'
+                                : 'Kurs buchen',
+                      ),
                     ),
             ),
           ],

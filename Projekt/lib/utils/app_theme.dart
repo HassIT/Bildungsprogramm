@@ -62,6 +62,7 @@ Color statusColor(String status, ColorScheme scheme) {
     case 'pausiert':
     case 'in_pruefung':
     case 'warteliste':
+    case 'geschlossen':
       return Colors.orange.shade700;
     case 'abgesagt':
     case 'abgemeldet':

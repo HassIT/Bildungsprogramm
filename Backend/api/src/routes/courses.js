@@ -5,6 +5,7 @@ const express = require('express');
 const db = require('../db');
 const { requireAdmin, resolveUser } = require('../auth');
 const { ensureCategory } = require('../category_registry');
+const { COURSE_STATUS, syncCourseStatus } = require('../course_status');
 const {
   HttpError,
   asyncHandler,
@@ -15,8 +16,6 @@ const {
 } = require('../http');
 
 const router = express.Router();
-
-const COURSE_STATUS = ['entwurf', 'aktiv', 'pausiert', 'beendet'];
 
 const baseSelect = `
   SELECT
@@ -162,9 +161,10 @@ router.post('/', requireAdmin, asyncHandler(async (req, res) => {
       optInt(req.body.maxParticipants, 30),
       optInt(req.body.minAge, 0),
       optInt(req.body.maxAge, 100),
-      optEnum(req.body.status, COURSE_STATUS, 'entwurf'),
+      optEnum(req.body.status, COURSE_STATUS, 'geplant'),
     ],
   );
+  await syncCourseStatus(id);
 
   sendData(res.status(201), await loadCourse(id));
 }));
@@ -199,6 +199,7 @@ router.patch('/:id', requireAdmin, asyncHandler(async (req, res) => {
   if (updates.length) {
     params.push(course.id);
     await db.query(`UPDATE courses SET ${updates.join(', ')} WHERE id = ?`, params);
+    await syncCourseStatus(course.id);
   }
 
   sendData(res, await loadCourse(course.id));

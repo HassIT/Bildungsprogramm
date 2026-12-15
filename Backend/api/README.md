@@ -38,6 +38,12 @@ Die `event-bookings`-Endpunkte benötigen einen angemeldeten Benutzer
 `registrations`-Tabelle: Die Person wird anhand der E-Mail des Benutzers
 gefunden oder automatisch angelegt, sodass Anmeldungen auch im Backoffice
 sichtbar sind.
+
+Kurse haben die Status `geplant`, `geschlossen` und `abgesagt`. `geschlossen`
+wird automatisch gesetzt, sobald die maximale Teilnehmerzahl erreicht ist
+(und zurück auf `geplant`, wenn wieder Plätze frei sind). `abgesagt` wird
+manuell durch Admin/Ersteller gesetzt; Buchungen sind bei vollen oder
+abgesagten Kursen nicht möglich.
 | GET | `/api/feedback` | Feedback (Filter: `courseId`, `eventId`, `personId`) |
 | POST | `/api/feedback` | Feedback anlegen (`personId`, `courseId`, `rating`, `comment?`) |
 | GET | `/api/tree` | Wissensbaum (`flat`, `parentId`, `status`, `q`) |

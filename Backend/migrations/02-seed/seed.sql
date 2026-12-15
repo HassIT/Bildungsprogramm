@@ -11,14 +11,14 @@ SET NAMES utf8mb4;
 -- Kurse
 -- ---------------------------------------------------------------------------
 INSERT IGNORE INTO courses (id, name, description, category, target_group, max_participants, min_age, max_age, status) VALUES
-('6c56c0a1-3f37-596c-b825-aa2ecdf46f1f', 'Sprachwerkstatt',          'Gemeinsam Sprachen entdecken – Deutsch, Englisch und mehr',        'sprache', 'alle', 20, 6,  100, 'aktiv'),
-('0e1c0247-bae2-5e42-b845-76b55215612b', 'Kreatives Gestalten',      'Malen, Basteln und kreative Projekte für Kinder und Eltern',       'kunst',   'alle', 15, 4,  100, 'aktiv'),
-('710d916e-5f9d-52ba-add3-9634d99a52d4', 'Natur erkunden',           'Outdoor-Abenteuer und naturwissenschaftliche Experimente',         'natur',   'alle', 25, 6,  14,  'aktiv'),
-('3dcf055e-f1be-5225-b7bc-37a4b52cc6b7', 'Musik und Rhythmus',       'Instrumente entdecken, singen und tanzen',                         'musik',   'alle', 20, 3,  100, 'entwurf'),
-('0b58220c-33dc-55d9-84ba-dd657d8a012c', 'Kochen mit Spaß',          'Einfache Rezepte und kulinarische Abenteuer',                      'kochen',  'alle', 12, 8,  100, 'aktiv'),
-('4275cc79-510c-555e-b742-7876614b7357', 'Digital für Anfänger',     'Einführung in Tablet, Smartphone und Computer',                    'digital', 'alle', 15, 16, 100, 'aktiv'),
-('c9d622ed-d1c3-5e65-90e1-ca4f93ae91dc', 'Bewegung und Sport',       'Gemeinsam aktiv sein – für Groß und Klein',                        'sport',   'alle', 30, 4,  100, 'pausiert'),
-('5c9a5523-0f8f-5376-a1ca-4d66ceceae1c', 'Geschichten und Theater',  'Sich ausdrücken durch Sprache und Darstellung',                    'theater', 'alle', 15, 6,  100, 'entwurf');
+('6c56c0a1-3f37-596c-b825-aa2ecdf46f1f', 'Sprachwerkstatt',          'Gemeinsam Sprachen entdecken – Deutsch, Englisch und mehr',        'sprache', 'alle', 20, 6,  100, 'geplant'),
+('0e1c0247-bae2-5e42-b845-76b55215612b', 'Kreatives Gestalten',      'Malen, Basteln und kreative Projekte für Kinder und Eltern',       'kunst',   'alle', 15, 4,  100, 'geplant'),
+('710d916e-5f9d-52ba-add3-9634d99a52d4', 'Natur erkunden',           'Outdoor-Abenteuer und naturwissenschaftliche Experimente',         'natur',   'alle', 25, 6,  14,  'geplant'),
+('3dcf055e-f1be-5225-b7bc-37a4b52cc6b7', 'Musik und Rhythmus',       'Instrumente entdecken, singen und tanzen',                         'musik',   'alle', 20, 3,  100, 'geplant'),
+('0b58220c-33dc-55d9-84ba-dd657d8a012c', 'Kochen mit Spaß',          'Einfache Rezepte und kulinarische Abenteuer',                      'kochen',  'alle', 12, 8,  100, 'geplant'),
+('4275cc79-510c-555e-b742-7876614b7357', 'Digital für Anfänger',     'Einführung in Tablet, Smartphone und Computer',                    'digital', 'alle', 15, 16, 100, 'geplant'),
+('c9d622ed-d1c3-5e65-90e1-ca4f93ae91dc', 'Bewegung und Sport',       'Gemeinsam aktiv sein – für Groß und Klein',                        'sport',   'alle', 30, 4,  100, 'geplant'),
+('5c9a5523-0f8f-5376-a1ca-4d66ceceae1c', 'Geschichten und Theater',  'Sich ausdrücken durch Sprache und Darstellung',                    'theater', 'alle', 15, 6,  100, 'geplant');
 
 -- ---------------------------------------------------------------------------
 -- Personen – Eltern

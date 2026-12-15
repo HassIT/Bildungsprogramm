@@ -57,6 +57,8 @@ class Fmt {
         return 'Entwurf';
       case 'geplant':
         return 'Geplant';
+      case 'geschlossen':
+        return 'Geschlossen';
       case 'angemeldet':
         return 'Angemeldet';
       case 'bestaetigt':

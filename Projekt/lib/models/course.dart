@@ -15,7 +15,7 @@ class Course {
     this.maxParticipants = 0,
     this.minAge = 0,
     this.maxAge = 0,
-    this.status = 'entwurf',
+    this.status = 'geplant',
     this.createdAt,
     this.eventCount,
     this.events = const [],
@@ -44,7 +44,11 @@ class Course {
   final int bookingCount;
   final bool bookedByMe;
 
-  bool get isActive => status == 'aktiv';
+  bool get isActive => status == 'geplant';
+
+  bool get isClosed => status == 'geschlossen';
+
+  bool get isCancelled => status == 'abgesagt';
 
   bool get isCategoryPending => categoryStatus == 'in_pruefung';
 
@@ -60,7 +64,7 @@ class Course {
       maxParticipants: readInt(json['maxParticipants']),
       minAge: readInt(json['minAge']),
       maxAge: readInt(json['maxAge']),
-      status: readString(json['status'], 'entwurf'),
+      status: readString(json['status'], 'geplant'),
       createdAt: readDate(json['createdAt']),
       eventCount: readIntOrNull(json['eventCount']),
       events: asMapList(json['events'])

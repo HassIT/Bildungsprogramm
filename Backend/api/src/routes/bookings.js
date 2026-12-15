@@ -5,6 +5,7 @@ const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../auth');
 const { HttpError, asyncHandler, requireUuid, sendData } = require('../http');
+const { syncCourseStatus } = require('../course_status');
 
 const router = express.Router();
 
@@ -29,7 +30,8 @@ router.get('/', requireAuth, asyncHandler(async (req, res) => {
 router.post('/:courseId', requireAuth, asyncHandler(async (req, res) => {
   const courseId = requireUuid(req.params.courseId, 'courseId');
   const course = await db.one(
-    'SELECT id FROM courses WHERE id = ? AND deleted_at IS NULL',
+    `SELECT id, status, max_participants AS maxParticipants
+     FROM courses WHERE id = ? AND deleted_at IS NULL`,
     [courseId],
   );
   if (!course) throw new HttpError(404, 'not_found', 'Kurs nicht gefunden.');
@@ -39,11 +41,28 @@ router.post('/:courseId', requireAuth, asyncHandler(async (req, res) => {
     [req.user.id, courseId],
   );
   if (!existing) {
+    if (course.status === 'abgesagt') {
+      throw new HttpError(400, 'course_cancelled', 'Der Kurs wurde abgesagt.');
+    }
+    const countRow = await db.one(
+      'SELECT COUNT(*) AS count FROM course_bookings WHERE course_id = ?',
+      [courseId],
+    );
+    const max = Number(course.maxParticipants || 0);
+    if (max > 0 && Number(countRow.count) >= max) {
+      await syncCourseStatus(courseId);
+      throw new HttpError(
+        409,
+        'course_full',
+        'Der Kurs ist geschlossen – die maximale Teilnehmerzahl ist erreicht.',
+      );
+    }
     await db.query(
       'INSERT INTO course_bookings (id, user_id, course_id, status) VALUES (?, ?, ?, ?)',
       [crypto.randomUUID(), req.user.id, courseId, 'gebucht'],
     );
   }
+  await syncCourseStatus(courseId);
 
   const booking = await db.one(
     `${baseSelect} WHERE b.user_id = ? AND b.course_id = ?`,
@@ -59,6 +78,7 @@ router.delete('/:courseId', requireAuth, asyncHandler(async (req, res) => {
     'DELETE FROM course_bookings WHERE user_id = ? AND course_id = ?',
     [req.user.id, courseId],
   );
+  await syncCourseStatus(courseId);
   res.status(204).end();
 }));
 

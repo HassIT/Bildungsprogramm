@@ -20,7 +20,7 @@ void main() {
         'maxParticipants': 15,
         'minAge': 4,
         'maxAge': 100,
-        'status': 'aktiv',
+        'status': 'geplant',
         'eventCount': 2,
         'events': [
           {

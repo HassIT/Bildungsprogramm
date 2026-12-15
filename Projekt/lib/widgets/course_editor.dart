@@ -47,7 +47,7 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
   Timer? _checkDebounce;
   String? _error;
 
-  static const _statuses = ['entwurf', 'aktiv', 'pausiert', 'beendet'];
+  static const _statuses = ['geplant', 'abgesagt'];
 
   @override
   void initState() {
@@ -61,7 +61,7 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
     _maxParticipants = TextEditingController(text: '${c?.maxParticipants ?? 30}');
     _minAge = TextEditingController(text: '${c?.minAge ?? 0}');
     _maxAge = TextEditingController(text: '${c?.maxAge ?? 100}');
-    _status = c?.status ?? 'entwurf';
+    _status = c?.status ?? 'geplant';
     _loadCategories();
   }
 
@@ -408,6 +408,12 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
           value: _status,
           decoration: const InputDecoration(labelText: 'Status'),
           items: [
+            if (_status == 'geschlossen')
+              const DropdownMenuItem(
+                value: 'geschlossen',
+                enabled: false,
+                child: Text('Geschlossen (max. Teilnehmer erreicht)'),
+              ),
             for (final status in _statuses)
               DropdownMenuItem(value: status, child: Text(_statusLabel(status))),
           ],
@@ -419,14 +425,12 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
 
   static String _statusLabel(String value) {
     switch (value) {
-      case 'aktiv':
-        return 'Aktiv';
-      case 'pausiert':
-        return 'Pausiert';
-      case 'beendet':
-        return 'Beendet';
+      case 'abgesagt':
+        return 'Abgesagt';
+      case 'geschlossen':
+        return 'Geschlossen';
       default:
-        return 'Entwurf';
+        return 'Geplant';
     }
   }
 }

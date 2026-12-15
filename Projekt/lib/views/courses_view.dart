@@ -109,10 +109,9 @@ class _CoursesViewState extends State<CoursesView> {
                   },
                 ),
                 for (final entry in const {
-                  'aktiv': 'Aktiv',
-                  'entwurf': 'Entwurf',
-                  'pausiert': 'Pausiert',
-                  'beendet': 'Beendet',
+                  'geplant': 'Geplant',
+                  'geschlossen': 'Geschlossen',
+                  'abgesagt': 'Abgesagt',
                 }.entries)
                   _FilterChip(
                     label: entry.value,
