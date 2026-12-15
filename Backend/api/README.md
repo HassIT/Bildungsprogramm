@@ -17,6 +17,12 @@ hinter Nginx und greift auf die MariaDB zu.
 | PATCH | `/api/course-categories/:id` | Prüfstatus ändern (`geprueft`, `in_pruefung`, `abgelehnt`; Admin) |
 | GET | `/api/events` | Events (Filter: `upcoming`, `courseId`, `status`, `from`, `to`, `q`) |
 | GET | `/api/events/:id` | Event inkl. Anmelde-Status und Feedback |
+| GET | `/api/events/:id` | Termin inkl. Thumbnail und Dokumenten |
+| POST | `/api/events/:id/thumbnail` | Thumbnail hochladen (multipart: `thumbnail`; Admin) |
+| DELETE | `/api/events/:id/thumbnail` | Thumbnail entfernen (Admin) |
+| POST | `/api/events/:id/documents` | Dokument anhängen (multipart: `document`, `title?`, `description?`; Admin) |
+| PATCH | `/api/events/:id/documents/:documentId` | Titel/Inhalt eines Dokuments ändern (Admin) |
+| DELETE | `/api/events/:id/documents/:documentId` | Dokument entfernen (Admin) |
 | GET | `/api/geocode` | Adresssuche inkl. Koordinaten (Query: `q`, mind. 3 Zeichen; Bearer-Token nötig) |
 | GET | `/api/persons` | Personen (Filter: `role`, `q`) |
 | GET | `/api/persons/:id` | Person inkl. Eltern/Kind-Beziehungen und Anmeldungen |
@@ -38,6 +44,11 @@ Die `event-bookings`-Endpunkte benötigen einen angemeldeten Benutzer
 `registrations`-Tabelle: Die Person wird anhand der E-Mail des Benutzers
 gefunden oder automatisch angelegt, sodass Anmeldungen auch im Backoffice
 sichtbar sind.
+
+Termine können ein Thumbnail (JPG/PNG/WebP/GIF, max. 10 MB) und bis zu 30
+Dokumente (PDF, Office, Text oder Bild, je max. 25 MB) tragen. Zu jedem Dokument
+lassen sich Titel und eine Inhaltsbeschreibung speichern. Dateien liegen unter
+`media/events/<eventId>/` und sind über `/api/media/...` erreichbar.
 
 Kurse haben die Status `geplant`, `geschlossen` und `abgesagt`. `geschlossen`
 wird automatisch gesetzt, sobald die maximale Teilnehmerzahl erreicht ist

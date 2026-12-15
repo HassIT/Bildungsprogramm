@@ -1,3 +1,4 @@
+import 'event_document.dart';
 import 'json_utils.dart';
 
 class CourseEvent {
@@ -7,6 +8,7 @@ class CourseEvent {
     required this.courseId,
     this.courseName,
     this.description,
+    this.thumbnailPath,
     this.location,
     this.address,
     this.latitude,
@@ -16,6 +18,7 @@ class CourseEvent {
     this.maxParticipants = 0,
     this.registeredCount = 0,
     this.status = 'geplant',
+    this.documents = const [],
   });
 
   final String id;
@@ -23,6 +26,7 @@ class CourseEvent {
   final String courseId;
   final String? courseName;
   final String? description;
+  final String? thumbnailPath;
   final String? location;
   final String? address;
   final double? latitude;
@@ -32,6 +36,7 @@ class CourseEvent {
   final int maxParticipants;
   final int registeredCount;
   final String status;
+  final List<EventDocument> documents;
 
   bool get isUpcoming {
     final start = startTime;
@@ -58,6 +63,7 @@ class CourseEvent {
       courseId: readString(json['courseId']),
       courseName: readStringOrNull(json['courseName']),
       description: readStringOrNull(json['description']),
+      thumbnailPath: readStringOrNull(json['thumbnailPath']),
       location: readStringOrNull(json['location']),
       address: readStringOrNull(json['address']),
       latitude: readDoubleOrNull(json['latitude']),
@@ -67,6 +73,9 @@ class CourseEvent {
       maxParticipants: readInt(json['maxParticipants']),
       registeredCount: readInt(json['registeredCount']),
       status: readString(json['status'], 'geplant'),
+      documents: asMapList(json['documents'])
+          .map(EventDocument.fromJson)
+          .toList(growable: false),
     );
   }
 }

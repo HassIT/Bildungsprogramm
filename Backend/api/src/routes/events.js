@@ -22,7 +22,8 @@ const EVENT_STATUS = ['geplant', 'angemeldet', 'stattfinden', 'abgesagt', 'abges
 const baseSelect = `
   SELECT
     e.id, e.course_id AS courseId, c.name AS courseName,
-    e.title, e.description, e.location, e.address,
+    e.title, e.description, e.thumbnail_path AS thumbnailPath,
+    e.location, e.address,
     e.latitude, e.longitude,
     e.start_time AS startTime, e.end_time AS endTime,
     e.max_participants AS maxParticipants,
@@ -123,7 +124,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
   const event = await loadEvent(req.params.id);
   if (!event) throw new HttpError(404, 'not_found', 'Veranstaltung nicht gefunden.');
 
-  const [statusCounts, feedback] = await Promise.all([
+  const [statusCounts, feedback, documents] = await Promise.all([
     db.query(
       `SELECT status, COUNT(*) AS count
        FROM registrations WHERE event_id = ? GROUP BY status`,
@@ -134,10 +135,25 @@ router.get('/:id', asyncHandler(async (req, res) => {
        FROM feedbacks WHERE event_id = ?`,
       [event.id],
     ),
+    db.query(
+      `SELECT id, event_id AS eventId, title, description,
+              file_path AS filePath, file_name AS fileName,
+              mime_type AS mimeType, file_size_bytes AS fileSizeBytes,
+              sort_order AS sortOrder, created_at AS createdAt
+       FROM event_documents
+       WHERE event_id = ? AND deleted_at IS NULL
+       ORDER BY sort_order ASC, created_at ASC`,
+      [event.id],
+    ),
   ]);
 
   sendData(res, {
     ...event,
+    documents: documents.map((row) => ({
+      ...row,
+      fileSizeBytes: row.fileSizeBytes === null ? null : Number(row.fileSizeBytes),
+      sortOrder: Number(row.sortOrder || 0),
+    })),
     registrationStatus: Object.fromEntries(
       statusCounts.map((row) => [row.status, Number(row.count)]),
     ),

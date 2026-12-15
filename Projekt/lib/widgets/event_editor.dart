@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import 'editor_shell.dart';
+import 'media_picker.dart';
 
 /// Öffnet den Event-Editor. Liefert `true`, wenn gespeichert wurde.
 Future<bool?> showEventEditor(
@@ -51,6 +52,11 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
   String? _geocodedAddress;
   String? _geocodeStatus;
   String? _error;
+  String? _savedEventId;
+  PickedFile? _thumbnailFile;
+  bool _removeThumbnail = false;
+  final List<_PendingDocument> _pendingDocuments = [];
+  final Set<String> _deletedDocumentIds = {};
 
   static const _statuses = ['geplant', 'angemeldet', 'stattfinden', 'abgesagt', 'abgeschlossen'];
 
@@ -74,6 +80,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     _start = e?.startTime;
     _end = e?.endTime;
     _geocodedAddress = e?.hasCoordinates == true ? _composedAddress() : null;
+    _savedEventId = e?.id;
     _coursesFuture = context.read<CourseService>().fetchCourses();
   }
 
@@ -267,6 +274,187 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     }
   }
 
+  Future<void> _pickThumbnail() async {
+    try {
+      final file = await pickImage();
+      if (!mounted || file == null) return;
+      setState(() {
+        _thumbnailFile = file;
+        _removeThumbnail = false;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Bild konnte nicht ausgewählt werden: $e');
+    }
+  }
+
+  void _clearThumbnail() {
+    setState(() {
+      _thumbnailFile = null;
+      _removeThumbnail = widget.initial?.thumbnailPath != null;
+    });
+  }
+
+  Future<void> _addDocuments() async {
+    try {
+      final files = await pickDocuments();
+      if (!mounted || files.isEmpty) return;
+      for (final file in files) {
+        if (!mounted) return;
+        final result = await showDialog<_PendingDocument>(
+          context: context,
+          builder: (_) => _DocumentDialog(file: file),
+        );
+        if (!mounted) return;
+        if (result == null) continue;
+        setState(() => _pendingDocuments.add(result));
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Dokument konnte nicht ausgewählt werden: $e');
+    }
+  }
+
+  Widget _buildThumbnail(BuildContext context) {
+    final theme = Theme.of(context);
+    final service = context.read<EventService>();
+    final existingUrl = (!_removeThumbnail && widget.initial?.thumbnailPath != null)
+        ? service.mediaUrl(widget.initial!.thumbnailPath)
+        : null;
+    final file = _thumbnailFile;
+
+    Widget preview;
+    if (file != null) {
+      preview = Image.memory(file.bytes, fit: BoxFit.cover, height: 160, width: double.infinity);
+    } else if (existingUrl != null) {
+      preview = Image.network(
+        existingUrl,
+        fit: BoxFit.cover,
+        height: 160,
+        width: double.infinity,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      );
+    } else {
+      preview = Container(
+        height: 90,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          'Kein Thumbnail ausgewählt',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Thumbnail', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 6),
+        ClipRRect(borderRadius: BorderRadius.circular(10), child: preview),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            TextButton.icon(
+              onPressed: _saving ? null : _pickThumbnail,
+              icon: const Icon(Icons.image_outlined, size: 18),
+              label: Text(file == null && existingUrl == null ? 'Bild auswählen' : 'Bild ersetzen'),
+            ),
+            if (file != null || existingUrl != null)
+              TextButton.icon(
+                onPressed: _saving ? null : _clearThumbnail,
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: const Text('Entfernen'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDocuments(BuildContext context) {
+    final theme = Theme.of(context);
+    final existing = (widget.initial?.documents ?? const <EventDocument>[])
+        .where((document) => !_deletedDocumentIds.contains(document.id))
+        .toList();
+
+    Widget tile({
+      required String title,
+      String? description,
+      String? fileName,
+      String? size,
+      required VoidCallback onDelete,
+    }) {
+      return Card(
+        margin: const EdgeInsets.only(bottom: 6),
+        child: ListTile(
+          dense: true,
+          leading: const Icon(Icons.description_outlined),
+          title: Text(title),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (description != null && description.trim().isNotEmpty)
+                Text(description),
+              if (fileName != null)
+                Text(
+                  [fileName, if (size != null && size.isNotEmpty) size].join(' · '),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+          trailing: IconButton(
+            tooltip: 'Dokument entfernen',
+            onPressed: _saving ? null : onDelete,
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Dokumente zum Inhalt', style: theme.textTheme.labelLarge),
+        const SizedBox(height: 6),
+        for (final document in existing)
+          tile(
+            title: document.title,
+            description: document.description,
+            fileName: document.fileName,
+            size: document.formattedSize,
+            onDelete: () => setState(() => _deletedDocumentIds.add(document.id)),
+          ),
+        for (final pending in _pendingDocuments)
+          tile(
+            title: pending.title,
+            description: pending.description,
+            fileName: pending.file.name,
+            size: pending.file.formattedSize,
+            onDelete: () => setState(() => _pendingDocuments.remove(pending)),
+          ),
+        if (existing.isEmpty && _pendingDocuments.isEmpty)
+          Text(
+            'Noch keine Dokumente hinterlegt.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        const SizedBox(height: 4),
+        OutlinedButton.icon(
+          onPressed: _saving ? null : _addDocuments,
+          icon: const Icon(Icons.attach_file),
+          label: const Text('Dokument hinzufügen'),
+        ),
+      ],
+    );
+  }
+
   Future<void> _save() async {
     if (_saving || _geocoding) return;
     if (!_formKey.currentState!.validate()) return;
@@ -319,15 +507,39 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
 
     try {
       final service = context.read<EventService>();
-      final initial = widget.initial;
-      if (initial == null) {
-        await service.create(body);
+      if (_savedEventId == null) {
+        final created = await service.create(body);
+        _savedEventId = created.id;
       } else {
-        await service.update(initial.id, body);
+        await service.update(_savedEventId!, body);
+      }
+
+      final eventId = _savedEventId!;
+      if (_removeThumbnail) {
+        await service.deleteThumbnail(eventId);
+        _removeThumbnail = false;
+      }
+      final thumbnail = _thumbnailFile;
+      if (thumbnail != null) {
+        await service.uploadThumbnail(eventId, thumbnail);
+        if (mounted) setState(() => _thumbnailFile = null);
+      }
+      for (final documentId in _deletedDocumentIds.toList()) {
+        await service.deleteDocument(eventId, documentId);
+        if (mounted) setState(() => _deletedDocumentIds.remove(documentId));
+      }
+      for (final pending in _pendingDocuments.toList()) {
+        await service.addDocument(
+          eventId,
+          pending.file,
+          title: pending.title,
+          description: pending.description,
+        );
+        if (mounted) setState(() => _pendingDocuments.remove(pending));
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -378,6 +590,8 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
           decoration: const InputDecoration(labelText: 'Beschreibung'),
           maxLines: 3,
         ),
+        _buildThumbnail(context),
+        _buildDocuments(context),
         Row(
           children: [
             Expanded(
@@ -539,6 +753,107 @@ class _DateTimeField extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Ein noch nicht hochgeladenes Dokument inklusive Titel/Beschreibung.
+class _PendingDocument {
+  const _PendingDocument({
+    required this.file,
+    required this.title,
+    this.description,
+  });
+
+  final PickedFile file;
+  final String title;
+  final String? description;
+}
+
+class _DocumentDialog extends StatefulWidget {
+  const _DocumentDialog({required this.file});
+
+  final PickedFile file;
+
+  @override
+  State<_DocumentDialog> createState() => _DocumentDialogState();
+}
+
+class _DocumentDialogState extends State<_DocumentDialog> {
+  late final TextEditingController _title;
+  late final TextEditingController _description;
+
+  @override
+  void initState() {
+    super.initState();
+    _title = TextEditingController(text: _baseName(widget.file.name));
+    _description = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  static String _baseName(String name) {
+    final dot = name.lastIndexOf('.');
+    return dot > 0 ? name.substring(0, dot) : name;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Dokument hinzufügen'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${widget.file.name} · ${widget.file.formattedSize}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _title,
+              decoration: const InputDecoration(labelText: 'Titel'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _description,
+              decoration: const InputDecoration(
+                labelText: 'Inhalt / Beschreibung',
+                hintText: 'Was steht in dem Dokument?',
+              ),
+              maxLines: 3,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Abbrechen'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final title = _title.text.trim().isEmpty
+                ? _baseName(widget.file.name)
+                : _title.text.trim();
+            Navigator.of(context).pop(_PendingDocument(
+              file: widget.file,
+              title: title,
+              description: _description.text.trim().isEmpty
+                  ? null
+                  : _description.text.trim(),
+            ));
+          },
+          child: const Text('Hinzufügen'),
+        ),
+      ],
     );
   }
 }

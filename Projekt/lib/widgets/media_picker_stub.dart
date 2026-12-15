@@ -4,3 +4,7 @@ import '../models/erklaervideo.dart';
 Future<List<PickedFile>> pickImages() async => const [];
 
 Future<PickedFile?> pickVideo() async => null;
+
+Future<PickedFile?> pickImage() async => null;
+
+Future<List<PickedFile>> pickDocuments() async => const [];

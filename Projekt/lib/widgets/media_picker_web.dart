@@ -28,6 +28,21 @@ Future<List<PickedFile>> pickImages() => _pick(
       multiple: true,
     );
 
+Future<PickedFile?> pickImage() async {
+  final files = await _pick(
+    accept: 'image/jpeg,image/png,image/webp,image/gif',
+    multiple: false,
+  );
+  return files.isEmpty ? null : files.first;
+}
+
+/// Dokumente (PDF, Office, Text, Bilder) zur Beschreibung eines Termins.
+Future<List<PickedFile>> pickDocuments() => _pick(
+      accept: '.pdf,.txt,.md,.csv,.rtf,.doc,.docx,.odt,.xls,.xlsx,.ods,'
+          '.ppt,.pptx,.odp,.jpg,.jpeg,.png,.webp,.gif',
+      multiple: true,
+    );
+
 Future<PickedFile?> pickVideo() async {
   final files = await _pick(
     accept: 'video/mp4,video/webm,video/quicktime,video/x-matroska',

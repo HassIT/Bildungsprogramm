@@ -43,6 +43,11 @@ app.get('/', (_req, res) => {
       'PATCH /api/course-categories/:id',
       'GET /api/events',
       'GET /api/events/:id',
+      'POST /api/events/:id/thumbnail',
+      'DELETE /api/events/:id/thumbnail',
+      'POST /api/events/:id/documents',
+      'PATCH /api/events/:id/documents/:documentId',
+      'DELETE /api/events/:id/documents/:documentId',
       'GET /api/geocode?q=...',
       'GET /api/persons',
       'GET /api/persons/:id',
@@ -85,6 +90,7 @@ app.use('/api/media', express.static(config.mediaDir, {
 
 app.use('/api/courses', require('./routes/courses'));
 app.use('/api/course-categories', require('./routes/course_categories'));
+app.use('/api/events', require('./routes/event_media'));
 app.use('/api/events', require('./routes/events'));
 app.use('/api/geocode', require('./routes/geocode'));
 app.use('/api/persons', require('./routes/persons'));

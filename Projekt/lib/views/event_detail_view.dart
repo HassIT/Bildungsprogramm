@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
+import '../widgets/file_opener.dart';
 import '../widgets/widgets.dart';
 
 class EventDetailView extends StatefulWidget {
@@ -52,6 +53,8 @@ class _EventDetailViewState extends State<EventDetailView> {
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             _EventHeader(event: event),
+            if (event.thumbnailPath != null)
+              _EventThumbnail(event: event),
             if (isCurrentUserAdmin(context))
               _EventAdminBar(
                 event: event,
@@ -92,6 +95,13 @@ class _EventDetailViewState extends State<EventDetailView> {
                       ),
                 ),
               ),
+            ],
+            if (event.documents.isNotEmpty) ...[
+              SectionHeader(
+                title: 'Dokumente',
+                subtitle: '${event.documents.length} Dateien zum Inhalt',
+              ),
+              ...event.documents.map((document) => _DocumentCard(document: document)),
             ],
             const SectionHeader(
               title: 'Teilnahme',
@@ -225,6 +235,101 @@ class _EventHeader extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+
+class _EventThumbnail extends StatelessWidget {
+  const _EventThumbnail({required this.event});
+
+  final CourseEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = context.read<EventService>().mediaUrl(event.thumbnailPath);
+    if (url == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Image.network(
+          url,
+          height: 220,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
+}
+
+class _DocumentCard extends StatelessWidget {
+  const _DocumentCard({required this.document});
+
+  final EventDocument document;
+
+  IconData get _icon {
+    final name = (document.fileName ?? '').toLowerCase();
+    final mime = (document.mimeType ?? '').toLowerCase();
+    if (mime == 'application/pdf' || name.endsWith('.pdf')) {
+      return Icons.picture_as_pdf_outlined;
+    }
+    if (mime.startsWith('image/') ||
+        ['.jpg', '.jpeg', '.png', '.webp', '.gif'].any(name.endsWith)) {
+      return Icons.image_outlined;
+    }
+    if (name.endsWith('.xls') || name.endsWith('.xlsx') || name.endsWith('.ods')) {
+      return Icons.table_chart_outlined;
+    }
+    if (name.endsWith('.ppt') || name.endsWith('.pptx') || name.endsWith('.odp')) {
+      return Icons.slideshow_outlined;
+    }
+    return Icons.description_outlined;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final url = context.read<EventService>().mediaUrl(document.filePath);
+    final details = [
+      if (document.fileName != null) document.fileName!,
+      if (document.formattedSize.isNotEmpty) document.formattedSize,
+    ].join(' · ');
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      child: ListTile(
+        leading: Icon(_icon, color: theme.colorScheme.primary),
+        title: Text(document.title),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (document.description != null &&
+                document.description!.trim().isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(document.description!),
+            ],
+            if (details.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                details,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+        trailing: url == null
+            ? null
+            : IconButton(
+                tooltip: 'Dokument öffnen',
+                onPressed: () => openMediaFile(url, fileName: document.fileName),
+                icon: const Icon(Icons.open_in_new),
+              ),
       ),
     );
   }
