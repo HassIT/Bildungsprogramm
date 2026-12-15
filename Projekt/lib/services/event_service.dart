@@ -31,6 +31,22 @@ class EventService {
     return CourseEvent.fromJson(json);
   }
 
+  /// Eigene Anmeldung zu einem Termin abfragen.
+  Future<EventBookingState> fetchMyBooking(String eventId) async {
+    final json = await _client.getObject('/api/event-bookings/$eventId');
+    return EventBookingState.fromJson(json);
+  }
+
+  /// Termin mit einem Klick anmelden (idempotent).
+  Future<Registration> bookEvent(String eventId) async {
+    final json = await _client.post('/api/event-bookings/$eventId');
+    return Registration.fromJson(json);
+  }
+
+  /// Eigene Anmeldung zu einem Termin zurückziehen.
+  Future<void> cancelEventBooking(String eventId) =>
+      _client.delete('/api/event-bookings/$eventId');
+
   /// Legt eine neue Veranstaltung an (nur Admin).
   Future<CourseEvent> create(Map<String, dynamic> body) async {
     final json = await _client.post('/api/events', body: body);

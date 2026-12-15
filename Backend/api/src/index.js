@@ -45,6 +45,9 @@ app.get('/', (_req, res) => {
       'POST /api/registrations',
       'PATCH /api/registrations/:id',
       'DELETE /api/registrations/:id',
+      'GET /api/event-bookings/:eventId',
+      'POST /api/event-bookings/:eventId',
+      'DELETE /api/event-bookings/:eventId',
       'GET /api/feedback',
       'POST /api/feedback',
       'GET /api/tree',
@@ -79,6 +82,7 @@ app.use('/api/courses', require('./routes/courses'));
 app.use('/api/events', require('./routes/events'));
 app.use('/api/persons', require('./routes/persons'));
 app.use('/api/registrations', require('./routes/registrations'));
+app.use('/api/event-bookings', require('./routes/event_bookings'));
 app.use('/api/bookings', require('./routes/bookings'));
 app.use('/api/feedback', require('./routes/feedback'));
 app.use('/api/tree', require('./routes/tree'));

@@ -19,6 +19,15 @@ hinter Nginx und greift auf die MariaDB zu.
 | POST | `/api/registrations` | Anmeldung anlegen (`personId`, `eventId`, `notes?`) |
 | PATCH | `/api/registrations/:id` | Status ändern (`status`, `notes?`) |
 | DELETE | `/api/registrations/:id` | Anmeldung löschen |
+| GET | `/api/event-bookings/:eventId` | Eigene Anmeldung zum Termin (Bearer-Token) |
+| POST | `/api/event-bookings/:eventId` | Termin mit einem Klick buchen (idempotent, Warteliste bei Vollauslastung) |
+| DELETE | `/api/event-bookings/:eventId` | Eigene Anmeldung zurückziehen (idempotent) |
+
+Die `event-bookings`-Endpunkte benötigen einen angemeldeten Benutzer
+(`Authorization: Bearer <authToken>`). Sie nutzen die bestehende
+`registrations`-Tabelle: Die Person wird anhand der E-Mail des Benutzers
+gefunden oder automatisch angelegt, sodass Anmeldungen auch im Backoffice
+sichtbar sind.
 | GET | `/api/feedback` | Feedback (Filter: `courseId`, `eventId`, `personId`) |
 | POST | `/api/feedback` | Feedback anlegen (`personId`, `courseId`, `rating`, `comment?`) |
 | GET | `/api/tree` | Wissensbaum (`flat`, `parentId`, `status`, `q`) |

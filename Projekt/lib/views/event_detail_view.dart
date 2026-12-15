@@ -98,6 +98,7 @@ class _EventDetailViewState extends State<EventDetailView> {
               subtitle: 'Kapazität und Anmeldung',
             ),
             _ParticipationCard(event: event),
+            _EventBookingCard(event: event, onChanged: _reload),
             if (event.courseId.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -382,6 +383,251 @@ class _ParticipationCard extends StatelessWidget {
                 backgroundColor: theme.colorScheme.surfaceContainerHighest,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Ein-Klick-Anmeldung für den angemeldeten Benutzer.
+class _EventBookingCard extends StatefulWidget {
+  const _EventBookingCard({required this.event, required this.onChanged});
+
+  final CourseEvent event;
+  final VoidCallback onChanged;
+
+  @override
+  State<_EventBookingCard> createState() => _EventBookingCardState();
+}
+
+class _EventBookingCardState extends State<_EventBookingCard> {
+  EventBookingState? _state;
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStatus();
+  }
+
+  bool get _bookable =>
+      widget.event.isUpcoming &&
+      widget.event.status != 'abgesagt' &&
+      widget.event.status != 'abgeschlossen';
+
+  Future<void> _loadStatus() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final state =
+          await context.read<EventService>().fetchMyBooking(widget.event.id);
+      if (!mounted) return;
+      setState(() {
+        _state = state;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _book() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final registration =
+          await context.read<EventService>().bookEvent(widget.event.id);
+      if (!mounted) return;
+      final waitlisted = registration.status == 'warteliste';
+      setState(() {
+        _state = EventBookingState(
+          eventId: widget.event.id,
+          registered: true,
+          status: registration.status,
+          registrationId: registration.id,
+        );
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            waitlisted
+                ? 'Termin ist ausgebucht – du stehst auf der Warteliste.'
+                : 'Anmeldung erfolgreich – viel Spaß bei „${widget.event.title}“!',
+          ),
+        ),
+      );
+      widget.onChanged();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Anmeldung fehlgeschlagen: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancel() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await context.read<EventService>().cancelEventBooking(widget.event.id);
+      if (!mounted) return;
+      setState(() {
+        _state = EventBookingState(eventId: widget.event.id);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Anmeldung zurückgezogen.')),
+      );
+      widget.onChanged();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Abmeldung fehlgeschlagen: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _statusLabel(String? status) {
+    switch (status) {
+      case 'bestaetigt':
+        return 'Bestätigt';
+      case 'teilgenommen':
+        return 'Teilgenommen';
+      case 'warteliste':
+        return 'Warteliste';
+      default:
+        return 'Angemeldet';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final registered = _state?.registered ?? false;
+
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  registered
+                      ? Icons.check_circle_outline
+                      : Icons.event_available_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        registered ? 'Du bist angemeldet' : 'Noch nicht angemeldet',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        registered
+                            ? 'Deine Anmeldung ist gespeichert.'
+                            : _bookable
+                                ? 'Mit einem Klick für diesen Termin anmelden.'
+                                : 'Für diesen Termin ist keine Anmeldung möglich.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (registered && _state?.status != null)
+                  StatusChip(status: _state!.status!, compact: true),
+              ],
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                'Status konnte nicht geladen werden: $_error',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: _loading
+                  ? const OutlinedButton(
+                      onPressed: null,
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : registered
+                      ? OutlinedButton.icon(
+                          onPressed: _busy ? null : _cancel,
+                          icon: _busy
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.event_busy_outlined),
+                          label: Text(
+                            _state?.isWaitlisted == true
+                                ? 'Von Warteliste abmelden'
+                                : 'Anmeldung zurückziehen',
+                          ),
+                        )
+                      : FilledButton.icon(
+                          onPressed: _busy || !_bookable ? null : _book,
+                          icon: _busy
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.event_available_outlined),
+                          label: Text(
+                            !_bookable
+                                ? 'Anmeldung nicht möglich'
+                                : widget.event.registeredCount >=
+                                            widget.event.maxParticipants &&
+                                        widget.event.maxParticipants > 0
+                                    ? 'Auf Warteliste setzen'
+                                    : 'Jetzt anmelden',
+                          ),
+                        ),
+            ),
+            if (registered && _state?.status != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Status: ${_statusLabel(_state!.status)}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
