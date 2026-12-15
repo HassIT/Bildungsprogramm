@@ -101,10 +101,12 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
         .where((part) => part.isNotEmpty)
         .toList();
     if (parts.length >= 2) {
-      final placeMatch = RegExp(r'^(\d{4,5})\s+(.+)$').firstMatch(parts.last);
+      // PLZ mit oder ohne Ort (z. B. "22047" oder "22047 Hamburg").
+      final placeMatch = RegExp(r'^(\d{4,5})(?:\s+(.+))?$').firstMatch(parts.last);
       if (placeMatch != null) {
         _postalCode.text = placeMatch.group(1)!;
-        _city.text = placeMatch.group(2)!.trim();
+        final city = placeMatch.group(2)?.trim() ?? '';
+        if (city.isNotEmpty) _city.text = city;
         parts.removeLast();
         final streetPart = parts.last;
         final streetMatch = RegExp(r'^(.*?)\s+(\d+\s*[a-zA-Z]?)$').firstMatch(streetPart);
@@ -116,6 +118,18 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
         }
         return;
       }
+    }
+    // Fallback: "Straße Hausnr. PLZ [Ort]" in einer Zeile.
+    final inlineMatch = RegExp(
+      r'^(.+?)\s+(\d+\s*[a-zA-Z]?)\s*,?\s+(\d{4,5})(?:\s+(.+))?$',
+    ).firstMatch(text);
+    if (inlineMatch != null) {
+      _street.text = inlineMatch.group(1)!.trim();
+      _houseNumber.text = inlineMatch.group(2)!.trim();
+      _postalCode.text = inlineMatch.group(3)!;
+      final city = inlineMatch.group(4)?.trim() ?? '';
+      if (city.isNotEmpty) _city.text = city;
+      return;
     }
     // Unbekanntes Format: als Straße übernehmen, damit nichts verloren geht.
     _street.text = text;

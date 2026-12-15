@@ -167,6 +167,48 @@ void main() {
     expect(find.text('Neuen Kurs anlegen'), findsNothing);
   });
 
+  testWidgets('Event-Editor zerlegt Adresse auch ohne Ort', (tester) async {
+    final adapter = _FakeAdapter({
+      'GET /api/courses': {
+        'data': [
+          {'id': 'c1', 'name': 'Kurs A'},
+        ],
+      },
+    });
+    final client = _client(adapter);
+    final event = CourseEvent(
+      id: 'e1',
+      title: 'Test Fick',
+      courseId: 'c1',
+      address: 'Oskarstrasse 3, 22047',
+      startTime: DateTime(2026, 12, 15, 13, 42),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<CourseService>.value(value: CourseService(client)),
+          Provider<EventService>.value(value: EventService(client)),
+        ],
+        child: _host(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showEventEditor(context, initial: event),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextFormField, 'Oskarstrasse'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '3'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '22047'), findsOneWidget);
+  });
+
   testWidgets('Personen-Editor legt eine Person an', (tester) async {
     final adapter = _FakeAdapter({
       'POST /api/persons': {
