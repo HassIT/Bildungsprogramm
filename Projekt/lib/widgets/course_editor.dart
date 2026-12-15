@@ -47,7 +47,6 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
   Timer? _checkDebounce;
   String? _error;
 
-  static const _statuses = ['geplant', 'abgesagt'];
 
   @override
   void initState() {
@@ -407,30 +406,24 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
         DropdownButtonFormField<String>(
           value: _status,
           decoration: const InputDecoration(labelText: 'Status'),
-          items: [
-            if (_status == 'geschlossen')
-              const DropdownMenuItem(
-                value: 'geschlossen',
-                enabled: false,
-                child: Text('Geschlossen (max. Teilnehmer erreicht)'),
-              ),
-            for (final status in _statuses)
-              DropdownMenuItem(value: status, child: Text(_statusLabel(status))),
+          items: const [
+            DropdownMenuItem(
+              value: 'geplant',
+              child: Text('Geplant'),
+            ),
+            DropdownMenuItem(
+              value: 'geschlossen',
+              enabled: false,
+              child: Text('Geschlossen (automatisch bei max. Teilnehmern)'),
+            ),
+            DropdownMenuItem(
+              value: 'abgesagt',
+              child: Text('Abgesagt'),
+            ),
           ],
           onChanged: (value) => setState(() => _status = value ?? _status),
         ),
       ],
     );
-  }
-
-  static String _statusLabel(String value) {
-    switch (value) {
-      case 'abgesagt':
-        return 'Abgesagt';
-      case 'geschlossen':
-        return 'Geschlossen';
-      default:
-        return 'Geplant';
-    }
   }
 }
