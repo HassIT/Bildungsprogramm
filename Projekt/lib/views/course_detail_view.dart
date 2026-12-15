@@ -142,7 +142,12 @@ class _CourseHeader extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  InfoChip(icon: Icons.category_outlined, label: Fmt.capitalize(course.category)),
+                  InfoChip(
+                    icon: Icons.category_outlined,
+                    label: course.isCategoryPending
+                        ? '${Fmt.capitalize(course.category)} · zur Prüfung'
+                        : Fmt.capitalize(course.category),
+                  ),
                   InfoChip(icon: Icons.groups_outlined, label: 'max. ${course.maxParticipants}'),
                   if (course.minAge > 0 || course.maxAge < 100)
                     InfoChip(
@@ -203,6 +208,50 @@ class _CourseAdminBar extends StatelessWidget {
             icon: const Icon(Icons.event_available_outlined),
             label: const Text('Neuer Termin'),
           ),
+          if (course.isCategoryPending && course.categoryId != null)
+            FilledButton.icon(
+              onPressed: () async {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('Kategorie prüfen'),
+                    content: Text(
+                      'Kategorie „${Fmt.capitalize(course.category)}“ als geprüft markieren?',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                        child: const Text('Abbrechen'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                        child: const Text('Geprüft'),
+                      ),
+                    ],
+                  ),
+                );
+                if (ok != true || !context.mounted) return;
+                try {
+                  await context
+                      .read<CourseService>()
+                      .updateCategoryStatus(course.categoryId!, 'geprueft');
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Kategorie als geprüft markiert.')),
+                    );
+                  }
+                  onChanged();
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Prüfung fehlgeschlagen: $e')),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.pending_actions_outlined),
+              label: const Text('Kategorie prüfen'),
+            ),
           OutlinedButton.icon(
             onPressed: () async {
               final service = context.read<CourseService>();

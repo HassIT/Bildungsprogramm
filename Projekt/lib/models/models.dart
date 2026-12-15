@@ -1,6 +1,7 @@
 export 'community_note.dart';
 export 'course.dart';
 export 'course_booking.dart';
+export 'course_category.dart';
 export 'course_event.dart';
 export 'erklaervideo.dart';
 export 'event_booking.dart';

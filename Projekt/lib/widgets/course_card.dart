@@ -54,7 +54,12 @@ class CourseCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  InfoChip(icon: Icons.category_outlined, label: Fmt.capitalize(course.category)),
+                  InfoChip(
+                    icon: Icons.category_outlined,
+                    label: course.isCategoryPending
+                        ? '${Fmt.capitalize(course.category)} · zur Prüfung'
+                        : Fmt.capitalize(course.category),
+                  ),
                   InfoChip(icon: Icons.groups_outlined, label: 'max. ${course.maxParticipants}'),
                   if (course.minAge > 0 || course.maxAge < 100)
                     InfoChip(

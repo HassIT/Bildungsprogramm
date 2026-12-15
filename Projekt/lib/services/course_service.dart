@@ -35,6 +35,33 @@ class CourseService {
     return LearningMaterial.fromJson(json);
   }
 
+  /// Lädt alle Kurs-Kategorien inklusive Prüfstatus.
+  Future<List<CourseCategory>> fetchCategories() async {
+    final rows = await _client.getList('/api/course-categories');
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(CourseCategory.fromJson)
+        .toList(growable: false);
+  }
+
+  /// Prüft sofort, ob eine Kategorie bereits existiert.
+  Future<CategoryCheck> checkCategory(String name) async {
+    final json = await _client.getObject(
+      '/api/course-categories/check',
+      query: {'name': name.trim()},
+    );
+    return CategoryCheck.fromJson(json);
+  }
+
+  /// Ändert den Prüfstatus einer Kategorie (nur Admin).
+  Future<CourseCategory> updateCategoryStatus(int id, String status) async {
+    final json = await _client.patch(
+      '/api/course-categories/$id',
+      body: {'status': status},
+    );
+    return CourseCategory.fromJson(json);
+  }
+
   /// Legt einen neuen Kurs an (nur Admin).
   Future<Course> create(Map<String, dynamic> body) async {
     final json = await _client.post('/api/courses', body: body);

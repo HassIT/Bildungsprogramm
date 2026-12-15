@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const express = require('express');
 const db = require('../db');
 const { requireAdmin, resolveUser } = require('../auth');
+const { ensureCategory } = require('../category_registry');
 const {
   HttpError,
   asyncHandler,
@@ -19,13 +20,16 @@ const COURSE_STATUS = ['entwurf', 'aktiv', 'pausiert', 'beendet'];
 
 const baseSelect = `
   SELECT
-    id, name, description, category,
-    target_group AS targetGroup,
-    max_participants AS maxParticipants,
-    min_age AS minAge,
-    max_age AS maxAge,
-    status, created_at AS createdAt, updated_at AS updatedAt
-  FROM courses
+    c.id, c.name, c.description, c.category,
+    cc.id AS categoryId,
+    cc.status AS categoryStatus,
+    c.target_group AS targetGroup,
+    c.max_participants AS maxParticipants,
+    c.min_age AS minAge,
+    c.max_age AS maxAge,
+    c.status, c.created_at AS createdAt, c.updated_at AS updatedAt
+  FROM courses c
+  LEFT JOIN course_categories cc ON cc.name = c.category
 `;
 
 function optString(value, max = 5000) {
@@ -61,27 +65,27 @@ function optEnum(value, allowed, fallback) {
 }
 
 async function loadCourse(id) {
-  return db.one(`${baseSelect} WHERE id = ? AND deleted_at IS NULL`, [id]);
+  return db.one(`${baseSelect} WHERE c.id = ? AND c.deleted_at IS NULL`, [id]);
 }
 
 router.get('/', asyncHandler(async (req, res) => {
   const { limit, offset } = pagination(req);
   const where = buildWhere([
-    { sql: 'deleted_at IS NULL', value: true },
-    { sql: 'category = ?', value: req.query.category },
-    { sql: 'status = ?', value: req.query.status },
+    { sql: 'c.deleted_at IS NULL', value: true },
+    { sql: 'c.category = ?', value: req.query.category },
+    { sql: 'c.status = ?', value: req.query.status },
     {
-      sql: '(name LIKE ? OR description LIKE ?)',
+      sql: '(c.name LIKE ? OR c.description LIKE ?)',
       value: req.query.q ? [`%${req.query.q}%`, `%${req.query.q}%`] : undefined,
     },
   ]);
 
   const [rows, countRow] = await Promise.all([
     db.query(
-      `${baseSelect} ${where.sql} ORDER BY name ASC LIMIT ? OFFSET ?`,
+      `${baseSelect} ${where.sql} ORDER BY c.name ASC LIMIT ? OFFSET ?`,
       [...where.params, limit, offset],
     ),
-    db.one(`SELECT COUNT(*) AS total FROM courses ${where.sql}`, where.params),
+    db.one(`SELECT COUNT(*) AS total FROM courses c ${where.sql}`, where.params),
   ]);
 
   sendData(res, rows, { total: Number(countRow.total), limit, offset });
@@ -140,6 +144,9 @@ router.get('/:id', asyncHandler(async (req, res) => {
 
 router.post('/', requireAdmin, asyncHandler(async (req, res) => {
   const name = requireString(req.body.name, 'name', { max: 255 });
+  const category = optString(req.body.category, 100) || 'allgemein';
+  // Unbekannte Kategorien werden automatisch zur Prüfung vorgemerkt.
+  await ensureCategory(category);
   const id = crypto.randomUUID();
 
   await db.query(
@@ -150,7 +157,7 @@ router.post('/', requireAdmin, asyncHandler(async (req, res) => {
       id,
       name,
       optString(req.body.description) ?? null,
-      optString(req.body.category, 100) || 'allgemein',
+      category,
       optString(req.body.targetGroup, 100) || 'alle',
       optInt(req.body.maxParticipants, 30),
       optInt(req.body.minAge, 0),
@@ -178,7 +185,11 @@ router.patch('/:id', requireAdmin, asyncHandler(async (req, res) => {
     add('name', requireString(req.body.name, 'name', { max: 255 }));
   }
   add('description', optString(req.body.description));
-  add('category', optString(req.body.category, 100));
+  if (req.body.category !== undefined) {
+    const category = optString(req.body.category, 100) || 'allgemein';
+    await ensureCategory(category);
+    add('category', category);
+  }
   add('target_group', optString(req.body.targetGroup, 100));
   add('max_participants', optInt(req.body.maxParticipants, course.maxParticipants));
   add('min_age', optInt(req.body.minAge, course.minAge));
@@ -198,6 +209,14 @@ router.delete('/:id', requireAdmin, asyncHandler(async (req, res) => {
   if (!course) throw new HttpError(404, 'not_found', 'Kurs nicht gefunden.');
 
   await db.query('UPDATE courses SET deleted_at = NOW() WHERE id = ?', [course.id]);
+  // Verwaiste, automatisch angelegte Prüf-Kategorien aufräumen.
+  await db.query(
+    `DELETE FROM course_categories
+     WHERE status = 'in_pruefung'
+       AND NOT EXISTS (
+         SELECT 1 FROM courses WHERE deleted_at IS NULL AND category = course_categories.name
+       )`,
+  );
   res.status(204).end();
 }));
 

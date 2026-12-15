@@ -9,6 +9,8 @@ class Course {
     required this.name,
     this.description,
     this.category = 'allgemein',
+    this.categoryId,
+    this.categoryStatus,
     this.targetGroup = 'alle',
     this.maxParticipants = 0,
     this.minAge = 0,
@@ -27,6 +29,8 @@ class Course {
   final String name;
   final String? description;
   final String category;
+  final int? categoryId;
+  final String? categoryStatus;
   final String targetGroup;
   final int maxParticipants;
   final int minAge;
@@ -42,12 +46,16 @@ class Course {
 
   bool get isActive => status == 'aktiv';
 
+  bool get isCategoryPending => categoryStatus == 'in_pruefung';
+
   factory Course.fromJson(Map<String, dynamic> json) {
     return Course(
       id: readString(json['id']),
       name: readString(json['name']),
       description: readStringOrNull(json['description']),
       category: readString(json['category'], 'allgemein'),
+      categoryId: readIntOrNull(json['categoryId']),
+      categoryStatus: readStringOrNull(json['categoryStatus']),
       targetGroup: readString(json['targetGroup'], 'alle'),
       maxParticipants: readInt(json['maxParticipants']),
       minAge: readInt(json['minAge']),

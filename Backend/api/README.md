@@ -11,6 +11,10 @@ hinter Nginx und greift auf die MariaDB zu.
 | GET | `/api/stats` | Kennzahlen für das Dashboard |
 | GET | `/api/courses` | Kurse (Filter: `q`, `category`, `status`) |
 | GET | `/api/courses/:id` | Kurs inkl. Events, Materialien und Feedback |
+| GET | `/api/course-categories` | Kurs-Kategorien inkl. Prüfstatus und Kursanzahl |
+| GET | `/api/course-categories/check` | Sofortige Prüfung, ob eine Kategorie existiert (`name`) |
+| POST | `/api/course-categories` | Neue Kategorie anlegen (Admin; Status `in_pruefung`) |
+| PATCH | `/api/course-categories/:id` | Prüfstatus ändern (`geprueft`, `in_pruefung`, `abgelehnt`; Admin) |
 | GET | `/api/events` | Events (Filter: `upcoming`, `courseId`, `status`, `from`, `to`, `q`) |
 | GET | `/api/events/:id` | Event inkl. Anmelde-Status und Feedback |
 | GET | `/api/geocode` | Adresssuche inkl. Koordinaten (Query: `q`, mind. 3 Zeichen; Bearer-Token nötig) |
@@ -23,6 +27,11 @@ hinter Nginx und greift auf die MariaDB zu.
 | GET | `/api/event-bookings/:eventId` | Eigene Anmeldung zum Termin (Bearer-Token) |
 | POST | `/api/event-bookings/:eventId` | Termin mit einem Klick buchen (idempotent, Warteliste bei Vollauslastung) |
 | DELETE | `/api/event-bookings/:eventId` | Eigene Anmeldung zurückziehen (idempotent) |
+
+Unbekannte Kurs-Kategorien werden beim Anlegen/Ändern eines Kurses automatisch
+mit Status `in_pruefung` in `course_categories` angelegt; der Rest des Kurses
+wird normal gespeichert. Admins können die Kategorie anschließend als
+`geprueft` markieren.
 
 Die `event-bookings`-Endpunkte benötigen einen angemeldeten Benutzer
 (`Authorization: Bearer <authToken>`). Sie nutzen die bestehende

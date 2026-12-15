@@ -95,6 +95,78 @@ void main() {
     expect(find.text('Neuen Kurs anlegen'), findsNothing);
   });
 
+  testWidgets('Kurs-Editor prüft neue Kategorie sofort und speichert sie', (tester) async {
+    final adapter = _FakeAdapter({
+      'GET /api/course-categories': {
+        'data': [
+          {'id': 1, 'name': 'allgemein', 'status': 'geprueft', 'courseCount': 3},
+          {'id': 2, 'name': 'musik', 'status': 'geprueft', 'courseCount': 1},
+        ],
+      },
+      'GET /api/course-categories/check': {
+        'data': {
+          'name': 'malen',
+          'exists': false,
+          'status': null,
+          'category': null,
+        },
+      },
+      'POST /api/courses': {
+        'data': {'id': 'c2', 'name': 'Malkurs', 'category': 'malen', 'status': 'entwurf'},
+      },
+    });
+    final client = _client(adapter);
+
+    await tester.pumpWidget(
+      Provider<CourseService>.value(
+        value: CourseService(client),
+        child: _host(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showCourseEditor(context),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Neuen Kurs anlegen'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Malkurs');
+
+    // Kategorie "Neue Kategorie …" auswählen.
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Neue Kategorie …').last);
+    await tester.pumpAndSettle();
+
+    final newCategoryField = find.widgetWithText(TextFormField, 'Neue Kategorie *');
+    await tester.enterText(newCategoryField, 'malen');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+
+    expect(adapter.called('GET', '/api/course-categories/check'), isTrue);
+    expect(
+      find.textContaining('Neue Kategorie – wird beim Speichern zur Prüfung markiert'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    expect(adapter.called('POST', '/api/courses'), isTrue);
+    final post = adapter.requests.lastWhere((r) => r.method == 'POST');
+    final body = post.data as Map<String, dynamic>;
+    expect(body['name'], 'Malkurs');
+    expect(body['category'], 'malen');
+    expect(find.text('Neuen Kurs anlegen'), findsNothing);
+  });
+
   testWidgets('Personen-Editor legt eine Person an', (tester) async {
     final adapter = _FakeAdapter({
       'POST /api/persons': {
