@@ -205,6 +205,7 @@ void main() {
       id: 'e1',
       title: 'Termin',
       courseId: 'c1',
+      address: 'Schule am Park, Karl-Tauchnitz-Straße 12, 04107 Leipzig',
       startTime: DateTime(2026, 12, 20, 10),
     );
 
@@ -228,28 +229,30 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    final addressField = find.widgetWithText(TextFormField, 'Adresse');
-    await tester.ensureVisible(addressField);
-    await tester.enterText(addressField, 'Alexanderplatz Berlin');
-    await tester.pumpAndSettle();
+    // Bestehende Adresse wird in Straße/Hausnr./PLZ/Ort zerlegt.
+    expect(find.widgetWithText(TextFormField, 'Karl-Tauchnitz-Straße'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '12'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '04107'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Leipzig'), findsOneWidget);
+    // Koordinaten sind keine sichtbaren Formularfelder mehr.
+    expect(find.text('Breitengrad'), findsNothing);
+    expect(find.text('Längengrad'), findsNothing);
 
-    final searchButton = find.widgetWithText(FilledButton, 'Suchen');
-    await tester.ensureVisible(searchButton);
-    await tester.tap(searchButton);
+    // PLZ ändern und speichern → Geocoding läuft automatisch im Hintergrund.
+    final plzField = find.widgetWithText(TextFormField, '04107');
+    await tester.ensureVisible(plzField);
+    await tester.enterText(plzField, '04109');
     await tester.pumpAndSettle();
-
-    expect(adapter.called('GET', '/api/geocode'), isTrue);
-    expect(find.textContaining('Alexanderplatz, Berlin'), findsWidgets);
-    expect(find.widgetWithText(TextFormField, '52.521981'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, '13.413636'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Speichern'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Speichern'));
     await tester.pumpAndSettle();
 
+    expect(adapter.called('GET', '/api/geocode'), isTrue);
     final patch = adapter.requests.lastWhere((r) => r.method == 'PATCH');
     final body = patch.data as Map<String, dynamic>;
+    expect(body['address'], 'Karl-Tauchnitz-Straße 12, 04109 Leipzig');
     expect(body['latitude'], closeTo(52.521981, 0.0001));
     expect(body['longitude'], closeTo(13.413636, 0.0001));
   });

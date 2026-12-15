@@ -33,9 +33,10 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
   late final TextEditingController _title;
   late final TextEditingController _description;
   late final TextEditingController _location;
-  late final TextEditingController _address;
-  late final TextEditingController _latitude;
-  late final TextEditingController _longitude;
+  late final TextEditingController _street;
+  late final TextEditingController _houseNumber;
+  late final TextEditingController _postalCode;
+  late final TextEditingController _city;
   late final TextEditingController _maxParticipants;
   late String _status;
   String? _courseId;
@@ -45,7 +46,8 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
   bool _saving = false;
   bool _geocoding = false;
   bool _geocodeError = false;
-  bool _coordsManual = false;
+  double? _latitude;
+  double? _longitude;
   String? _geocodedAddress;
   String? _geocodeStatus;
   String? _error;
@@ -59,15 +61,19 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     _title = TextEditingController(text: e?.title ?? '');
     _description = TextEditingController(text: e?.description ?? '');
     _location = TextEditingController(text: e?.location ?? '');
-    _address = TextEditingController(text: e?.address ?? '');
-    _latitude = TextEditingController(text: e?.latitude?.toString() ?? '');
-    _longitude = TextEditingController(text: e?.longitude?.toString() ?? '');
+    _street = TextEditingController();
+    _houseNumber = TextEditingController();
+    _postalCode = TextEditingController();
+    _city = TextEditingController();
+    _parseStoredAddress(e?.address);
+    _latitude = e?.latitude;
+    _longitude = e?.longitude;
     _maxParticipants = TextEditingController(text: '${e?.maxParticipants ?? 50}');
     _status = e?.status ?? 'geplant';
     _courseId = e?.courseId ?? widget.presetCourseId;
     _start = e?.startTime;
     _end = e?.endTime;
-    _geocodedAddress = e?.address?.trim();
+    _geocodedAddress = e?.hasCoordinates == true ? _composedAddress() : null;
     _coursesFuture = context.read<CourseService>().fetchCourses();
   }
 
@@ -76,11 +82,63 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     _title.dispose();
     _description.dispose();
     _location.dispose();
-    _address.dispose();
-    _latitude.dispose();
-    _longitude.dispose();
+    _street.dispose();
+    _houseNumber.dispose();
+    _postalCode.dispose();
+    _city.dispose();
     _maxParticipants.dispose();
     super.dispose();
+  }
+
+  /// Zerlegt eine gespeicherte Adresse (z. B.
+  /// "Karl-Tauchnitz-Straße 12, 04107 Leipzig") in Straße, Hausnummer, PLZ, Ort.
+  void _parseStoredAddress(String? raw) {
+    final text = raw?.trim() ?? '';
+    if (text.isEmpty) return;
+    final parts = text
+        .split(',')
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.length >= 2) {
+      final placeMatch = RegExp(r'^(\d{4,5})\s+(.+)$').firstMatch(parts.last);
+      if (placeMatch != null) {
+        _postalCode.text = placeMatch.group(1)!;
+        _city.text = placeMatch.group(2)!.trim();
+        parts.removeLast();
+        final streetPart = parts.last;
+        final streetMatch = RegExp(r'^(.*?)\s+(\d+\s*[a-zA-Z]?)$').firstMatch(streetPart);
+        if (streetMatch != null) {
+          _street.text = streetMatch.group(1)!.trim();
+          _houseNumber.text = streetMatch.group(2)!.trim();
+        } else {
+          _street.text = streetPart;
+        }
+        return;
+      }
+    }
+    // Unbekanntes Format: als Straße übernehmen, damit nichts verloren geht.
+    _street.text = text;
+  }
+
+  /// Baut die Adresse aus Straße, Hausnummer, PLZ und Ort zusammen.
+  String _composedAddress() {
+    final line1 = [_street.text.trim(), _houseNumber.text.trim()]
+        .where((part) => part.isNotEmpty)
+        .join(' ');
+    final line2 = [_postalCode.text.trim(), _city.text.trim()]
+        .where((part) => part.isNotEmpty)
+        .join(' ');
+    return [line1, line2].where((part) => part.isNotEmpty).join(', ');
+  }
+
+  void _onAddressChanged(String _) {
+    if (_geocodeStatus != null) {
+      setState(() {
+        _geocodeStatus = null;
+        _geocodeError = false;
+      });
+    }
   }
 
   Future<void> _pickDateTime({required bool isStart}) async {
@@ -107,12 +165,13 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     });
   }
 
-  /// Ermittelt Koordinaten zur eingegebenen Adresse über die Geocoding-API.
+  /// Ermittelt Koordinaten aus Straße, Hausnummer, PLZ und Ort über die
+  /// Geocoding-API. Die Koordinaten bleiben im Hintergrund.
   Future<GeoSearchResult?> _lookupAddress({bool pick = true}) async {
-    final query = _address.text.trim();
+    final query = _composedAddress();
     if (query.isEmpty) {
       setState(() {
-        _geocodeStatus = 'Bitte zuerst eine Adresse eingeben.';
+        _geocodeStatus = 'Bitte zuerst Straße und PLZ eingeben.';
         _geocodeError = true;
       });
       return null;
@@ -121,21 +180,21 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
 
     setState(() {
       _geocoding = true;
-      _geocodeStatus = 'Adresse wird über OpenStreetMap gesucht …';
+      _geocodeStatus = 'Standort wird ermittelt …';
       _geocodeError = false;
     });
 
     try {
       final results = await context.read<EventService>().searchAddress(query);
       if (!mounted) return null;
-      if (_address.text.trim() != query) {
+      if (_composedAddress() != query) {
         setState(() => _geocoding = false);
         return null;
       }
       if (results.isEmpty) {
         setState(() {
           _geocoding = false;
-          _geocodeStatus = 'Keine Adresse gefunden. Bitte Schreibweise prüfen.';
+          _geocodeStatus = 'Keine Adresse gefunden. Bitte Straße, Hausnummer und PLZ prüfen.';
           _geocodeError = true;
         });
         return null;
@@ -175,11 +234,11 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
 
       setState(() {
         _geocoding = false;
-        _latitude.text = hit.latitude.toStringAsFixed(6);
-        _longitude.text = hit.longitude.toStringAsFixed(6);
-        _coordsManual = false;
-        _geocodedAddress = _address.text.trim();
-        _geocodeStatus = 'Gefunden: ${hit.displayName}';
+        _latitude = hit.latitude;
+        _longitude = hit.longitude;
+        _geocodedAddress = query;
+        _geocodeStatus = 'Standort ermittelt (${hit.latitude.toStringAsFixed(4)}, '
+            '${hit.longitude.toStringAsFixed(4)})';
         _geocodeError = false;
       });
       return hit;
@@ -187,7 +246,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
       if (!mounted) return null;
       setState(() {
         _geocoding = false;
-        _geocodeStatus = 'Adresse konnte nicht ermittelt werden: $e';
+        _geocodeStatus = 'Standort konnte nicht ermittelt werden: $e';
         _geocodeError = true;
       });
       return null;
@@ -206,24 +265,19 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
       return;
     }
 
-    // Falls eine Adresse angegeben ist, aber noch keine passenden Koordinaten
-    // vorliegen, diese vor dem Speichern automatisch ermitteln.
-    final address = _address.text.trim();
-    final hasCoords = double.tryParse(_latitude.text.trim()) != null &&
-        double.tryParse(_longitude.text.trim()) != null;
+    // Adresse aus Straße, Hausnummer, PLZ und Ort in Koordinaten umwandeln.
+    final address = _composedAddress();
     if (address.isNotEmpty) {
-      final needsLookup =
-          !hasCoords || (!_coordsManual && _geocodedAddress != address);
+      final needsLookup = _latitude == null ||
+          _longitude == null ||
+          _geocodedAddress != address;
       if (needsLookup) {
         final hit = await _lookupAddress(pick: false);
         if (!mounted) return;
-        final nowHasCoords = hit != null ||
-            (double.tryParse(_latitude.text.trim()) != null &&
-                double.tryParse(_longitude.text.trim()) != null);
-        if (!nowHasCoords) {
+        if (hit == null && (_latitude == null || _longitude == null)) {
           setState(() {
-            _error = 'Adresse konnte nicht in Koordinaten umgewandelt werden. '
-                'Bitte Adresse prüfen oder Koordinaten manuell eingeben.';
+            _error = 'Adresse konnte nicht gefunden werden. '
+                'Bitte Straße, Hausnummer und PLZ prüfen.';
           });
           return;
         }
@@ -240,9 +294,9 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
       'title': _title.text.trim(),
       'description': _description.text.trim().isEmpty ? null : _description.text.trim(),
       'location': _location.text.trim().isEmpty ? null : _location.text.trim(),
-      'address': _address.text.trim().isEmpty ? null : _address.text.trim(),
-      'latitude': _latitude.text.trim().isEmpty ? null : double.tryParse(_latitude.text.trim()),
-      'longitude': _longitude.text.trim().isEmpty ? null : double.tryParse(_longitude.text.trim()),
+      'address': address.isEmpty ? null : address,
+      'latitude': _latitude,
+      'longitude': _longitude,
       'startTime': _start!.toIso8601String(),
       'endTime': _end?.toIso8601String(),
       'maxParticipants': int.tryParse(_maxParticipants.text.trim()) ?? 0,
@@ -329,38 +383,60 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
           ],
         ),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
+              flex: 3,
               child: TextFormField(
-                controller: _address,
-                decoration: const InputDecoration(
-                  labelText: 'Adresse',
-                  hintText: 'Straße, Hausnummer, PLZ, Ort',
-                ),
-                onChanged: (_) {
-                  if (_geocodeStatus != null) {
-                    setState(() {
-                      _geocodeStatus = null;
-                      _geocodeError = false;
-                    });
-                  }
-                },
+                controller: _street,
+                decoration: const InputDecoration(labelText: 'Straße'),
+                onChanged: _onAddressChanged,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 1,
+              child: TextFormField(
+                controller: _houseNumber,
+                decoration: const InputDecoration(labelText: 'Hausnr.'),
+                onChanged: _onAddressChanged,
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            SizedBox(
+              width: 130,
+              child: TextFormField(
+                controller: _postalCode,
+                decoration: const InputDecoration(labelText: 'PLZ'),
+                keyboardType: TextInputType.number,
+                onChanged: _onAddressChanged,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextFormField(
+                controller: _city,
+                decoration: const InputDecoration(labelText: 'Ort (optional)'),
+                onChanged: _onAddressChanged,
               ),
             ),
             const SizedBox(width: 8),
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: FilledButton.tonalIcon(
-                onPressed: _geocoding || _saving ? null : () => _lookupAddress(),
+              child: TextButton.icon(
+                onPressed: _geocoding || _saving
+                    ? null
+                    : () => _lookupAddress(pick: false),
                 icon: _geocoding
                     ? const SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.location_searching_outlined),
-                label: const Text('Suchen'),
+                    : const Icon(Icons.location_searching_outlined, size: 18),
+                label: const Text('Standort'),
               ),
             ),
           ],
@@ -371,7 +447,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
             children: [
               Icon(
                 _geocodeError ? Icons.error_outline : Icons.check_circle_outline,
-                size: 18,
+                size: 16,
                 color: _geocodeError
                     ? Theme.of(context).colorScheme.error
                     : Theme.of(context).colorScheme.primary,
@@ -389,27 +465,6 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
               ),
             ],
           ),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _latitude,
-                decoration: const InputDecoration(labelText: 'Breitengrad'),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                onChanged: (_) => _coordsManual = true,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextFormField(
-                controller: _longitude,
-                decoration: const InputDecoration(labelText: 'Längengrad'),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                onChanged: (_) => _coordsManual = true,
-              ),
-            ),
-          ],
-        ),
         _DateTimeField(
           label: 'Beginn *',
           value: _fmt(_start),
