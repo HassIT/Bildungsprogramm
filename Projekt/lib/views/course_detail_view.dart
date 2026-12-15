@@ -51,7 +51,7 @@ class _CourseDetailViewState extends State<CourseDetailView> {
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             _CourseHeader(course: course),
-            if (isCurrentUserAdmin(context))
+            if (canManageCourse(context, course))
               _CourseAdminBar(
                 course: course,
                 onChanged: _reload,
@@ -200,15 +200,18 @@ class _CourseAdminBar extends StatelessWidget {
             icon: const Icon(Icons.edit_outlined),
             label: const Text('Pflegen'),
           ),
-          FilledButton.tonalIcon(
-            onPressed: () async {
-              final saved = await showEventEditor(context, presetCourseId: course.id);
-              if (saved == true) onChanged();
-            },
-            icon: const Icon(Icons.event_available_outlined),
-            label: const Text('Neuer Termin'),
-          ),
-          if (course.isCategoryPending && course.categoryId != null)
+          if (isCurrentUserAdmin(context))
+            FilledButton.tonalIcon(
+              onPressed: () async {
+                final saved = await showEventEditor(context, presetCourseId: course.id);
+                if (saved == true) onChanged();
+              },
+              icon: const Icon(Icons.event_available_outlined),
+              label: const Text('Neuer Termin'),
+            ),
+          if (isCurrentUserAdmin(context) &&
+              course.isCategoryPending &&
+              course.categoryId != null)
             FilledButton.icon(
               onPressed: () async {
                 final ok = await showDialog<bool>(

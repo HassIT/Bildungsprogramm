@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const express = require('express');
 const db = require('../db');
-const { requireAdmin, resolveUser } = require('../auth');
+const { requireAuth, resolveUser } = require('../auth');
 const { ensureCategory } = require('../category_registry');
 const { COURSE_STATUS, syncCourseStatus } = require('../course_status');
 const {
@@ -26,9 +26,13 @@ const baseSelect = `
     c.max_participants AS maxParticipants,
     c.min_age AS minAge,
     c.max_age AS maxAge,
-    c.status, c.created_at AS createdAt, c.updated_at AS updatedAt
+    c.status, c.created_by AS createdBy,
+    TRIM(CONCAT_WS(' ', u.first_name, u.last_name)) AS creatorName,
+    u.email AS creatorEmail,
+    c.created_at AS createdAt, c.updated_at AS updatedAt
   FROM courses c
   LEFT JOIN course_categories cc ON cc.name = c.category
+  LEFT JOIN users u ON u.id = c.created_by
 `;
 
 function optString(value, max = 5000) {
@@ -65,6 +69,23 @@ function optEnum(value, allowed, fallback) {
 
 async function loadCourse(id) {
   return db.one(`${baseSelect} WHERE c.id = ? AND c.deleted_at IS NULL`, [id]);
+}
+
+/** Darf der Benutzer den Kurs verwalten (Erfasser oder Admin)? */
+function canManageCourse(user, course) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  return course.createdBy != null && String(course.createdBy) === String(user.id);
+}
+
+function requireCourseManager(user, course) {
+  if (!canManageCourse(user, course)) {
+    throw new HttpError(
+      403,
+      'forbidden',
+      'Nur der Erfasser des Kurses oder ein Administrator darf diesen Vorgang ausführen.',
+    );
+  }
 }
 
 router.get('/', asyncHandler(async (req, res) => {
@@ -141,7 +162,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
   });
 }));
 
-router.post('/', requireAdmin, asyncHandler(async (req, res) => {
+router.post('/', requireAuth, asyncHandler(async (req, res) => {
   const name = requireString(req.body.name, 'name', { max: 255 });
   const category = optString(req.body.category, 100) || 'allgemein';
   // Unbekannte Kategorien werden automatisch zur Prüfung vorgemerkt.
@@ -150,8 +171,8 @@ router.post('/', requireAdmin, asyncHandler(async (req, res) => {
 
   await db.query(
     `INSERT INTO courses
-      (id, name, description, category, target_group, max_participants, min_age, max_age, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, name, description, category, target_group, max_participants, min_age, max_age, status, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       name,
@@ -162,6 +183,7 @@ router.post('/', requireAdmin, asyncHandler(async (req, res) => {
       optInt(req.body.minAge, 0),
       optInt(req.body.maxAge, 100),
       optEnum(req.body.status, COURSE_STATUS, 'geplant'),
+      req.user.id,
     ],
   );
   await syncCourseStatus(id);
@@ -169,9 +191,10 @@ router.post('/', requireAdmin, asyncHandler(async (req, res) => {
   sendData(res.status(201), await loadCourse(id));
 }));
 
-router.patch('/:id', requireAdmin, asyncHandler(async (req, res) => {
+router.patch('/:id', requireAuth, asyncHandler(async (req, res) => {
   const course = await loadCourse(req.params.id);
   if (!course) throw new HttpError(404, 'not_found', 'Kurs nicht gefunden.');
+  requireCourseManager(req.user, course);
 
   const updates = [];
   const params = [];
@@ -205,9 +228,10 @@ router.patch('/:id', requireAdmin, asyncHandler(async (req, res) => {
   sendData(res, await loadCourse(course.id));
 }));
 
-router.delete('/:id', requireAdmin, asyncHandler(async (req, res) => {
+router.delete('/:id', requireAuth, asyncHandler(async (req, res) => {
   const course = await loadCourse(req.params.id);
   if (!course) throw new HttpError(404, 'not_found', 'Kurs nicht gefunden.');
+  requireCourseManager(req.user, course);
 
   await db.query('UPDATE courses SET deleted_at = NOW() WHERE id = ?', [course.id]);
   // Verwaiste, automatisch angelegte Prüf-Kategorien aufräumen.

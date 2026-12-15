@@ -16,6 +16,8 @@ class Course {
     this.minAge = 0,
     this.maxAge = 0,
     this.status = 'geplant',
+    this.createdBy,
+    this.creatorName,
     this.createdAt,
     this.eventCount,
     this.events = const [],
@@ -36,6 +38,8 @@ class Course {
   final int minAge;
   final int maxAge;
   final String status;
+  final int? createdBy;
+  final String? creatorName;
   final DateTime? createdAt;
   final int? eventCount;
   final List<CourseEvent> events;
@@ -65,6 +69,8 @@ class Course {
       minAge: readInt(json['minAge']),
       maxAge: readInt(json['maxAge']),
       status: readString(json['status'], 'geplant'),
+      createdBy: readIntOrNull(json['createdBy']),
+      creatorName: readStringOrNull(json['creatorName']),
       createdAt: readDate(json['createdAt']),
       eventCount: readIntOrNull(json['eventCount']),
       events: asMapList(json['events'])

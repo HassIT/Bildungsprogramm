@@ -45,6 +45,7 @@ MIGRATIONS=(
     "13-youtube-analyse/schema.sql"
     "14-course-categories/schema.sql"
     "15-course-status/schema.sql"
+    "16-course-creator/schema.sql"
     "02-seed/seed.sql"
     "03-jushua-tree/seed.sql"
     "04-youtube/seed.sql"

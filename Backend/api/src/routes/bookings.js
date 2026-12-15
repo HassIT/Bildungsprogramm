@@ -44,6 +44,16 @@ router.post('/:courseId', requireAuth, asyncHandler(async (req, res) => {
     if (course.status === 'abgesagt') {
       throw new HttpError(400, 'course_cancelled', 'Der Kurs wurde abgesagt.');
     }
+    if (course.status === 'geschlossen') {
+      throw new HttpError(
+        409,
+        'course_full',
+        'Der Kurs ist geschlossen – die maximale Teilnehmerzahl ist erreicht.',
+      );
+    }
+    if (course.status !== 'geplant') {
+      throw new HttpError(409, 'course_not_bookable', 'Der Kurs kann derzeit nicht gebucht werden.');
+    }
     const countRow = await db.one(
       'SELECT COUNT(*) AS count FROM course_bookings WHERE course_id = ?',
       [courseId],

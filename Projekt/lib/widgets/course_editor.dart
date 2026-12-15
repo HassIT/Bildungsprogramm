@@ -405,20 +405,24 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
         ),
         DropdownButtonFormField<String>(
           value: _status,
+          isExpanded: true,
           decoration: const InputDecoration(labelText: 'Status'),
           items: const [
             DropdownMenuItem(
               value: 'geplant',
-              child: Text('Geplant'),
+              child: Text('Geplant', overflow: TextOverflow.ellipsis),
             ),
             DropdownMenuItem(
               value: 'geschlossen',
               enabled: false,
-              child: Text('Geschlossen (automatisch bei max. Teilnehmern)'),
+              child: Text(
+                'Geschlossen (max. Teilnehmer erreicht)',
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             DropdownMenuItem(
               value: 'abgesagt',
-              child: Text('Abgesagt'),
+              child: Text('Abgesagt', overflow: TextOverflow.ellipsis),
             ),
           ],
           onChanged: (value) => setState(() => _status = value ?? _status),
