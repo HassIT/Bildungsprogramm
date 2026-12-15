@@ -62,9 +62,9 @@ class _CourseDetailViewState extends State<CourseDetailView> {
                     context.go('/courses');
                   }
                 },
-              )
-            else
-              _CourseBookingCard(course: course, onChanged: _reload),
+              ),
+            // Anmeldung zum Kurs für alle angemeldeten Benutzer (auch Admins).
+            _CourseBookingCard(course: course, onChanged: _reload),
             SectionHeader(
               title: 'Termine',
               subtitle: course.events.isEmpty
