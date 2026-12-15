@@ -178,6 +178,82 @@ void main() {
     expect(adapter.called('PATCH', '/api/events/e1'), isTrue);
   });
 
+  testWidgets('Event-Editor ermittelt Koordinaten aus der Adresse', (tester) async {
+    final adapter = _FakeAdapter({
+      'GET /api/courses': {
+        'data': [
+          {'id': 'c1', 'name': 'Kurs A'},
+        ],
+      },
+      'GET /api/geocode': {
+        'data': [
+          {
+            'displayName': 'Alexanderplatz, Berlin, Deutschland',
+            'latitude': 52.521981,
+            'longitude': 13.413636,
+            'category': 'place',
+            'type': 'square',
+          },
+        ],
+      },
+      'PATCH /api/events/e1': {
+        'data': {'id': 'e1', 'title': 'Termin', 'courseId': 'c1'},
+      },
+    });
+    final client = _client(adapter);
+    final event = CourseEvent(
+      id: 'e1',
+      title: 'Termin',
+      courseId: 'c1',
+      startTime: DateTime(2026, 12, 20, 10),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<CourseService>.value(value: CourseService(client)),
+          Provider<EventService>.value(value: EventService(client)),
+        ],
+        child: _host(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showEventEditor(context, initial: event),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final addressField = find.widgetWithText(TextFormField, 'Adresse');
+    await tester.ensureVisible(addressField);
+    await tester.enterText(addressField, 'Alexanderplatz Berlin');
+    await tester.pumpAndSettle();
+
+    final searchButton = find.widgetWithText(FilledButton, 'Suchen');
+    await tester.ensureVisible(searchButton);
+    await tester.tap(searchButton);
+    await tester.pumpAndSettle();
+
+    expect(adapter.called('GET', '/api/geocode'), isTrue);
+    expect(find.textContaining('Alexanderplatz, Berlin'), findsWidgets);
+    expect(find.widgetWithText(TextFormField, '52.521981'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '13.413636'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    final patch = adapter.requests.lastWhere((r) => r.method == 'PATCH');
+    final body = patch.data as Map<String, dynamic>;
+    expect(body['latitude'], closeTo(52.521981, 0.0001));
+    expect(body['longitude'], closeTo(13.413636, 0.0001));
+  });
+
   testWidgets('isCurrentUserAdmin erkennt Admins', (tester) async {
     final adapter = _FakeAdapter({
       'POST /api/auth/login': {

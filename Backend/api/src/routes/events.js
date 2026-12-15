@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const express = require('express');
 const db = require('../db');
+const geocode = require('../geocode');
 const { requireAdmin } = require('../auth');
 const {
   HttpError,
@@ -156,6 +157,18 @@ router.post('/', requireAdmin, asyncHandler(async (req, res) => {
   const course = await db.one('SELECT id FROM courses WHERE id = ? AND deleted_at IS NULL', [courseId]);
   if (!course) throw new HttpError(404, 'not_found', 'Kurs nicht gefunden.');
 
+  const address = optString(req.body.address, 500) ?? null;
+  let latitude = optNumber(req.body.latitude);
+  let longitude = optNumber(req.body.longitude);
+  // Fehlende Koordinaten automatisch aus der Adresse ermitteln.
+  if (address && (latitude == null || longitude == null)) {
+    const hit = await geocode.geocodeBest(address).catch(() => null);
+    if (hit) {
+      latitude = hit.latitude;
+      longitude = hit.longitude;
+    }
+  }
+
   const id = crypto.randomUUID();
   await db.query(
     `INSERT INTO events
@@ -168,9 +181,9 @@ router.post('/', requireAdmin, asyncHandler(async (req, res) => {
       title,
       optString(req.body.description) ?? null,
       optString(req.body.location, 255) ?? null,
-      optString(req.body.address, 500) ?? null,
-      optNumber(req.body.latitude),
-      optNumber(req.body.longitude),
+      address,
+      latitude ?? null,
+      longitude ?? null,
       startTime,
       toMysqlDateTime(req.body.endTime) ?? null,
       optInt(req.body.maxParticipants, 50),
@@ -204,9 +217,24 @@ router.patch('/:id', requireAdmin, asyncHandler(async (req, res) => {
   }
   add('description', optString(req.body.description));
   add('location', optString(req.body.location, 255));
-  add('address', optString(req.body.address, 500));
+  const address = optString(req.body.address, 500);
+  add('address', address);
   add('latitude', optNumber(req.body.latitude));
   add('longitude', optNumber(req.body.longitude));
+  // Adresse geändert, aber keine Koordinaten mitgeliefert → neu geokodieren.
+  if (
+    address !== undefined &&
+    address !== null &&
+    address !== event.address &&
+    req.body.latitude === undefined &&
+    req.body.longitude === undefined
+  ) {
+    const hit = await geocode.geocodeBest(address).catch(() => null);
+    if (hit) {
+      add('latitude', hit.latitude);
+      add('longitude', hit.longitude);
+    }
+  }
   add('start_time', toMysqlDateTime(req.body.startTime));
   add('end_time', toMysqlDateTime(req.body.endTime));
   add('max_participants', optInt(req.body.maxParticipants, event.maxParticipants));

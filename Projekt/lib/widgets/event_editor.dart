@@ -43,6 +43,11 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
   DateTime? _end;
   late Future<List<Course>> _coursesFuture;
   bool _saving = false;
+  bool _geocoding = false;
+  bool _geocodeError = false;
+  bool _coordsManual = false;
+  String? _geocodedAddress;
+  String? _geocodeStatus;
   String? _error;
 
   static const _statuses = ['geplant', 'angemeldet', 'stattfinden', 'abgesagt', 'abgeschlossen'];
@@ -62,6 +67,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     _courseId = e?.courseId ?? widget.presetCourseId;
     _start = e?.startTime;
     _end = e?.endTime;
+    _geocodedAddress = e?.address?.trim();
     _coursesFuture = context.read<CourseService>().fetchCourses();
   }
 
@@ -101,7 +107,95 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     });
   }
 
+  /// Ermittelt Koordinaten zur eingegebenen Adresse über die Geocoding-API.
+  Future<GeoSearchResult?> _lookupAddress({bool pick = true}) async {
+    final query = _address.text.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _geocodeStatus = 'Bitte zuerst eine Adresse eingeben.';
+        _geocodeError = true;
+      });
+      return null;
+    }
+    if (_geocoding) return null;
+
+    setState(() {
+      _geocoding = true;
+      _geocodeStatus = 'Adresse wird über OpenStreetMap gesucht …';
+      _geocodeError = false;
+    });
+
+    try {
+      final results = await context.read<EventService>().searchAddress(query);
+      if (!mounted) return null;
+      if (_address.text.trim() != query) {
+        setState(() => _geocoding = false);
+        return null;
+      }
+      if (results.isEmpty) {
+        setState(() {
+          _geocoding = false;
+          _geocodeStatus = 'Keine Adresse gefunden. Bitte Schreibweise prüfen.';
+          _geocodeError = true;
+        });
+        return null;
+      }
+
+      var hit = results.first;
+      if (pick && results.length > 1) {
+        final chosen = await showDialog<GeoSearchResult>(
+          context: context,
+          builder: (dialogContext) => SimpleDialog(
+            title: const Text('Adresse auswählen'),
+            children: [
+              for (final result in results)
+                SimpleDialogOption(
+                  onPressed: () => Navigator.of(dialogContext).pop(result),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(result.displayName),
+                  ),
+                ),
+            ],
+          ),
+        );
+        if (chosen == null) {
+          if (mounted) {
+            setState(() {
+              _geocoding = false;
+              _geocodeStatus = 'Adressauswahl abgebrochen.';
+              _geocodeError = false;
+            });
+          }
+          return null;
+        }
+        hit = chosen;
+      }
+      if (!mounted) return null;
+
+      setState(() {
+        _geocoding = false;
+        _latitude.text = hit.latitude.toStringAsFixed(6);
+        _longitude.text = hit.longitude.toStringAsFixed(6);
+        _coordsManual = false;
+        _geocodedAddress = _address.text.trim();
+        _geocodeStatus = 'Gefunden: ${hit.displayName}';
+        _geocodeError = false;
+      });
+      return hit;
+    } catch (e) {
+      if (!mounted) return null;
+      setState(() {
+        _geocoding = false;
+        _geocodeStatus = 'Adresse konnte nicht ermittelt werden: $e';
+        _geocodeError = true;
+      });
+      return null;
+    }
+  }
+
   Future<void> _save() async {
+    if (_saving || _geocoding) return;
     if (!_formKey.currentState!.validate()) return;
     if (_courseId == null || _courseId!.isEmpty) {
       setState(() => _error = 'Bitte einen Kurs auswählen.');
@@ -110,6 +204,30 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     if (_start == null) {
       setState(() => _error = 'Bitte einen Startzeitpunkt wählen.');
       return;
+    }
+
+    // Falls eine Adresse angegeben ist, aber noch keine passenden Koordinaten
+    // vorliegen, diese vor dem Speichern automatisch ermitteln.
+    final address = _address.text.trim();
+    final hasCoords = double.tryParse(_latitude.text.trim()) != null &&
+        double.tryParse(_longitude.text.trim()) != null;
+    if (address.isNotEmpty) {
+      final needsLookup =
+          !hasCoords || (!_coordsManual && _geocodedAddress != address);
+      if (needsLookup) {
+        final hit = await _lookupAddress(pick: false);
+        if (!mounted) return;
+        final nowHasCoords = hit != null ||
+            (double.tryParse(_latitude.text.trim()) != null &&
+                double.tryParse(_longitude.text.trim()) != null);
+        if (!nowHasCoords) {
+          setState(() {
+            _error = 'Adresse konnte nicht in Koordinaten umgewandelt werden. '
+                'Bitte Adresse prüfen oder Koordinaten manuell eingeben.';
+          });
+          return;
+        }
+      }
     }
 
     setState(() {
@@ -157,7 +275,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
   Widget build(BuildContext context) {
     return EditorDialogShell(
       title: widget.initial == null ? 'Neuen Termin anlegen' : 'Termin pflegen',
-      saving: _saving,
+      saving: _saving || _geocoding,
       error: _error,
       onSave: _save,
       formKey: _formKey,
@@ -210,10 +328,67 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
             ),
           ],
         ),
-        TextFormField(
-          controller: _address,
-          decoration: const InputDecoration(labelText: 'Adresse'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _address,
+                decoration: const InputDecoration(
+                  labelText: 'Adresse',
+                  hintText: 'Straße, Hausnummer, PLZ, Ort',
+                ),
+                onChanged: (_) {
+                  if (_geocodeStatus != null) {
+                    setState(() {
+                      _geocodeStatus = null;
+                      _geocodeError = false;
+                    });
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: FilledButton.tonalIcon(
+                onPressed: _geocoding || _saving ? null : () => _lookupAddress(),
+                icon: _geocoding
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.location_searching_outlined),
+                label: const Text('Suchen'),
+              ),
+            ),
+          ],
         ),
+        if (_geocodeStatus != null)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                _geocodeError ? Icons.error_outline : Icons.check_circle_outline,
+                size: 18,
+                color: _geocodeError
+                    ? Theme.of(context).colorScheme.error
+                    : Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _geocodeStatus!,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: _geocodeError
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
+            ],
+          ),
         Row(
           children: [
             Expanded(
@@ -221,6 +396,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
                 controller: _latitude,
                 decoration: const InputDecoration(labelText: 'Breitengrad'),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                onChanged: (_) => _coordsManual = true,
               ),
             ),
             const SizedBox(width: 12),
@@ -229,6 +405,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
                 controller: _longitude,
                 decoration: const InputDecoration(labelText: 'Längengrad'),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                onChanged: (_) => _coordsManual = true,
               ),
             ),
           ],

@@ -192,6 +192,27 @@ void main() {
       final client = _clientWith({'DELETE /api/events/e1': {'data': null}});
       await EventService(client).delete('e1');
     });
+
+    test('searchAddress liefert Geocoding-Treffer', () async {
+      final client = _clientWith({
+        'GET /api/geocode': {
+          'data': [
+            {
+              'displayName': 'Alexanderplatz, Berlin, Deutschland',
+              'latitude': 52.521981,
+              'longitude': 13.413636,
+              'category': 'place',
+              'type': 'square',
+            },
+          ],
+        },
+      });
+      final results = await EventService(client).searchAddress('Alexanderplatz Berlin');
+      expect(results, hasLength(1));
+      expect(results.first.displayName, contains('Alexanderplatz'));
+      expect(results.first.latitude, closeTo(52.522, 0.001));
+      expect(results.first.longitude, closeTo(13.414, 0.001));
+    });
   });
 
   group('PersonService', () {

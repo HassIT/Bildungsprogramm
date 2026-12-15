@@ -183,7 +183,9 @@ class _CourseAdminBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Row(
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
           FilledButton.tonalIcon(
             onPressed: () async {
@@ -193,7 +195,14 @@ class _CourseAdminBar extends StatelessWidget {
             icon: const Icon(Icons.edit_outlined),
             label: const Text('Pflegen'),
           ),
-          const SizedBox(width: 8),
+          FilledButton.tonalIcon(
+            onPressed: () async {
+              final saved = await showEventEditor(context, presetCourseId: course.id);
+              if (saved == true) onChanged();
+            },
+            icon: const Icon(Icons.event_available_outlined),
+            label: const Text('Neuer Termin'),
+          ),
           OutlinedButton.icon(
             onPressed: () async {
               final service = context.read<CourseService>();

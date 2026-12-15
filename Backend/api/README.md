@@ -13,6 +13,7 @@ hinter Nginx und greift auf die MariaDB zu.
 | GET | `/api/courses/:id` | Kurs inkl. Events, Materialien und Feedback |
 | GET | `/api/events` | Events (Filter: `upcoming`, `courseId`, `status`, `from`, `to`, `q`) |
 | GET | `/api/events/:id` | Event inkl. Anmelde-Status und Feedback |
+| GET | `/api/geocode` | Adresssuche inkl. Koordinaten (Query: `q`, mind. 3 Zeichen; Bearer-Token nötig) |
 | GET | `/api/persons` | Personen (Filter: `role`, `q`) |
 | GET | `/api/persons/:id` | Person inkl. Eltern/Kind-Beziehungen und Anmeldungen |
 | GET | `/api/registrations` | Anmeldungen (Filter: `eventId`, `personId`, `status`) |
@@ -87,6 +88,10 @@ Die API liest folgende Umgebungsvariablen:
 | `AI_BASE_URL` | `http://10.10.10.20:11434/v1` |
 | `AI_MODEL` | `Qwen2.5-7B-Instruct-abliterated` |
 | `AI_API_KEY` | leer |
+| `GEOCODE_BASE_URL` | `https://nominatim.openstreetmap.org` |
+| `GEOCODE_USER_AGENT` | `Bildungsprogramm/1.0 (lokale Bildungsplattform)` |
+| `GEOCODE_TIMEOUT_MS` | `8000` |
+| `GEOCODE_MIN_INTERVAL_MS` | `1000` (Nominatim: max. 1 Anfrage/Sekunde) |
 | `AI_CONFIDENCE_THRESHOLD` | `0.7` |
 
 ## YouTube-Import

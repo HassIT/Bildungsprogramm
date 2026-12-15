@@ -5,6 +5,7 @@ export 'course_event.dart';
 export 'erklaervideo.dart';
 export 'event_booking.dart';
 export 'feedback_summary.dart';
+export 'geo_search_result.dart';
 export 'json_utils.dart';
 export 'knowledge_node.dart';
 export 'learning_material.dart';

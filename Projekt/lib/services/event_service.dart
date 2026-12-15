@@ -47,6 +47,17 @@ class EventService {
   Future<void> cancelEventBooking(String eventId) =>
       _client.delete('/api/event-bookings/$eventId');
 
+  /// Sucht Adressen inkl. Koordinaten über die Geocoding-API.
+  Future<List<GeoSearchResult>> searchAddress(String query) async {
+    final rows = await _client.getList('/api/geocode', query: {
+      'q': query.trim(),
+    });
+    return rows
+        .whereType<Map<String, dynamic>>()
+        .map(GeoSearchResult.fromJson)
+        .toList(growable: false);
+  }
+
   /// Legt eine neue Veranstaltung an (nur Admin).
   Future<CourseEvent> create(Map<String, dynamic> body) async {
     final json = await _client.post('/api/events', body: body);
