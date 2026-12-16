@@ -178,7 +178,7 @@ void main() {
     final client = _client(adapter);
     final event = CourseEvent(
       id: 'e1',
-      title: 'Test Fick',
+      title: 'Test',
       courseId: 'c1',
       address: 'Oskarstrasse 3, 22047',
       startTime: DateTime(2026, 12, 15, 13, 42),
