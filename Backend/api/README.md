@@ -72,6 +72,17 @@ optional nur für einen bestimmten Termin. Stellvertreter dürfen Buchungen des
 Vertretenen stornieren, solange die Stellvertreter-Regelung im Profil des
 Vertretenen aktiviert ist.
 
+## Wissen-Challenge
+
+Beim Aufruf von `GET /api/tree/:id` mit Bearer-Token wird der Zugriff pro Benutzer
+und Wissensknoten gezählt (`user_tree_access`). Besuchte Knoten lassen sich über
+`PATCH /api/tree/:id/understood` als „kapiert“ abhaken. Der Wissenstand wird aus
+den Zugriffen gewichtet nach Schwierigkeit (`basis` = 1, `fortgeschritten` = 2,
+`experte` = 3) berechnet; mehrfache Aufrufe (bis 3) und „kapiert“ erhöhen ihn.
+`GET /api/challenge` erzeugt daraus Multiple-Choice-Fragen zu besuchten Knoten,
+bevorzugt passend zum Wissenstand. Die Antworten werden serverseitig gegen ein
+signiertes Quiz-Token geprüft (`POST /api/challenge/answer`).
+
 Kurse haben die Status `geplant`, `geschlossen` und `abgesagt`. `geschlossen`
 wird automatisch gesetzt, sobald die maximale Teilnehmerzahl erreicht ist
 (und zurück auf `geplant`, wenn wieder Plätze frei sind). `abgesagt` kann nur

@@ -18,6 +18,8 @@ class TreeDetailView extends StatefulWidget {
 
 class _TreeDetailViewState extends State<TreeDetailView> {
   late Future<KnowledgeNode> _future;
+  bool? _understoodOverride;
+  bool _savingUnderstood = false;
 
   @override
   void initState() {
@@ -29,7 +31,37 @@ class _TreeDetailViewState extends State<TreeDetailView> {
       context.read<TreeService>().fetchNode(widget.nodeId);
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _understoodOverride = null;
+      _future = _load();
+    });
+  }
+
+  Future<void> _setUnderstood(KnowledgeNode node, bool understood) async {
+    if (_savingUnderstood) return;
+    setState(() => _savingUnderstood = true);
+    try {
+      final result =
+          await context.read<TreeService>().setUnderstood(node.id, understood);
+      if (!mounted) return;
+      setState(() => _understoodOverride = result);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result
+                ? '„${node.titel}“ als kapiert markiert.'
+                : 'Markierung für „${node.titel}“ entfernt.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Markierung konnte nicht gespeichert werden: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _savingUnderstood = false);
+    }
   }
 
   @override
@@ -48,7 +80,9 @@ class _TreeDetailViewState extends State<TreeDetailView> {
       body: AsyncView<KnowledgeNode>(
         future: _future,
         onRetry: _reload,
-        builder: (context, node) => ListView(
+        builder: (context, node) {
+          final understood = _understoodOverride ?? node.understood;
+          return ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             if (node.ancestors.isNotEmpty)
@@ -71,7 +105,12 @@ class _TreeDetailViewState extends State<TreeDetailView> {
                   ],
                 ),
               ),
-            _NodeHeader(node: node),
+            _NodeHeader(
+              node: node,
+              understood: understood,
+              busy: _savingUnderstood,
+              onToggleUnderstood: (value) => _setUnderstood(node, value),
+            ),
             if (node.children.isNotEmpty)
               SectionHeader(
                 title: 'Unterthemen',
@@ -101,16 +140,25 @@ class _TreeDetailViewState extends State<TreeDetailView> {
                 child: Text('Für diesen Knoten sind noch keine Inhalte hinterlegt.'),
               ),
           ],
-        ),
+        );
+        },
       ),
     );
   }
 }
 
 class _NodeHeader extends StatelessWidget {
-  const _NodeHeader({required this.node});
+  const _NodeHeader({
+    required this.node,
+    required this.understood,
+    required this.busy,
+    required this.onToggleUnderstood,
+  });
 
   final KnowledgeNode node;
+  final bool understood;
+  final bool busy;
+  final ValueChanged<bool> onToggleUnderstood;
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +236,39 @@ class _NodeHeader extends StatelessWidget {
                     InfoChip(icon: Icons.play_circle_outline, label: '${node.videoCount} Videos'),
                   if (node.noteCount > 0)
                     InfoChip(icon: Icons.forum_outlined, label: '${node.noteCount} Notizen'),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  FilledButton.icon(
+                    onPressed: busy ? null : () => onToggleUnderstood(!understood),
+                    style: understood
+                        ? null
+                        : FilledButton.styleFrom(
+                            backgroundColor: theme.colorScheme.secondaryContainer,
+                            foregroundColor: theme.colorScheme.onSecondaryContainer,
+                          ),
+                    icon: Icon(
+                      understood
+                          ? Icons.check_circle
+                          : Icons.check_circle_outline,
+                      size: 20,
+                    ),
+                    label: Text(
+                      understood ? 'Kapiert' : 'Als kapiert markieren',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  if (node.viewCount > 0)
+                    Expanded(
+                      child: Text(
+                        '${node.viewCount}-mal angesehen',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                 ],
               ),
               if (node.voraussetzungId != null) ...[

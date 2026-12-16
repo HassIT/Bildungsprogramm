@@ -41,6 +41,15 @@ class TreeService {
     return KnowledgeNode.fromJson(json);
   }
 
+  /// Markiert einen Wissensknoten als „kapiert“ bzw. entfernt die Markierung.
+  Future<bool> setUnderstood(int id, bool understood) async {
+    final json = await _client.patch(
+      '/api/tree/$id/understood',
+      body: {'understood': understood},
+    );
+    return json['understood'] == true;
+  }
+
   /// Lädt ein Video inklusive Beschreibung und Transkript aus der API.
   Future<YoutubeVideo> fetchVideo(int id) async {
     final json = await _client.getObject('/api/videos/$id');

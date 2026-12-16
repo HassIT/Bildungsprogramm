@@ -1,3 +1,4 @@
+export 'challenge.dart';
 export 'community_note.dart';
 export 'course.dart';
 export 'course_booking.dart';

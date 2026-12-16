@@ -2,6 +2,7 @@
 
 const express = require('express');
 const db = require('../db');
+const { resolveUser, requireAuth } = require('../auth');
 const { HttpError, asyncHandler, buildWhere, intParam, sendData } = require('../http');
 
 const router = express.Router();
@@ -95,6 +96,23 @@ router.get('/:id', asyncHandler(async (req, res) => {
   const node = await db.one(`${baseSelect} WHERE t.id = ?`, [id]);
   if (!node) throw new HttpError(404, 'not_found', 'Wissensknoten nicht gefunden.');
 
+  // Angemeldete Benutzer: Zugriff zählen und "kapiert"-Status mitliefern.
+  const user = await resolveUser(req);
+  let access = null;
+  if (user) {
+    await db.query(
+      `INSERT INTO user_tree_access (user_id, tree_id, view_count)
+       VALUES (?, ?, 1)
+       ON DUPLICATE KEY UPDATE view_count = view_count + 1, last_accessed_at = NOW()`,
+      [user.id, id],
+    );
+    access = await db.one(
+      `SELECT view_count AS viewCount, understood
+       FROM user_tree_access WHERE user_id = ? AND tree_id = ?`,
+      [user.id, id],
+    );
+  }
+
   const [children, videos, notes, ancestors, mime] = await Promise.all([
     db.query(`${baseSelect} WHERE t.parent_id = ? ORDER BY t.detailgrad ASC, t.titel ASC`, [id]),
     loadVideos(id),
@@ -119,7 +137,45 @@ router.get('/:id', asyncHandler(async (req, res) => {
       : Promise.resolve(null),
   ]);
 
-  sendData(res, { ...node, mime, children, videos, notes, ancestors });
+  sendData(res, {
+    ...node,
+    understood: Boolean(Number(access?.understood)),
+    viewCount: Number(access?.viewCount) || 0,
+    mime,
+    children,
+    videos,
+    notes,
+    ancestors,
+  });
+}));
+
+/** Wissensknoten als "kapiert" abhaken oder Markierung entfernen. */
+router.patch('/:id/understood', requireAuth, asyncHandler(async (req, res) => {
+  const id = parseTreeId(req.params.id);
+  if (typeof req.body?.understood !== 'boolean') {
+    throw new HttpError(400, 'validation_error', 'understood muss true oder false sein.');
+  }
+  const node = await db.one('SELECT id FROM jushua_tree WHERE id = ?', [id]);
+  if (!node) throw new HttpError(404, 'not_found', 'Wissensknoten nicht gefunden.');
+
+  const understood = req.body.understood;
+  await db.query(
+    `INSERT INTO user_tree_access (user_id, tree_id, view_count, understood, understood_at)
+     VALUES (?, ?, 1, ?, ${understood ? 'NOW()' : 'NULL'})
+     ON DUPLICATE KEY UPDATE understood = VALUES(understood),
+       understood_at = ${understood ? 'COALESCE(understood_at, NOW())' : 'NULL'}`,
+    [req.user.id, id, understood ? 1 : 0],
+  );
+  const row = await db.one(
+    `SELECT view_count AS viewCount, understood
+     FROM user_tree_access WHERE user_id = ? AND tree_id = ?`,
+    [req.user.id, id],
+  );
+  sendData(res, {
+    treeId: id,
+    understood: Boolean(Number(row?.understood)),
+    viewCount: Number(row?.viewCount) || 0,
+  });
 }));
 
 router.get('/:id/descendants', asyncHandler(async (req, res) => {

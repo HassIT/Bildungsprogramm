@@ -64,6 +64,9 @@ app.get('/', (_req, res) => {
       'GET /api/tree',
       'GET /api/tree/:id',
       'GET /api/tree/:id/descendants',
+      'PATCH /api/tree/:id/understood',
+      'GET /api/challenge',
+      'POST /api/challenge/answer',
       'GET /api/videos',
       'GET /api/videos/:id',
       'POST /api/erklaervideo',
@@ -108,6 +111,7 @@ app.use('/api/event-bookings', require('./routes/event_bookings'));
 app.use('/api/bookings', require('./routes/bookings'));
 app.use('/api/feedback', require('./routes/feedback'));
 app.use('/api/tree', require('./routes/tree'));
+app.use('/api/challenge', require('./routes/challenge'));
 app.use('/api/videos', require('./routes/videos'));
 app.use('/api/materials', require('./routes/materials'));
 app.use('/api/notes', require('./routes/notes'));

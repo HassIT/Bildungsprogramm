@@ -11,6 +11,7 @@ class AppShell extends StatelessWidget {
     '/courses',
     '/events',
     '/tree',
+    '/challenge',
     '/erklaervideo',
     '/persons',
     '/youtube-channel',
@@ -22,6 +23,7 @@ class AppShell extends StatelessWidget {
     (icon: Icons.school_outlined, selected: Icons.school, label: 'Kurse'),
     (icon: Icons.event_outlined, selected: Icons.event, label: 'Events'),
     (icon: Icons.account_tree_outlined, selected: Icons.account_tree, label: 'Wissen'),
+    (icon: Icons.quiz_outlined, selected: Icons.quiz, label: 'Wissen-Challenge'),
     (icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome, label: 'Erklärvideo'),
     (icon: Icons.people_outline, selected: Icons.people, label: 'Personen'),
     (icon: Icons.video_library_outlined, selected: Icons.video_library, label: 'YouTube-Kanal'),
@@ -32,10 +34,11 @@ class AppShell extends StatelessWidget {
     if (location.startsWith('/courses')) return 1;
     if (location.startsWith('/events')) return 2;
     if (location.startsWith('/tree')) return 3;
-    if (location.startsWith('/erklaervideo')) return 4;
-    if (location.startsWith('/persons')) return 5;
-    if (location.startsWith('/youtube-channel')) return 6;
-    if (location.startsWith('/profile')) return 7;
+    if (location.startsWith('/challenge')) return 4;
+    if (location.startsWith('/erklaervideo')) return 5;
+    if (location.startsWith('/persons')) return 6;
+    if (location.startsWith('/youtube-channel')) return 7;
+    if (location.startsWith('/profile')) return 8;
     return 0;
   }
 

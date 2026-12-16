@@ -33,6 +33,8 @@ class KnowledgeNode {
     this.childCount = 0,
     this.videoCount = 0,
     this.noteCount = 0,
+    this.viewCount = 0,
+    this.understood = false,
     this.mime,
     this.children = const [],
     this.videos = const [],
@@ -53,6 +55,8 @@ class KnowledgeNode {
   final int childCount;
   final int videoCount;
   final int noteCount;
+  final int viewCount;
+  final bool understood;
   final MimeReference? mime;
   final List<KnowledgeNode> children;
   final List<YoutubeVideo> videos;
@@ -77,6 +81,8 @@ class KnowledgeNode {
       childCount: readInt(json['childCount']),
       videoCount: readInt(json['videoCount']),
       noteCount: readInt(json['noteCount']),
+      viewCount: readInt(json['viewCount']),
+      understood: json['understood'] == true,
       mime: json['mime'] is Map
           ? MimeReference.fromJson(asMap(json['mime']))
           : null,

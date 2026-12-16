@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../services/auth_provider.dart';
+import '../views/challenge_view.dart';
 import '../views/course_detail_view.dart';
 import '../views/courses_view.dart';
 import '../views/erklaervideo_view.dart';
@@ -104,6 +105,11 @@ GoRouter createAppRouter(AuthProvider auth) {
                 ),
               ),
             ],
+          ),
+          GoRoute(
+            path: '/challenge',
+            name: 'challenge',
+            builder: (context, state) => const ChallengeView(),
           ),
           GoRoute(
             path: '/erklaervideo',

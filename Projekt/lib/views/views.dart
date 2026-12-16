@@ -1,3 +1,4 @@
+export 'challenge_view.dart';
 export 'course_detail_view.dart';
 export 'courses_view.dart';
 export 'erklaervideo_view.dart';
