@@ -126,4 +126,15 @@ class EventService {
   /// Entfernt ein Dokument vom Termin.
   Future<void> deleteDocument(String eventId, String documentId) =>
       _client.delete('/api/events/$eventId/documents/$documentId');
+
+  /// Lädt die serverseitig erzeugte Vorschau (Seitenbilder oder Text).
+  Future<DocumentPreview> fetchDocumentPreview(
+    String eventId,
+    String documentId,
+  ) async {
+    final json = await _client.getObject(
+      '/api/events/$eventId/documents/$documentId/preview',
+    );
+    return DocumentPreview.fromJson(json, baseUrl: _client.baseUrl);
+  }
 }

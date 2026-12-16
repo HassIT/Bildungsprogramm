@@ -48,6 +48,7 @@ app.get('/', (_req, res) => {
       'POST /api/events/:id/documents',
       'PATCH /api/events/:id/documents/:documentId',
       'DELETE /api/events/:id/documents/:documentId',
+      'GET /api/events/:id/documents/:documentId/preview',
       'GET /api/geocode?q=...',
       'GET /api/persons',
       'GET /api/persons/:id',

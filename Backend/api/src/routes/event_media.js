@@ -9,6 +9,7 @@ const multer = require('multer');
 const config = require('../config');
 const db = require('../db');
 const { requireAdmin } = require('../auth');
+const { ensureDocumentPreview, removeDocumentPreview, MAX_PAGES: MAX_PREVIEW_PAGES } = require('../document_preview');
 const { HttpError, asyncHandler, requireUuid, sendData } = require('../http');
 
 const router = express.Router();
@@ -282,9 +283,41 @@ router.delete('/:id/documents/:documentId', requireAdmin, asyncHandler(async (re
 
   await db.query('UPDATE event_documents SET deleted_at = NOW() WHERE id = ?', [documentId]);
   removeFile(document.filePath);
+  await removeDocumentPreview(eventId, documentId);
   res.status(204).end();
 }));
 
+/** Vorschau eines Dokuments (Seitenbilder oder Text) – wird gecacht. */
+router.get('/:id/documents/:documentId/preview', asyncHandler(async (req, res) => {
+  const eventId = requireUuid(req.params.id, 'id');
+  const documentId = requireUuid(req.params.documentId, 'documentId');
+  const document = await db.one(
+    `SELECT id, event_id AS eventId, title, description,
+            file_path AS filePath, file_name AS fileName, mime_type AS mimeType
+     FROM event_documents
+     WHERE id = ? AND event_id = ? AND deleted_at IS NULL`,
+    [documentId, eventId],
+  );
+  if (!document) throw new HttpError(404, 'not_found', 'Dokument nicht gefunden.');
+
+  const preview = await ensureDocumentPreview(eventId, document);
+  sendData(res, {
+    documentId,
+    title: document.title,
+    description: document.description,
+    fileName: document.fileName,
+    mimeType: document.mimeType,
+    kind: preview.kind,
+    pages: preview.pages.map((relative) => ({
+      path: relative,
+      url: `/api/media/${relative}`,
+    })),
+    text: preview.text,
+    maxPages: MAX_PREVIEW_PAGES,
+  });
+}));
+
 module.exports = router;
+module.exports.MAX_PREVIEW_PAGES = MAX_PREVIEW_PAGES;
 module.exports.MAX_THUMBNAIL_BYTES = MAX_THUMBNAIL_BYTES;
 module.exports.MAX_DOCUMENT_BYTES = MAX_DOCUMENT_BYTES;

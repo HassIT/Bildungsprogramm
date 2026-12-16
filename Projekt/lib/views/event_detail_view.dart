@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
-import '../widgets/file_opener.dart';
+import '../widgets/document_preview_dialog.dart';
 import '../widgets/widgets.dart';
 
 class EventDetailView extends StatefulWidget {
@@ -101,7 +101,7 @@ class _EventDetailViewState extends State<EventDetailView> {
                 title: 'Dokumente',
                 subtitle: '${event.documents.length} Dateien zum Inhalt',
               ),
-              ...event.documents.map((document) => _DocumentCard(document: document)),
+              ...event.documents.map((document) => _DocumentCard(eventId: event.id, document: document)),
             ],
             const SectionHeader(
               title: 'Teilnahme',
@@ -267,8 +267,9 @@ class _EventThumbnail extends StatelessWidget {
 }
 
 class _DocumentCard extends StatelessWidget {
-  const _DocumentCard({required this.document});
+  const _DocumentCard({required this.eventId, required this.document});
 
+  final String eventId;
   final EventDocument document;
 
   IconData get _icon {
@@ -293,15 +294,21 @@ class _DocumentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final url = context.read<EventService>().mediaUrl(document.filePath);
     final details = [
       if (document.fileName != null) document.fileName!,
       if (document.formattedSize.isNotEmpty) document.formattedSize,
     ].join(' · ');
 
+    void openPreview() => showDocumentPreviewDialog(
+          context,
+          eventId: eventId,
+          document: document,
+        );
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       child: ListTile(
+        onTap: openPreview,
         leading: Icon(_icon, color: theme.colorScheme.primary),
         title: Text(document.title),
         subtitle: Column(
@@ -323,13 +330,11 @@ class _DocumentCard extends StatelessWidget {
             ],
           ],
         ),
-        trailing: url == null
-            ? null
-            : IconButton(
-                tooltip: 'Dokument öffnen',
-                onPressed: () => openMediaFile(url, fileName: document.fileName),
-                icon: const Icon(Icons.open_in_new),
-              ),
+        trailing: IconButton(
+          tooltip: 'Dokument ansehen',
+          onPressed: openPreview,
+          icon: const Icon(Icons.visibility_outlined),
+        ),
       ),
     );
   }

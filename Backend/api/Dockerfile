@@ -2,9 +2,15 @@ FROM node:22-bookworm-slim
 
 WORKDIR /app
 
-# ffmpeg für Video/Thumbnails, Chromium-Bibliotheken für HyperFrames/Remotion.
+# ffmpeg für Video/Thumbnails, LibreOffice/Poppler für Dokument-Vorschauen,
+# Chromium-Bibliotheken für HyperFrames/Remotion.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ffmpeg \
+        libreoffice-writer \
+        libreoffice-calc \
+        libreoffice-impress \
+        poppler-utils \
+        fonts-liberation \
         ca-certificates \
         curl \
         python3 \

@@ -42,3 +42,71 @@ class EventDocument {
     );
   }
 }
+
+/// Eine Vorschauseite eines Dokuments (Bild-URL).
+class DocumentPreviewPage {
+  const DocumentPreviewPage({required this.path, required this.url});
+
+  final String path;
+  final String url;
+}
+
+/// Serverseitig erzeugte Vorschau eines Termin-Dokuments.
+class DocumentPreview {
+  const DocumentPreview({
+    required this.documentId,
+    this.title,
+    this.description,
+    this.fileName,
+    this.mimeType,
+    this.kind = 'unsupported',
+    this.pages = const [],
+    this.text,
+    this.maxPages = 30,
+  });
+
+  final String documentId;
+  final String? title;
+  final String? description;
+  final String? fileName;
+  final String? mimeType;
+
+  /// `pages` (Word/Office/PDF/RTF), `image`, `text` oder `unsupported`.
+  final String kind;
+  final List<DocumentPreviewPage> pages;
+  final String? text;
+  final int maxPages;
+
+  bool get isText => kind == 'text';
+  bool get isImage => kind == 'image';
+  bool get isPaged => kind == 'pages' || kind == 'image';
+
+  factory DocumentPreview.fromJson(
+    Map<String, dynamic> json, {
+    String baseUrl = '',
+  }) {
+    String absolute(String raw) {
+      if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+      if (baseUrl.isEmpty) return raw;
+      return raw.startsWith('/') ? '$baseUrl$raw' : '$baseUrl/$raw';
+    }
+
+    final rawPages = asMapList(json['pages']);
+    return DocumentPreview(
+      documentId: readString(json['documentId']),
+      title: readStringOrNull(json['title']),
+      description: readStringOrNull(json['description']),
+      fileName: readStringOrNull(json['fileName']),
+      mimeType: readStringOrNull(json['mimeType']),
+      kind: readString(json['kind'], 'unsupported'),
+      pages: rawPages
+          .map((page) => DocumentPreviewPage(
+                path: readString(page['path']),
+                url: absolute(readString(page['url'])),
+              ))
+          .toList(growable: false),
+      text: readStringOrNull(json['text']),
+      maxPages: readIntOrNull(json['maxPages']) ?? 30,
+    );
+  }
+}

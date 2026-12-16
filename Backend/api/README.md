@@ -23,6 +23,7 @@ hinter Nginx und greift auf die MariaDB zu.
 | POST | `/api/events/:id/documents` | Dokument anhängen (multipart: `document`, `title?`, `description?`; Admin) |
 | PATCH | `/api/events/:id/documents/:documentId` | Titel/Inhalt eines Dokuments ändern (Admin) |
 | DELETE | `/api/events/:id/documents/:documentId` | Dokument entfernen (Admin) |
+| GET | `/api/events/:id/documents/:documentId/preview` | Vorschau eines Dokuments (Seitenbilder oder Text, max. 30 Seiten) |
 | GET | `/api/geocode` | Adresssuche inkl. Koordinaten (Query: `q`, mind. 3 Zeichen; Bearer-Token nötig) |
 | GET | `/api/persons` | Personen (Filter: `role`, `q`) |
 | GET | `/api/persons/:id` | Person inkl. Eltern/Kind-Beziehungen und Anmeldungen |
@@ -49,6 +50,12 @@ Termine können ein Thumbnail (JPG/PNG/WebP/GIF, max. 10 MB) und bis zu 30
 Dokumente (PDF, Office, Text oder Bild, je max. 25 MB) tragen. Zu jedem Dokument
 lassen sich Titel und eine Inhaltsbeschreibung speichern. Dateien liegen unter
 `media/events/<eventId>/` und sind über `/api/media/...` erreichbar.
+
+Dokumente lassen sich in der App direkt ansehen: Word/Office/RTF und PDF werden
+serverseitig per LibreOffice in PDF und anschließend per Poppler in Seitenbilder
+(max. 30 Seiten) umgewandelt, Textdateien direkt als Text und Bilder direkt
+angezeigt. Die Vorschau wird beim ersten Aufruf erzeugt und unter
+`media/events/<eventId>/previews/<documentId>/` gecacht.
 
 Kurse haben die Status `geplant`, `geschlossen` und `abgesagt`. `geschlossen`
 wird automatisch gesetzt, sobald die maximale Teilnehmerzahl erreicht ist

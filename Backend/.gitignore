@@ -14,6 +14,9 @@ api/media/videos/
 # Generierte Erklär-Videos (Uploads, Render-Jobs, fertige MP4s)
 api/media/erklaervideo/
 
+# Termin-Medien (Thumbnails, Dokumente, Vorschauen)
+api/media/events/
+
 # Lokale TTS-Werkzeuge und Stimmmodelle (install-video-tools.sh)
 api/.tools/
 api/models/
