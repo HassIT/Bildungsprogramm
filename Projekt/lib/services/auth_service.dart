@@ -69,6 +69,8 @@ class AuthService {
       lastName: json['lastName'] as String?,
       phone: json['phone'] as String?,
       role: json['role'] as String,
+      barcodeCode: json['barcodeCode'] as String?,
+      deputiesEnabled: json['deputiesEnabled'] != false,
       authToken: json['authToken'] as String,
     );
 
@@ -104,6 +106,8 @@ class AuthService {
       lastName: data['lastName'] as String?,
       phone: data['phone'] as String?,
       role: data['role'] as String,
+      barcodeCode: data['barcodeCode'] as String?,
+      deputiesEnabled: data['deputiesEnabled'] != false,
       authToken: data['authToken'] as String,
     );
 
@@ -147,6 +151,8 @@ class AuthService {
       lastName: data['lastName'] as String?,
       phone: data['phone'] as String?,
       role: data['role'] as String,
+      barcodeCode: data['barcodeCode'] as String?,
+      deputiesEnabled: data['deputiesEnabled'] != false,
       authToken: token,
     );
 
@@ -170,6 +176,8 @@ class AuthService {
       lastName: data['lastName'] as String?,
       phone: data['phone'] as String?,
       role: data['role'] as String,
+      barcodeCode: data['barcodeCode'] as String?,
+      deputiesEnabled: data['deputiesEnabled'] != false,
       authToken: token,
     );
 

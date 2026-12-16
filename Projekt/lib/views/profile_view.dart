@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../services/services.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
+import '../widgets/deputy_profile_card.dart';
 
 class ProfileView extends StatefulWidget {
   const ProfileView({super.key});
@@ -220,6 +221,8 @@ class _ProfileViewState extends State<ProfileView> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    const DeputyProfileCard(),
                     const SizedBox(height: 16),
                     const _MyBookingsCard(),
                   ],

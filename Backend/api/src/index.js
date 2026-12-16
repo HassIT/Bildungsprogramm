@@ -80,6 +80,14 @@ app.get('/', (_req, res) => {
       'PATCH /api/auth/profile',
       'POST /api/auth/geolocation',
       'POST /api/auth/logout',
+      'GET /api/barcode/:code',
+      'GET /api/deputies',
+      'PATCH /api/deputies/settings',
+      'POST /api/deputies/scan',
+      'POST /api/deputies/code',
+      'DELETE /api/deputies/:id',
+      'DELETE /api/deputies/represented/:userId/events/:eventId',
+      'DELETE /api/deputies/represented/:userId/courses/:courseId',
     ],
   });
 });
@@ -106,6 +114,8 @@ app.use('/api/notes', require('./routes/notes'));
 app.use('/api/erklaervideo', require('./routes/erklaervideo'));
 app.use('/api/scheduler', require('./routes/erklaervideo').schedulerRouter);
 app.use('/api/auth', require('./routes/users'));
+app.use('/api/barcode', require('./routes/barcodes'));
+app.use('/api/deputies', require('./routes/deputies'));
 app.use('/api/youtube-channels', require('./routes/youtube_channels'));
 app.use('/api', require('./routes/meta'));
 

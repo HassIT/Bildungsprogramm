@@ -7,6 +7,8 @@ class AuthUser {
     this.lastName,
     this.phone,
     this.role = 'teilnehmer',
+    this.barcodeCode,
+    this.deputiesEnabled = true,
     this.authToken,
   });
 
@@ -16,6 +18,8 @@ class AuthUser {
   final String? lastName;
   final String? phone;
   final String role;
+  final String? barcodeCode;
+  final bool deputiesEnabled;
   final String? authToken;
 
   String get displayName {
@@ -30,6 +34,8 @@ class AuthUser {
         'lastName': lastName,
         'phone': phone,
         'role': role,
+        'barcodeCode': barcodeCode,
+        'deputiesEnabled': deputiesEnabled,
         'authToken': authToken,
       };
 }

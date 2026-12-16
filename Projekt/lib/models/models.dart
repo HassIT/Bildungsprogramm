@@ -3,6 +3,7 @@ export 'course.dart';
 export 'course_booking.dart';
 export 'course_category.dart';
 export 'course_event.dart';
+export 'deputy.dart';
 export 'erklaervideo.dart';
 export 'event_document.dart';
 export 'event_booking.dart';

@@ -3,7 +3,8 @@
 const express = require('express');
 const crypto = require('crypto');
 const db = require('../db');
-const { HttpError, asyncHandler, pagination, sendData } = require('../http');
+const { HttpError, asyncHandler, sendData } = require('../http');
+const { ensureBarcodeCode } = require('../barcode');
 
 const router = express.Router();
 
@@ -46,9 +47,22 @@ router.post('/register', asyncHandler(async (req, res) => {
     [email, hash, salt, firstName || null, lastName || null, phone || null, role || 'teilnehmer', token, new Date(Date.now() + 30 * 864e5)],
   );
 
-  const user = await db.one('SELECT id, email, first_name, last_name, phone, role, created_at, updated_at FROM users WHERE id = ?', [result.insertId]);
+  const barcodeCode = await ensureBarcodeCode(result.insertId);
+  const user = await db.one(
+    'SELECT id, email, first_name, last_name, phone, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE id = ?',
+    [result.insertId],
+  );
 
-  res.status(201).json({ data: { ...user, authToken: token } });
+  res.status(201).json({
+    data: {
+      ...user,
+      firstName: user.first_name,
+      lastName: user.last_name,
+      barcodeCode,
+      deputiesEnabled: Boolean(user.deputies_enabled),
+      authToken: token,
+    },
+  });
 }));
 
 router.post('/login', asyncHandler(async (req, res) => {
@@ -59,7 +73,7 @@ router.post('/login', asyncHandler(async (req, res) => {
   }
 
   const user = await db.one(
-    'SELECT id, email, password_hash, password_salt, first_name, last_name, phone, role, auth_token, token_expires_at FROM users WHERE email = ?',
+    'SELECT id, email, password_hash, password_salt, first_name, last_name, phone, role, barcode_code, deputies_enabled, auth_token, token_expires_at FROM users WHERE email = ?',
     [email],
   );
   if (!user) throw new HttpError(401, 'invalid_credentials', 'E-Mail oder Passwort ist falsch.');
@@ -67,6 +81,7 @@ router.post('/login', asyncHandler(async (req, res) => {
   const valid = await verifyPassword(password, user.password_hash, user.password_salt);
   if (!valid) throw new HttpError(401, 'invalid_credentials', 'E-Mail oder Passwort ist falsch.');
 
+  const barcodeCode = await ensureBarcodeCode(user.id);
   const newToken = generateToken();
   await db.query(
     'UPDATE users SET auth_token = ?, token_expires_at = DATE_ADD(NOW(), INTERVAL 30 DAY) WHERE id = ?',
@@ -81,6 +96,8 @@ router.post('/login', asyncHandler(async (req, res) => {
       lastName: user.last_name,
       phone: user.phone,
       role: user.role,
+      barcodeCode,
+      deputiesEnabled: Boolean(user.deputies_enabled),
       authToken: newToken,
     },
   });
@@ -91,12 +108,21 @@ router.get('/me', asyncHandler(async (req, res) => {
   if (!token) throw new HttpError(401, 'unauthenticated', 'Nicht authentifiziert.');
 
   const user = await db.one(
-    'SELECT id, email, first_name, last_name, phone, role, created_at, updated_at FROM users WHERE auth_token = ? AND token_expires_at > NOW()',
+    'SELECT id, email, first_name, last_name, phone, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE auth_token = ? AND token_expires_at > NOW()',
     [token],
   );
   if (!user) throw new HttpError(401, 'unauthenticated', 'Ungültiger oder abgelaufener Token.');
 
-  res.json({ data: { ...user, firstName: user.first_name, lastName: user.last_name } });
+  const barcodeCode = user.barcode_code || await ensureBarcodeCode(user.id);
+  res.json({
+    data: {
+      ...user,
+      firstName: user.first_name,
+      lastName: user.last_name,
+      barcodeCode,
+      deputiesEnabled: Boolean(user.deputies_enabled),
+    },
+  });
 }));
 
 router.patch('/profile', asyncHandler(async (req, res) => {
@@ -120,9 +146,21 @@ router.patch('/profile', asyncHandler(async (req, res) => {
     await db.query(`UPDATE users SET ${updates.join(', ')}, updated_at = NOW() WHERE id = ?`, params);
   }
 
-  const updated = await db.one('SELECT id, email, first_name, last_name, phone, role, created_at, updated_at FROM users WHERE id = ?', [user.id]);
+  const updated = await db.one(
+    'SELECT id, email, first_name, last_name, phone, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE id = ?',
+    [user.id],
+  );
+  const barcodeCode = updated.barcode_code || await ensureBarcodeCode(updated.id);
 
-  res.json({ data: { ...updated, firstName: updated.first_name, lastName: updated.last_name } });
+  res.json({
+    data: {
+      ...updated,
+      firstName: updated.first_name,
+      lastName: updated.last_name,
+      barcodeCode,
+      deputiesEnabled: Boolean(updated.deputies_enabled),
+    },
+  });
 }));
 
 router.post('/geolocation', asyncHandler(async (req, res) => {

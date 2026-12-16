@@ -10,6 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libreoffice-calc \
         libreoffice-impress \
         poppler-utils \
+        zbar-tools \
         fonts-liberation \
         ca-certificates \
         curl \

@@ -24,6 +24,14 @@ hinter Nginx und greift auf die MariaDB zu.
 | PATCH | `/api/events/:id/documents/:documentId` | Titel/Inhalt eines Dokuments ändern (Admin) |
 | DELETE | `/api/events/:id/documents/:documentId` | Dokument entfernen (Admin) |
 | GET | `/api/events/:id/documents/:documentId/preview` | Vorschau eines Dokuments (Seitenbilder oder Text, max. 30 Seiten) |
+| GET | `/api/barcode/:code` | QR-Code-PNG zu einem Barcode-Code |
+| GET | `/api/deputies` | Eigener Barcode, Stellvertreter, Vertretene und stornierbare Buchungen (Bearer-Token) |
+| PATCH | `/api/deputies/settings` | Stellvertreter-Regelung aktivieren/deaktivieren (`enabled`; Bearer-Token) |
+| POST | `/api/deputies/scan` | Stellvertreter per Foto des Barcodes hinzufügen (multipart: `image`, optional `eventId`; Bearer-Token) |
+| POST | `/api/deputies/code` | Stellvertreter per Klartext-Code hinzufügen (`code`, optional `eventId`; Bearer-Token) |
+| DELETE | `/api/deputies/:id` | Stellvertreter entfernen (Bearer-Token) |
+| DELETE | `/api/deputies/represented/:userId/events/:eventId` | Termin-Anmeldung eines Vertretenen stornieren (Bearer-Token) |
+| DELETE | `/api/deputies/represented/:userId/courses/:courseId` | Kurs-Buchung eines Vertretenen stornieren (Bearer-Token) |
 | GET | `/api/geocode` | Adresssuche inkl. Koordinaten (Query: `q`, mind. 3 Zeichen; Bearer-Token nötig) |
 | GET | `/api/persons` | Personen (Filter: `role`, `q`) |
 | GET | `/api/persons/:id` | Person inkl. Eltern/Kind-Beziehungen und Anmeldungen |
@@ -56,6 +64,13 @@ serverseitig per LibreOffice in PDF und anschließend per Poppler in Seitenbilde
 (max. 30 Seiten) umgewandelt, Textdateien direkt als Text und Bilder direkt
 angezeigt. Die Vorschau wird beim ersten Aufruf erzeugt und unter
 `media/events/<eventId>/previews/<documentId>/` gecacht.
+
+Jeder Benutzer hat einen eindeutigen Barcode-Code (`BDP-XXXX-XXXX`). Das Profil
+zeigt dazu einen QR-Code (`/api/barcode/<code>`). Im Profil lassen sich
+Stellvertreter per Foto des fremden Barcodes (oder per Klartext-Code) hinterlegen,
+optional nur für einen bestimmten Termin. Stellvertreter dürfen Buchungen des
+Vertretenen stornieren, solange die Stellvertreter-Regelung im Profil des
+Vertretenen aktiviert ist.
 
 Kurse haben die Status `geplant`, `geschlossen` und `abgesagt`. `geschlossen`
 wird automatisch gesetzt, sobald die maximale Teilnehmerzahl erreicht ist
