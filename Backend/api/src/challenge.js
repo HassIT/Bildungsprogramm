@@ -118,7 +118,7 @@ function verifyToken(token) {
 }
 
 /**
- * Baut eine Multiple-Choice-Frage zu einem besuchten Knoten.
+ * Baut eine Multiple-Choice-Frage zu einem besuchten Wissensknoten.
  * `type` = 'title-to-description' oder 'description-to-title'.
  */
 function buildQuestion(node, type, allNodes, { random = Math.random, now = Date.now } = {}) {
@@ -158,9 +158,12 @@ function buildQuestion(node, type, allNodes, { random = Math.random, now = Date.
   const correctOptionId = letters[correctIndex];
 
   const nowMs = typeof now === 'function' ? now() : (Number(now) || Date.now());
+  const nodeId = Number(node.id);
   const token = signToken({
-    v: 1,
-    nid: Number(node.id),
+    v: 2,
+    k: 'tree',
+    nid: nodeId,
+    id: nodeId,
     q: type,
     c: correctOptionId,
     exp: nowMs + TOKEN_TTL_MS,
@@ -171,27 +174,133 @@ function buildQuestion(node, type, allNodes, { random = Math.random, now = Date.
     type,
     prompt,
     options,
+    contentType: 'tree',
+    contentId: String(nodeId),
+    topicId: nodeId,
+    topicTitle: node.titel,
     difficulty: node.schwierigkeit || null,
     understood: Boolean(Number(node.understood)),
   };
 }
 
 /**
- * Erzeugt Quizfragen aus den vom Benutzer besuchten Wissensknoten.
- * Die Auswahl bevorzugt Knoten passend zum Wissenstand; als Ablenkungen
- * dienen beliebige andere Knoten des Wissensbaums.
+ * Baut eine Multiple-Choice-Frage zu einem Event oder Erklärvideo.
+ * Ablenkungen stammen bevorzugt aus Inhalten desselben Typs, sonst aus dem
+ * Wissensbaum.
+ */
+function buildContentQuestion(item, type, treeNodes, { random = Math.random, now = Date.now } = {}) {
+  const title = String(item.titel || '').trim();
+  const description = String(item.beschreibung || '').trim();
+  if (!title || !description) return null;
+
+  const byTitle = type === 'description-to-title';
+  const correctText = byTitle ? title : description;
+  const field = byTitle ? 'titel' : 'beschreibung';
+  const seen = new Set([correctText.toLowerCase()]);
+  const pool = [];
+
+  const candidates = [
+    ...(item.distractors || []),
+    ...(treeNodes || []),
+  ];
+  for (const other of shuffle(candidates, random)) {
+    if (!other) continue;
+    if (other.contentType === item.contentType &&
+        String(other.contentId) === String(item.contentId)) continue;
+    if (other.contentType === undefined && item.treeId &&
+        Number(other.id) === Number(item.treeId)) continue;
+    if (other.contentType === 'tree' && item.treeId &&
+        Number(other.id) === Number(item.treeId)) continue;
+    const text = String(other[field] || '').trim();
+    if (!text) continue;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pool.push(text);
+    if (pool.length === 3) break;
+  }
+  if (pool.length < 1) return null;
+
+  const label = item.contentType === 'event'
+    ? 'Veranstaltung'
+    : 'Erklärvideo';
+  const prompt = byTitle
+    ? `Welche ${label} wird so beschrieben: „${truncate(description, 180)}“?`
+    : `Welche Beschreibung passt zur ${label} „${title}“?`;
+
+  const optionTexts = shuffle([correctText, ...pool], random);
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const correctIndex = optionTexts.indexOf(correctText);
+  const options = optionTexts.map((text, index) => ({
+    id: letters[index],
+    text,
+  }));
+  const correctOptionId = letters[correctIndex];
+
+  const nowMs = typeof now === 'function' ? now() : (Number(now) || Date.now());
+  const token = signToken({
+    v: 2,
+    k: item.contentType,
+    cid: String(item.contentId),
+    tid: item.treeId ? Number(item.treeId) : null,
+    q: type,
+    c: correctOptionId,
+    exp: nowMs + TOKEN_TTL_MS,
+  });
+
+  return {
+    id: token,
+    type,
+    prompt,
+    options,
+    contentType: item.contentType,
+    contentId: String(item.contentId),
+    topicId: item.treeId ? Number(item.treeId) : null,
+    topicTitle: item.topicTitle || null,
+    difficulty: item.schwierigkeit || null,
+    understood: Boolean(Number(item.understood)),
+  };
+}
+
+/**
+ * Erzeugt Quizfragen aus den vom Benutzer besuchten Wissensknoten sowie
+ * Events und Erklärvideos. Die Auswahl bevorzugt Inhalte passend zum
+ * Wissenstand; als Ablenkungen dienen andere Inhalte oder Knoten des Baums.
  */
 function buildQuestions({
   accessed,
+  content,
   allNodes,
   knowledge,
   count = 5,
   random = Math.random,
   now = Date.now,
 } = {}) {
-  const rows = (accessed || []).filter(
-    (row) => String(row.titel || '').trim() && String(row.beschreibung || '').trim(),
-  );
+  const treeRows = (accessed || [])
+    .filter((row) => String(row.titel || '').trim() && String(row.beschreibung || '').trim())
+    .map((row) => ({
+      ...row,
+      contentType: 'tree',
+      contentId: String(row.treeId ?? row.id),
+      treeId: Number(row.treeId ?? row.id),
+    }));
+
+  const rawContent = (content || [])
+    .filter((row) => String(row.titel || '').trim() && String(row.beschreibung || '').trim())
+    .map((row) => ({
+      ...row,
+      contentType: row.contentType === 'erklaervideo' ? 'erklaervideo' : 'event',
+      contentId: String(row.contentId),
+    }));
+
+  const contentRows = rawContent.map((row) => ({
+    ...row,
+    distractors: rawContent.filter(
+      (other) => other.contentType === row.contentType && other.contentId !== row.contentId,
+    ),
+  }));
+
+  const rows = [...treeRows, ...contentRows];
   if (rows.length === 0) return [];
 
   const targetCount = Math.max(1, Math.min(10, Number(count) || 5));
@@ -211,27 +320,29 @@ function buildQuestions({
   const questions = [];
   const usedTypes = new Map();
 
-  // Erste Runde: je Knoten eine Frage, danach die zweite Fragerichtung.
+  // Erste Runde: je Inhalt eine Frage, danach die zweite Fragerichtung.
   for (let round = 0; round < 2 && questions.length < targetCount; round += 1) {
     for (const row of ordered) {
       if (questions.length >= targetCount) break;
-      const nodeKey = String(row.treeId ?? row.id);
-      const alreadyTypes = usedTypes.get(nodeKey) || new Set();
+      const key = `${row.contentType}:${row.contentId}`;
+      const alreadyTypes = usedTypes.get(key) || new Set();
       const types = round === 0
         ? ['title-to-description', 'description-to-title']
         : ['description-to-title', 'title-to-description'];
       const type = types.find((candidate) => !alreadyTypes.has(candidate));
       if (!type) continue;
 
-      const question = buildQuestion(
-        { ...row, id: row.treeId ?? row.id },
-        type,
-        allNodes,
-        { random, now },
-      );
+      const question = row.contentType === 'tree'
+        ? buildQuestion(
+          { ...row, id: row.treeId ?? row.id },
+          type,
+          allNodes,
+          { random, now },
+        )
+        : buildContentQuestion(row, type, allNodes, { random, now });
       if (!question) continue;
       alreadyTypes.add(type);
-      usedTypes.set(nodeKey, alreadyTypes);
+      usedTypes.set(key, alreadyTypes);
       questions.push(question);
     }
   }
@@ -239,7 +350,7 @@ function buildQuestions({
   return questions;
 }
 
-/** Prüft eine Antwort gegen das signierte Quiz-Token. */
+/** Prüft eine Antwort gegen das signierte Quiz-Token (Wissensknoten). */
 function evaluateAnswer({ token, optionId, nodesById }) {
   const payload = verifyToken(token);
   if (!payload) {
@@ -249,7 +360,8 @@ function evaluateAnswer({ token, optionId, nodesById }) {
   if (!selected) {
     return { error: 'missing_option' };
   }
-  const node = nodesById ? nodesById.get(Number(payload.nid)) : null;
+  const id = payload.nid ?? payload.id;
+  const node = nodesById ? nodesById.get(Number(id)) : null;
   if (!node) {
     return { error: 'node_not_found' };
   }
@@ -261,8 +373,39 @@ function evaluateAnswer({ token, optionId, nodesById }) {
   return {
     correct,
     correctOptionId: payload.c,
+    contentType: 'tree',
+    contentId: String(node.id),
     nodeId: Number(node.id),
     nodeTitle: node.titel,
+    explanation,
+  };
+}
+
+/** Prüft eine Antwort auf eine Event-/Erklärvideo-Frage. */
+function evaluateContentAnswer({ token, optionId, item }) {
+  const payload = verifyToken(token);
+  if (!payload) {
+    return { error: 'invalid_token' };
+  }
+  const selected = String(optionId || '').trim().toUpperCase();
+  if (!selected) {
+    return { error: 'missing_option' };
+  }
+  if (!item) {
+    return { error: 'content_not_found' };
+  }
+  const correct = selected === String(payload.c).toUpperCase();
+  const description = String(item.beschreibung || '').trim();
+  const explanation = payload.q === 'description-to-title'
+    ? `Gesucht war „${item.titel}“. ${description}`
+    : `„${item.titel}“: ${description}`;
+  return {
+    correct,
+    correctOptionId: payload.c,
+    contentType: payload.k,
+    contentId: String(payload.cid),
+    nodeId: payload.tid ? Number(payload.tid) : 0,
+    nodeTitle: item.titel,
     explanation,
   };
 }
@@ -274,8 +417,10 @@ module.exports = {
   computeKnowledge,
   matchesLevel,
   buildQuestion,
+  buildContentQuestion,
   buildQuestions,
   signToken,
   verifyToken,
   evaluateAnswer,
+  evaluateContentAnswer,
 };

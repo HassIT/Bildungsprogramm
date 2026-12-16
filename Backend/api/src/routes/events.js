@@ -4,7 +4,9 @@ const crypto = require('node:crypto');
 const express = require('express');
 const db = require('../db');
 const geocode = require('../geocode');
-const { requireAdmin } = require('../auth');
+const { resolveUser, requireAdmin, requireAuth } = require('../auth');
+const { matchTopic, canEditTopic } = require('../topics');
+const { trackContentAccess, setContentUnderstood } = require('../content_access');
 const {
   HttpError,
   asyncHandler,
@@ -23,6 +25,8 @@ const baseSelect = `
   SELECT
     e.id, e.course_id AS courseId, c.name AS courseName,
     e.title, e.description, e.thumbnail_path AS thumbnailPath,
+    e.tree_id AS treeId, e.topic_source AS topicSource,
+    e.created_by AS createdBy, t.titel AS topicTitle,
     e.location, e.address,
     e.latitude, e.longitude,
     e.start_time AS startTime, e.end_time AS endTime,
@@ -32,6 +36,7 @@ const baseSelect = `
     e.status, e.created_at AS createdAt, e.updated_at AS updatedAt
   FROM events e
   JOIN courses c ON c.id = e.course_id
+  LEFT JOIN jushua_tree t ON t.id = e.tree_id
 `;
 
 function optString(value, max = 5000) {
@@ -89,6 +94,18 @@ async function loadEvent(id) {
   return db.one(`${baseSelect} WHERE e.id = ? AND e.deleted_at IS NULL`, [id]);
 }
 
+/** Prüft und normalisiert eine optionale Wissensknoten-ID. */
+async function parseTopicId(value) {
+  if (value === null || value === '' || value === undefined) return null;
+  const id = Number.parseInt(value, 10);
+  if (!Number.isFinite(id) || id <= 0) {
+    throw new HttpError(400, 'validation_error', 'treeId muss eine positive Ganzzahl sein.');
+  }
+  const node = await db.one('SELECT id FROM jushua_tree WHERE id = ?', [id]);
+  if (!node) throw new HttpError(404, 'not_found', 'Wissensknoten nicht gefunden.');
+  return id;
+}
+
 router.get('/', asyncHandler(async (req, res) => {
   const { limit, offset } = pagination(req);
   const filters = [
@@ -124,7 +141,8 @@ router.get('/:id', asyncHandler(async (req, res) => {
   const event = await loadEvent(req.params.id);
   if (!event) throw new HttpError(404, 'not_found', 'Veranstaltung nicht gefunden.');
 
-  const [statusCounts, feedback, documents] = await Promise.all([
+  const user = await resolveUser(req);
+  const [statusCounts, feedback, documents, access] = await Promise.all([
     db.query(
       `SELECT status, COUNT(*) AS count
        FROM registrations WHERE event_id = ? GROUP BY status`,
@@ -145,10 +163,13 @@ router.get('/:id', asyncHandler(async (req, res) => {
        ORDER BY sort_order ASC, created_at ASC`,
       [event.id],
     ),
+    user ? trackContentAccess(user.id, 'event', event.id) : Promise.resolve(null),
   ]);
 
   sendData(res, {
     ...event,
+    understood: Boolean(access?.understood),
+    viewCount: Number(access?.viewCount) || 0,
     documents: documents.map((row) => ({
       ...row,
       fileSizeBytes: row.fileSizeBytes === null ? null : Number(row.fileSizeBytes),
@@ -170,8 +191,22 @@ router.post('/', requireAdmin, asyncHandler(async (req, res) => {
   const startTime = toMysqlDateTime(req.body.startTime);
   if (!startTime) throw new HttpError(400, 'validation_error', 'startTime ist erforderlich.');
 
-  const course = await db.one('SELECT id FROM courses WHERE id = ? AND deleted_at IS NULL', [courseId]);
+  const course = await db.one('SELECT id, name FROM courses WHERE id = ? AND deleted_at IS NULL', [courseId]);
   if (!course) throw new HttpError(404, 'not_found', 'Kurs nicht gefunden.');
+
+  const description = optString(req.body.description) ?? null;
+  let treeId = null;
+  let topicSource = null;
+  if (req.body.treeId !== undefined) {
+    treeId = await parseTopicId(req.body.treeId);
+    topicSource = treeId ? 'manual' : null;
+  } else {
+    const match = await matchTopic({ title, description, extra: course.name });
+    if (match) {
+      treeId = match.treeId;
+      topicSource = 'auto';
+    }
+  }
 
   const address = optString(req.body.address, 500) ?? null;
   let latitude = optNumber(req.body.latitude);
@@ -188,14 +223,18 @@ router.post('/', requireAdmin, asyncHandler(async (req, res) => {
   const id = crypto.randomUUID();
   await db.query(
     `INSERT INTO events
-      (id, course_id, title, description, location, address, latitude, longitude,
+      (id, course_id, title, description, tree_id, topic_source, created_by,
+       location, address, latitude, longitude,
        start_time, end_time, max_participants, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       courseId,
       title,
-      optString(req.body.description) ?? null,
+      description,
+      treeId,
+      topicSource,
+      req.user?.id ?? null,
       optString(req.body.location, 255) ?? null,
       address,
       latitude ?? null,
@@ -255,10 +294,34 @@ router.patch('/:id', requireAdmin, asyncHandler(async (req, res) => {
   add('end_time', toMysqlDateTime(req.body.endTime));
   add('max_participants', optInt(req.body.maxParticipants, event.maxParticipants));
   add('status', optEnum(req.body.status, EVENT_STATUS, undefined));
+  if (req.body.treeId !== undefined) {
+    const treeId = await parseTopicId(req.body.treeId);
+    add('tree_id', treeId);
+    add('topic_source', treeId ? 'manual' : null);
+  }
 
   if (updates.length) {
     params.push(event.id);
     await db.query(`UPDATE events SET ${updates.join(', ')} WHERE id = ?`, params);
+  }
+
+  // Automatische Zuordnung neu berechnen, solange keine manuelle gesetzt ist.
+  if (req.body.treeId === undefined) {
+    const current = await loadEvent(event.id);
+    if (current && current.topicSource !== 'manual') {
+      const match = await matchTopic({
+        title: current.title,
+        description: current.description,
+        extra: current.courseName,
+      });
+      const nextTreeId = match ? match.treeId : null;
+      if ((current.treeId ?? null) !== nextTreeId) {
+        await db.query(
+          'UPDATE events SET tree_id = ?, topic_source = ? WHERE id = ?',
+          [nextTreeId, nextTreeId ? 'auto' : null, event.id],
+        );
+      }
+    }
   }
 
   sendData(res, await loadEvent(event.id));
@@ -270,6 +333,54 @@ router.delete('/:id', requireAdmin, asyncHandler(async (req, res) => {
 
   await db.query('UPDATE events SET deleted_at = NOW() WHERE id = ?', [event.id]);
   res.status(204).end();
+}));
+
+
+/** Manuelle Themenzuordnung durch Erfasser, Stellvertreter oder Admin. */
+router.patch('/:id/topic', requireAuth, asyncHandler(async (req, res) => {
+  const event = await loadEvent(req.params.id);
+  if (!event) throw new HttpError(404, 'not_found', 'Veranstaltung nicht gefunden.');
+  if (req.body?.treeId === undefined) {
+    throw new HttpError(400, 'validation_error', 'treeId ist erforderlich (Zahl oder null).');
+  }
+  const allowed = await canEditTopic(req.user, {
+    createdBy: event.createdBy,
+    eventId: event.id,
+  });
+  if (!allowed) {
+    throw new HttpError(
+      403,
+      'forbidden',
+      'Nur Erfasser, Stellvertreter oder Administratoren dürfen das Thema ändern.',
+    );
+  }
+  const treeId = await parseTopicId(req.body.treeId);
+  await db.query(
+    'UPDATE events SET tree_id = ?, topic_source = ? WHERE id = ?',
+    [treeId, treeId ? 'manual' : null, event.id],
+  );
+  sendData(res, await loadEvent(event.id));
+}));
+
+/** Event als "kapiert" abhaken oder Markierung entfernen. */
+router.patch('/:id/understood', requireAuth, asyncHandler(async (req, res) => {
+  if (typeof req.body?.understood !== 'boolean') {
+    throw new HttpError(400, 'validation_error', 'understood muss true oder false sein.');
+  }
+  const event = await loadEvent(req.params.id);
+  if (!event) throw new HttpError(404, 'not_found', 'Veranstaltung nicht gefunden.');
+  const access = await setContentUnderstood(
+    req.user.id,
+    'event',
+    event.id,
+    req.body.understood,
+  );
+  sendData(res, {
+    contentType: 'event',
+    contentId: event.id,
+    understood: access.understood,
+    viewCount: access.viewCount,
+  });
 }));
 
 module.exports = router;

@@ -67,6 +67,17 @@ app.get('/', (_req, res) => {
       'PATCH /api/tree/:id/understood',
       'GET /api/challenge',
       'POST /api/challenge/answer',
+      'GET /api/groups',
+      'POST /api/groups',
+      'GET /api/groups/:id',
+      'PATCH /api/groups/:id',
+      'DELETE /api/groups/:id',
+      'POST /api/groups/:id/members',
+      'DELETE /api/groups/:id/members/:userId',
+      'PATCH /api/events/:id/topic',
+      'PATCH /api/events/:id/understood',
+      'PATCH /api/erklaervideo/:id/topic',
+      'PATCH /api/erklaervideo/:id/understood',
       'GET /api/videos',
       'GET /api/videos/:id',
       'POST /api/erklaervideo',
@@ -112,6 +123,7 @@ app.use('/api/bookings', require('./routes/bookings'));
 app.use('/api/feedback', require('./routes/feedback'));
 app.use('/api/tree', require('./routes/tree'));
 app.use('/api/challenge', require('./routes/challenge'));
+app.use('/api/groups', require('./routes/groups'));
 app.use('/api/videos', require('./routes/videos'));
 app.use('/api/materials', require('./routes/materials'));
 app.use('/api/notes', require('./routes/notes'));

@@ -358,11 +358,15 @@ async function processJob(job) {
     const size = fs.statSync(finalPath).size;
     const insert = await db.query(
       `INSERT INTO erklaervideo
-         (scheduler_id, titel, prompt, sprachtext, dateiname, thumbnail, mime_type,
+         (scheduler_id, titel, prompt, sprachtext, tree_id, topic_source, created_by,
+          dateiname, thumbnail, mime_type,
           dauer_sekunden, groesse_bytes, breite, hoehe, status)
-       VALUES (?, ?, ?, ?, ?, ?, 'video/mp4', ?, ?, ?, ?, 'fertig')
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'video/mp4', ?, ?, ?, ?, 'fertig')
        ON DUPLICATE KEY UPDATE
          titel = VALUES(titel), prompt = VALUES(prompt), sprachtext = VALUES(sprachtext),
+         tree_id = COALESCE(erklaervideo.tree_id, VALUES(tree_id)),
+         topic_source = COALESCE(erklaervideo.topic_source, VALUES(topic_source)),
+         created_by = COALESCE(erklaervideo.created_by, VALUES(created_by)),
          thumbnail = VALUES(thumbnail),
          dauer_sekunden = VALUES(dauer_sekunden), groesse_bytes = VALUES(groesse_bytes),
          breite = VALUES(breite), hoehe = VALUES(hoehe), status = 'fertig'`,
@@ -371,6 +375,9 @@ async function processJob(job) {
         job.titel || 'Erklärvideo',
         job.prompt,
         narration.text || null,
+        job.tree_id ?? null,
+        job.topic_source ?? null,
+        job.created_by ?? null,
         dateiname,
         thumbOk ? thumbnailName : null,
         info?.duration ? Number(info.duration.toFixed(2)) : Number(totalDuration.toFixed(2)),

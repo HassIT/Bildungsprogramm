@@ -13,6 +13,7 @@ const crypto = require('node:crypto');
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../auth');
+const { trackContentAccess } = require('../content_access');
 const { HttpError, asyncHandler, requireUuid, sendData } = require('../http');
 
 const router = express.Router();
@@ -135,8 +136,10 @@ router.post('/:eventId', requireAuth, asyncHandler(async (req, res) => {
          WHERE id = ?`,
         [status, existing.id],
       );
+      await trackContentAccess(req.user.id, 'event', eventId);
       return sendData(res, await loadRegistration(existing.id));
     }
+    await trackContentAccess(req.user.id, 'event', eventId);
     return sendData(res, await loadRegistration(existing.id));
   }
 
@@ -148,6 +151,7 @@ router.post('/:eventId', requireAuth, asyncHandler(async (req, res) => {
     [id, personId, eventId, status],
   );
 
+  await trackContentAccess(req.user.id, 'event', eventId);
   sendData(res.status(201), await loadRegistration(id));
 }));
 

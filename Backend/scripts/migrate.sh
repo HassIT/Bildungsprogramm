@@ -49,6 +49,7 @@ MIGRATIONS=(
     "17-event-media/schema.sql"
     "18-user-barcode/schema.sql"
     "19-wissen-challenge/schema.sql"
+    "20-challenge-topics-groups/schema.sql"
     "02-seed/seed.sql"
     "03-jushua-tree/seed.sql"
     "04-youtube/seed.sql"

@@ -8,7 +8,10 @@ const multer = require('multer');
 
 const config = require('../config');
 const db = require('../db');
+const { resolveUser, requireAuth } = require('../auth');
 const { HttpError, asyncHandler, intParam, sendData } = require('../http');
+const { matchTopic, canEditTopic } = require('../topics');
+const { trackContentAccess, setContentUnderstood } = require('../content_access');
 
 const router = express.Router();
 
@@ -128,9 +131,39 @@ function videoRow(row) {
     breite: row.breite,
     hoehe: row.hoehe,
     status: row.status,
+    treeId: row.tree_id ?? null,
+    topicSource: row.topic_source ?? null,
+    createdBy: row.created_by ?? null,
+    topicTitle: row.topic_titel ?? row.topicTitle ?? null,
+    understood: Boolean(Number(row.understood ?? 0)),
+    viewCount: Number(row.viewCount ?? row.view_count ?? 0),
     createdAt: row.created_at,
   };
 }
+
+/** Prüft und normalisiert eine optionale Wissensknoten-ID. */
+async function parseTopicId(value) {
+  if (value === null || value === '' || value === undefined) return null;
+  const id = Number.parseInt(value, 10);
+  if (!Number.isFinite(id) || id <= 0) {
+    throw new HttpError(400, 'validation_error', 'treeId muss eine positive Ganzzahl sein.');
+  }
+  const node = await db.one('SELECT id FROM jushua_tree WHERE id = ?', [id]);
+  if (!node) throw new HttpError(404, 'not_found', 'Wissensknoten nicht gefunden.');
+  return id;
+}
+
+const videoSelect = `
+  SELECT e.*, t.titel AS topic_titel,
+         COALESCE(a.view_count, 0) AS viewCount,
+         COALESCE(a.understood, 0) AS understood
+  FROM erklaervideo e
+  LEFT JOIN jushua_tree t ON t.id = e.tree_id
+  LEFT JOIN user_content_access a
+    ON a.content_type = 'erklaervideo'
+   AND a.content_id = CAST(e.id AS CHAR)
+   AND a.user_id = ?
+`;
 
 // ---------------------------------------------------------------------------
 // POST /api/erklaervideo – Auftrag anlegen (multipart/form-data)
@@ -184,10 +217,26 @@ router.post('/', uploadFields, asyncHandler(async (req, res) => {
   const titel = (typeof req.body.titel === 'string' && req.body.titel.trim())
     || prompt.split(/\r?\n/)[0].slice(0, 120);
 
+  const user = await resolveUser(req);
+  let treeId = null;
+  let topicSource = null;
+  if (req.body.treeId !== undefined) {
+    treeId = await parseTopicId(req.body.treeId);
+    topicSource = treeId ? 'manual' : null;
+  } else {
+    const match = await matchTopic({ title: titel, description: prompt });
+    if (match) {
+      treeId = match.treeId;
+      topicSource = 'auto';
+    }
+  }
+
   const result = await db.query(
-    `INSERT INTO scheduler (typ, status, fortschritt, nachricht, prompt, titel, dauer_sekunden, eingaben)
-     VALUES ('erklaervideo', 'queued', 0, 'In Warteschlange', ?, ?, ?, ?)`,
-    [prompt, titel, dauerSekunden, JSON.stringify(eingaben)],
+    `INSERT INTO scheduler
+       (typ, status, fortschritt, nachricht, prompt, titel, tree_id, topic_source,
+        created_by, dauer_sekunden, eingaben)
+     VALUES ('erklaervideo', 'queued', 0, 'In Warteschlange', ?, ?, ?, ?, ?, ?, ?)`,
+    [prompt, titel, treeId, topicSource, user?.id ?? null, dauerSekunden, JSON.stringify(eingaben)],
   );
 
   const row = await db.one('SELECT * FROM scheduler WHERE id = ?', [result.insertId]);
@@ -200,12 +249,13 @@ router.post('/', uploadFields, asyncHandler(async (req, res) => {
 // ---------------------------------------------------------------------------
 router.get('/', asyncHandler(async (req, res) => {
   const limit = intParam(req.query.limit, 50, { min: 1, max: 200 });
+  const user = await resolveUser(req);
   const rows = await db.query(
-    `SELECT * FROM erklaervideo
-     WHERE status = 'fertig'
-     ORDER BY created_at DESC, id DESC
+    `${videoSelect}
+     WHERE e.status = 'fertig'
+     ORDER BY e.created_at DESC, e.id DESC
      LIMIT ?`,
-    [limit],
+    [user?.id ?? 0, limit],
   );
   sendData(res, rows.map(videoRow));
 }));
@@ -218,9 +268,71 @@ router.get('/:id', asyncHandler(async (req, res) => {
   if (!Number.isFinite(id)) {
     throw new HttpError(400, 'validation_error', 'id muss eine positive Ganzzahl sein.');
   }
-  const row = await db.one('SELECT * FROM erklaervideo WHERE id = ?', [id]);
+  const user = await resolveUser(req);
+  const row = await db.one(`${videoSelect} WHERE e.id = ?`, [user?.id ?? 0, id]);
   if (!row) throw new HttpError(404, 'not_found', 'Erklär-Video nicht gefunden.');
-  sendData(res, videoRow(row));
+  let access = null;
+  if (user) {
+    access = await trackContentAccess(user.id, 'erklaervideo', id);
+  }
+  sendData(res, {
+    ...videoRow(row),
+    understood: Boolean(access?.understood ?? row.understood),
+    viewCount: Number(access?.viewCount ?? row.viewCount) || 0,
+  });
+}));
+
+/** Manuelle Themenzuordnung durch Erfasser, Stellvertreter oder Admin. */
+router.patch('/:id/topic', requireAuth, asyncHandler(async (req, res) => {
+  const id = intParam(req.params.id, NaN, { min: 1 });
+  if (!Number.isFinite(id)) {
+    throw new HttpError(400, 'validation_error', 'id muss eine positive Ganzzahl sein.');
+  }
+  const row = await db.one('SELECT id, created_by FROM erklaervideo WHERE id = ?', [id]);
+  if (!row) throw new HttpError(404, 'not_found', 'Erklär-Video nicht gefunden.');
+  if (req.body?.treeId === undefined) {
+    throw new HttpError(400, 'validation_error', 'treeId ist erforderlich (Zahl oder null).');
+  }
+  const allowed = await canEditTopic(req.user, { createdBy: row.created_by });
+  if (!allowed) {
+    throw new HttpError(
+      403,
+      'forbidden',
+      'Nur Erfasser, Stellvertreter oder Administratoren dürfen das Thema ändern.',
+    );
+  }
+  const treeId = await parseTopicId(req.body.treeId);
+  await db.query(
+    'UPDATE erklaervideo SET tree_id = ?, topic_source = ? WHERE id = ?',
+    [treeId, treeId ? 'manual' : null, id],
+  );
+  const updated = await db.one(`${videoSelect} WHERE e.id = ?`, [req.user.id, id]);
+  sendData(res, videoRow(updated));
+}));
+
+/** Erklärvideo als "kapiert" abhaken oder Markierung entfernen. */
+router.patch('/:id/understood', requireAuth, asyncHandler(async (req, res) => {
+  const id = intParam(req.params.id, NaN, { min: 1 });
+  if (!Number.isFinite(id)) {
+    throw new HttpError(400, 'validation_error', 'id muss eine positive Ganzzahl sein.');
+  }
+  if (typeof req.body?.understood !== 'boolean') {
+    throw new HttpError(400, 'validation_error', 'understood muss true oder false sein.');
+  }
+  const row = await db.one('SELECT id FROM erklaervideo WHERE id = ?', [id]);
+  if (!row) throw new HttpError(404, 'not_found', 'Erklär-Video nicht gefunden.');
+  const access = await setContentUnderstood(
+    req.user.id,
+    'erklaervideo',
+    id,
+    req.body.understood,
+  );
+  sendData(res, {
+    contentType: 'erklaervideo',
+    contentId: String(id),
+    understood: access.understood,
+    viewCount: access.viewCount,
+  });
 }));
 
 // ---------------------------------------------------------------------------
