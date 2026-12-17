@@ -73,11 +73,24 @@ class _EventDetailViewState extends State<EventDetailView> {
                   ? 'Geolocation und Anfahrt'
                   : 'Adresse des Termins',
             ),
-            EventMap(
-              events: [event],
-              height: 260,
-              zoom: 16,
-              onEventOpen: null,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth > 760
+                    ? 760.0
+                    : constraints.maxWidth;
+                final height = (width / 1.8).clamp(240.0, 420.0).toDouble();
+                return Center(
+                  child: SizedBox(
+                    width: width,
+                    child: EventMap(
+                      events: [event],
+                      height: height,
+                      zoom: 16,
+                      onEventOpen: null,
+                    ),
+                  ),
+                );
+              },
             ),
             _LocationCard(event: event),
             if (event.description != null &&
@@ -248,18 +261,30 @@ class _EventThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final url = context.read<EventService>().mediaUrl(event.thumbnailPath);
     if (url == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Image.network(
-          url,
-          height: 220,
-          width: double.infinity,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: AspectRatio(
+            aspectRatio: 4 / 3,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: ColoredBox(
+                color: theme.colorScheme.surfaceContainerHighest,
+                child: Image.network(
+                  url,
+                  fit: BoxFit.contain,
+                  width: double.infinity,
+                  height: double.infinity,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
     first_name      VARCHAR(100) DEFAULT NULL,
     last_name       VARCHAR(100) DEFAULT NULL,
     phone           VARCHAR(32)  DEFAULT NULL,
+    avatar_path     VARCHAR(500) DEFAULT NULL,
     role            VARCHAR(32)  NOT NULL DEFAULT 'teilnehmer',
     auth_token      VARCHAR(128) DEFAULT NULL,
     token_expires_at DATETIME   DEFAULT NULL,

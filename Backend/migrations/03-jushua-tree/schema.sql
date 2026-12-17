@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS youtube_videos (
     thumbnail_url VARCHAR(500),
     url           VARCHAR(500) NOT NULL,
     sprache       VARCHAR(10)  NOT NULL DEFAULT 'de',
+    empfohlenes_mindestalter TINYINT UNSIGNED NULL COMMENT 'Empfohlenes Mindestalter in Jahren',
     schwierigkeit VARCHAR(20)  NULL,
     CONSTRAINT fk_youtube_tree FOREIGN KEY (tree_id)
         REFERENCES jushua_tree(id) ON DELETE CASCADE,

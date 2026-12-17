@@ -200,6 +200,7 @@ function normalizeVideo(row) {
     thumbnailUrl: row.thumbnail_url,
     url: row.url,
     sprache: row.sprache,
+    empfohlenesMindestalter: row.empfohlenes_mindestalter,
     aufrufe: row.aufrufe,
     veroeffentlicht: row.veroeffentlicht,
     analyseStatus: row.analyse_status,

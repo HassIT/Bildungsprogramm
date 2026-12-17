@@ -31,6 +31,8 @@ class BildungsprogrammApp extends StatelessWidget {
         Provider<BookingService>(create: (_) => BookingService(client)),
         Provider<DeputyService>(create: (_) => DeputyService(client)),
         Provider<ChallengeService>(create: (_) => ChallengeService(client)),
+        Provider<GroupService>(create: (_) => GroupService(client)),
+        Provider<SchoolYearService>(create: (_) => SchoolYearService(client)),
         Provider<FeedbackService>(create: (_) => FeedbackService(client)),
         Provider<YouTubeChannelService>(create: (_) => YouTubeChannelService(client)),
         Provider<AuthService>(create: (_) => AuthService(client)),

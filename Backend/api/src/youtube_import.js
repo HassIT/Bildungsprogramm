@@ -91,27 +91,134 @@ const FACHA_BEGRIFFE = [
       'astronomie', 'kosmos', 'kosmologie', 'universum', 'stern', 'galaxie',
       'planet', 'schwarzes loch', 'urknall', 'teleskop', 'sonnensystem',
       'exoplanet', 'meteorit', 'supernova', 'neutronenstern', 'dunkle materie',
-      'dunkle energie', 'kosmische inflation',
+      'dunkle energie', 'kosmische inflation', 'komet', 'orbit', 'satellit',
     ],
   },
-  { fach: 'Mathematik', keywords: ['mathematik', 'algebra', 'geometrie', 'gleichung', 'funktion', 'integral', 'ableitung', 'bruch', 'vektor'] },
-  { fach: 'Chemie', keywords: ['chemie', 'molekül', 'atom', 'reaktion', 'element', 'periodensystem', 'ion', 'bindung', 'säure'] },
-  { fach: 'Biologie', keywords: ['biologie', 'zelle', 'dna', 'evolution', 'organismus', 'ökosystem', 'photosynthese', 'leben', 'gehirn'] },
+  { fach: 'Mathematik', keywords: ['mathematik', 'algebra', 'geometrie', 'gleichung', 'funktion', 'integral', 'ableitung', 'bruch', 'vektor', 'trigonometrie', 'sinus', 'kosinus', 'tangens', 'wahrscheinlichkeit'] },
+  { fach: 'Chemie', keywords: ['chemie', 'molekül', 'atom', 'reaktion', 'element', 'periodensystem', 'ion', 'bindung', 'säure', 'base', 'redox', 'mol', 'stoffmenge', 'neutralisation'] },
+  { fach: 'Biologie', keywords: ['biologie', 'zelle', 'dna', 'evolution', 'organismus', 'ökosystem', 'photosynthese', 'leben', 'gehirn', 'genetik', 'protein'] },
   { fach: 'Informatik', keywords: ['informatik', 'programmierung', 'algorithmus', 'datenstruktur', 'javascript', 'python', 'html', 'css', 'api', 'datenbank', 'computer', 'software'] },
-  { fach: 'Geschichte', keywords: ['geschichte', 'krieg', 'revolution', 'kaiser', 'dynastie', 'antike', 'mittelalter', 'nationalsozialismus'] },
-  { fach: 'Klima', keywords: ['klima', 'erde', 'wetter', 'atmosphäre', 'co2', 'erderwärmung', 'ozean'] },
-  { fach: 'Gesellschaft', keywords: ['gesellschaft', 'politik', 'demokratie', 'wirtschaft', 'sozial', 'ethik'] },
-  { fach: 'Philosophie', keywords: ['philosophie', 'glaube', 'religion', 'bewusstsein', 'ethik', 'metaphysik'] },
+  { fach: 'Geschichte', keywords: ['geschichte', 'krieg', 'revolution', 'kaiser', 'dynastie', 'antike', 'mittelalter', 'nationalsozialismus', 'gulag', 'marshallplan', 'sowjetunion', 'zar', 'epoche'] },
+  { fach: 'Klima', keywords: ['klima', 'erde', 'wetter', 'atmosphäre', 'co2', 'erderwärmung', 'ozean', 'klimawandel', 'umwelt'] },
+  { fach: 'Gesellschaft', keywords: ['gesellschaft', 'politik', 'demokratie', 'sozial', 'ethik', 'ungleichheit', 'demografie', 'demografischer', 'europa', 'eu', 'staat'] },
+  {
+    fach: 'Wirtschaft',
+    keywords: [
+      'wirtschaft', 'wirtschaftspolitik', 'konjunktur', 'inflation', 'finanz',
+      'finanzen', 'steuern', 'unternehmen', 'markt', 'handel', 'wachstum',
+      'freihandel', 'berufsbildung', 'wealth', 'growth', 'investition',
+    ],
+  },
+  { fach: 'Philosophie', keywords: ['philosophie', 'glaube', 'religion', 'bewusstsein', 'metaphysik', 'sloterdijk'] },
+  {
+    fach: 'Sprache',
+    keywords: [
+      'deutsch', 'spanisch', 'grammatik', 'rechtschreibung', 'literatur',
+      'gedicht', 'vokabeln', 'verben', 'aufsatz', 'textanalyse', 'konnektoren',
+      'literaturepochen', 'literaturepoche', 'drama', 'roman', 'sprache',
+      'redactar', 'escribir', 'indirect speech', 'reported speech',
+    ],
+  },
+  {
+    fach: 'Medizin',
+    keywords: [
+      'medizin', 'klinik', 'patient', 'krankheit', 'therapie', 'operation',
+      'arzt', 'gesundheit', 'pflege', 'diagnose', 'symptom', 'adipositas',
+      'tumor', 'karzinom', 'basaliom', 'netzhaut', 'grauer star', 'grüner star',
+      'chirurgie', 'aufklärungsvideo', 'krankheitsbild', 'stoffwechsel',
+    ],
+  },
+  {
+    fach: 'Ernährung',
+    keywords: [
+      'rezept', 'kochen', 'backen', 'zutaten', 'gericht', 'cookie', 'cheesecake',
+      'hähnchen', 'brownie', 'kuchen', 'pommes', 'soße', 'nudeln', 'vegan',
+      'ernährung', 'lebensmittel', 'limo', 'chicharrón', 'eissorte', 'eiscreme',
+      'auflauf', 'schokolade',
+    ],
+  },
+  {
+    fach: 'Sport',
+    keywords: [
+      'workout', 'training', 'trainieren', 'calisthenics', 'fitness', 'muskel',
+      'bodyweight', 'kettlebell', 'mobility', 'athletik', 'athletisch',
+      'fettverbrennung', 'krafttraining', 'kondition', 'konditionstraining',
+      'six pack', 'hiit', 'dehnen', 'sport', 'ganzkörper', 'bauchmuskel',
+      'militärtraining', 'beweglichkeit',
+    ],
+  },
+  {
+    fach: 'Kinder',
+    keywords: [
+      'vorschule', 'kikaninchen', 'kinderbuch', 'kinderserie', 'für kinder',
+      'feuerwehrmann sam', 'ab 3 jahren', 'kita', 'kindergarten', 'märchen',
+      'kindergeschichte', 'grundschule',
+    ],
+  },
+  {
+    fach: 'Basteln',
+    keywords: [
+      'basteln', 'diy', 'selber machen', 'knete', 'beton',
+      'paracord', 'kerzen', 'seife', 'stricken', 'filz', 'papier', 'malen',
+      'marmorieren', 'linolschnitt', 'besticken', 'schrumpffolie', 'tonarbeiten',
+      'töpfern', 'mosaik', 'bastelideen', 'bastel', 'verzieren', 'plusterpen',
+      'pouring', 'acrylfarbe', 'weihnachtsgeschenk', 'muttertagsgeschenk',
+    ],
+  },
+  {
+    fach: 'Holz',
+    keywords: [
+      'holz', 'holzbau', 'holzbausatz', 'holzwerk', 'holzwerkprojekt',
+      'holzprojekt', 'holzzuschnitt', 'sägen', 'bohren', 'schnitzen',
+      'drechseln', 'schreinern', 'tischlern', 'werkprojekt', 'werkzeug',
+    ],
+  },
+  {
+    fach: 'Metall',
+    keywords: ['metall', 'schweißen', 'schmieden', 'gießen', 'feilen', 'stahl', 'schleifen'],
+  },
 ];
+
+/** Zerlegt Text in kleingeschriebene Wörter (inkl. Umlaute/ß). */
+function tokenize(text) {
+  return String(text || '')
+    .toLowerCase()
+    .split(/[^a-zäöüß0-9]+/)
+    .filter(Boolean);
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Wortgrenzen-basiertes Keyword-Matching, damit kurze Begriffe wie "ion"
+ * nicht in beliebigen Wörtern (z. B. "nutrition") treffen. Deutsche
+ * Komposita wie "Quantenphysik" oder "Klimawandel" werden über Wortanfang
+ * bzw. -ende erkannt.
+ */
+function matchesKeyword(tokens, text, keyword) {
+  const kw = String(keyword || '').toLowerCase();
+  if (!kw) return false;
+  if (kw.includes(' ')) {
+    const pattern = new RegExp(`(^|[^a-zäöüß0-9])${escapeRegExp(kw)}([^a-zäöüß0-9]|$)`);
+    return pattern.test(text);
+  }
+  return tokens.some((token) => {
+    if (token === kw || token.startsWith(kw)) return true;
+    return kw.length >= 5 && token.endsWith(kw);
+  });
+}
 
 function fachFor(text) {
   const value = String(text || '').toLowerCase();
+  const tokens = tokenize(value);
   let best = null;
   let bestScore = 0;
   for (const entry of FACHA_BEGRIFFE) {
     let score = 0;
     for (const keyword of entry.keywords) {
-      if (value.includes(keyword)) score += keyword.length > 6 ? 2 : 1;
+      if (matchesKeyword(tokens, value, keyword)) score += keyword.length > 6 ? 2 : 1;
     }
     if (score > bestScore) {
       bestScore = score;
@@ -130,39 +237,112 @@ function normalizeTitle(value) {
   return String(value || '').toLowerCase().replace(/[^a-zäöüß0-9]+/g, ' ').trim();
 }
 
+/** Zuordnung bekannter Themenkanäle (Kanalname → Fach). */
+const KANAL_FACHA = [
+  { fach: 'Sport', pattern: /califit|fitness|sport/i },
+  { fach: 'Ernährung', pattern: /leckerschmecker|kochen|rezept/i },
+  { fach: 'Medizin', pattern: /uniklinik|medizin|klinik/i },
+  { fach: 'Kinder', pattern: /kikaninchen|kinder/i },
+  { fach: 'Basteln', pattern: /aduis|bastel|diy/i },
+  { fach: 'Holz', pattern: /werkkiste|holz/i },
+  { fach: 'Wirtschaft', pattern: /wirtschaft/i },
+  { fach: 'Gesellschaft', pattern: /guérot|gueurot|panoptikum/i },
+  { fach: 'Sprache', pattern: /spanisch|deutsch/i },
+  { fach: 'Chemie', pattern: /chemie/i },
+  { fach: 'Mathematik', pattern: /mathe/i },
+  { fach: 'Geschichte', pattern: /geschichte/i },
+];
+
+// Mögliche Knoten-Titel je Fach (Reihenfolge = Priorität).
+const FACH_TITLES = {
+  Physik: ['Physik', 'Kernphysik', 'Optik'],
+  Astronomie: ['Astronomie'],
+  Mathematik: ['Mathematik'],
+  Chemie: ['Chemie'],
+  Biologie: ['Biologie', 'Leben & Evolution'],
+  Informatik: ['Informatik'],
+  Geschichte: ['Geschichte', 'Gesellschaft & Politik'],
+  Klima: ['Klima & Erde', 'Klima'],
+  Gesellschaft: ['Gesellschaft & Politik', 'Gesellschaft'],
+  Wirtschaft: ['Wirtschaft', 'Gesellschaft & Politik'],
+  Philosophie: ['Philosophie & Ethik', 'Philosophie', 'Ethik'],
+  Sprache: ['Sprache & Literatur'],
+  Medizin: ['Medizin & Gesundheit'],
+  Ernährung: ['Ernährung & Kochen'],
+  Sport: ['Sport & Fitness'],
+  Kinder: ['Kinder & Vorschule'],
+  Basteln: ['Basteln & DIY'],
+  Holz: ['Holzverarbeitung'],
+  Metall: ['Metallbearbeitung'],
+};
+
+// Neue Unterthemen, falls ein Fach im Wissensbaum noch fehlt.
+const NEW_TOPICS = {
+  Biologie: { parentTitel: 'Wissenschaft', titel: 'Leben & Evolution' },
+  Klima: { parentTitel: 'Wissenschaft', titel: 'Klima & Erde' },
+  Gesellschaft: { parentTitel: 'Wissenschaft', titel: 'Gesellschaft & Politik' },
+  Philosophie: { parentTitel: 'Wissenschaft', titel: 'Philosophie & Ethik' },
+  Mathematik: { parentTitel: 'Wissenschaft', titel: 'Mathematik' },
+  Geschichte: { parentTitel: 'Wissenschaft', titel: 'Geschichte' },
+  Sprache: { parentTitel: 'Wissenschaft', titel: 'Sprache & Literatur' },
+  Medizin: { parentTitel: 'Wissenschaft', titel: 'Medizin & Gesundheit' },
+  Ernährung: { parentTitel: 'Wissenschaft', titel: 'Ernährung & Kochen' },
+  Sport: { parentTitel: 'Wissenschaft', titel: 'Sport & Fitness' },
+  Kinder: { parentTitel: 'Wissenschaft', titel: 'Kinder & Vorschule' },
+  Wirtschaft: { parentTitel: 'Gesellschaft & Politik', titel: 'Wirtschaft' },
+  Basteln: { parentTitel: 'Handwerk', titel: 'Basteln & DIY' },
+  Holz: { parentTitel: 'Handwerk', titel: 'Holzverarbeitung' },
+  Metall: { parentTitel: 'Handwerk', titel: 'Metallbearbeitung' },
+};
+
+// Empfohlenes Mindestalter in Jahren je Fach/Themenknoten.
+const MINDESTALTER_NACH_FACH = {
+  Kinder: 3,
+  'Kinder & Vorschule': 3,
+  Basteln: 8,
+  'Basteln & DIY': 8,
+  Holz: 10,
+  Holzverarbeitung: 10,
+  Metall: 10,
+  Metallbearbeitung: 10,
+  Ernährung: 12,
+  'Ernährung & Kochen': 12,
+  Geschichte: 12,
+  Sport: 14,
+  'Sport & Fitness': 14,
+  Medizin: 14,
+  'Medizin & Gesundheit': 14,
+  Wirtschaft: 14,
+  Gesellschaft: 14,
+  'Gesellschaft & Politik': 14,
+  Philosophie: 14,
+  'Philosophie & Ethik': 14,
+};
+const DEFAULT_MINDESTALTER = 10;
+
+function empfohlenesMindestalterFor(fach) {
+  if (!fach) return DEFAULT_MINDESTALTER;
+  return MINDESTALTER_NACH_FACH[fach] ?? DEFAULT_MINDESTALTER;
+}
+
+function fachForChannel(channelName) {
+  const value = String(channelName || '');
+  if (!value) return null;
+  const match = KANAL_FACHA.find((entry) => entry.pattern.test(value));
+  return match ? match.fach : null;
+}
+
 /**
  * Regelbasierter Fallback, wenn die KI nicht erreichbar ist.
  * Liefert nur bei einem klaren Treffer eine Konfidenz über der Schwelle.
  */
-function ruleAssignment(video, nodes) {
+function ruleAssignment(video, nodes, options = {}) {
   const combined = `${video.titel || ''} ${video.beschreibung || ''}`.toLowerCase();
-  const fach = fachForVideo(video);
-
-  const preferredTitles = {
-    Astronomie: ['Astronomie'],
-    Physik: ['Physik', 'Kernphysik', 'Optik'],
-    Chemie: ['Chemie'],
-    Biologie: ['Biologie', 'Leben & Evolution'],
-    Informatik: ['Informatik'],
-    Klima: ['Klima & Erde', 'Klima'],
-    Gesellschaft: ['Gesellschaft', 'Geschichte'],
-    Philosophie: ['Philosophie', 'Ethik'],
-    Mathematik: ['Mathematik'],
-    Geschichte: ['Geschichte', 'Gesellschaft'],
-  };
-
-  // Neue Unterthemen, falls der Hauptbaum das Fach noch nicht abbildet.
-  const newTopicTitles = {
-    Biologie: 'Leben & Evolution',
-    Klima: 'Klima & Erde',
-    Gesellschaft: 'Gesellschaft & Politik',
-    Philosophie: 'Philosophie & Ethik',
-    Mathematik: 'Mathematik',
-    Geschichte: 'Geschichte',
-  };
+  const channelFach = fachForChannel(options.channelName || video.kanal);
+  const fach = channelFach || fachForVideo(video);
 
   let node = null;
-  for (const title of preferredTitles[fach] || []) {
+  for (const title of FACH_TITLES[fach] || (fach ? [fach] : [])) {
     node = nodes.find((entry) => normalizeTitle(entry.titel) === normalizeTitle(title));
     if (node) break;
   }
@@ -177,12 +357,13 @@ function ruleAssignment(video, nodes) {
     : false;
 
   let newTopic = null;
-  if (!node && fach && newTopicTitles[fach]) {
+  if (!node && fach && NEW_TOPICS[fach]) {
+    const spec = NEW_TOPICS[fach];
     const parent = nodes.find(
-      (entry) => normalizeTitle(entry.titel) === 'wissenschaft' && !entry.parentId,
+      (entry) => normalizeTitle(entry.titel) === normalizeTitle(spec.parentTitel),
     );
     if (parent) {
-      newTopic = { parentId: Number(parent.id), titel: newTopicTitles[fach] };
+      newTopic = { parentId: Number(parent.id), titel: spec.titel };
     }
   }
 
@@ -229,12 +410,12 @@ async function upsertChannelVideo(channelId, channelName, video) {
   );
 }
 
-async function upsertTreeVideo(video, treeId, channelName) {
+async function upsertTreeVideo(video, treeId, channelName, mindestalter = null) {
   await db.query(
     `INSERT INTO youtube_videos
        (tree_id, video_id, titel, beschreibung, kanal, dauer, aufrufe,
-        veroeffentlicht, thumbnail_url, url, sprache)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'de')
+        veroeffentlicht, thumbnail_url, url, sprache, empfohlenes_mindestalter)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'de', ?)
      ON DUPLICATE KEY UPDATE
        tree_id = VALUES(tree_id),
        titel = VALUES(titel),
@@ -244,7 +425,8 @@ async function upsertTreeVideo(video, treeId, channelName) {
        aufrufe = VALUES(aufrufe),
        veroeffentlicht = VALUES(veroeffentlicht),
        thumbnail_url = VALUES(thumbnail_url),
-       url = VALUES(url)`,
+       url = VALUES(url),
+       empfohlenes_mindestalter = VALUES(empfohlenes_mindestalter)`,
     [
       treeId,
       video.video_id,
@@ -256,6 +438,7 @@ async function upsertTreeVideo(video, treeId, channelName) {
       dateOnly(video.veroeffentlicht),
       video.thumbnail_url || `https://i.ytimg.com/vi/${video.video_id}/hqdefault.jpg`,
       video.url || `https://www.youtube.com/watch?v=${video.video_id}`,
+      mindestalter,
     ],
   );
 }
@@ -314,11 +497,16 @@ async function applyAssignment(video, assignment, nodes, nodeCache, channelName)
     }
   }
 
+  const finalNode = finalTreeId
+    ? nodes.find((node) => Number(node.id) === Number(finalTreeId))
+    : null;
+  const mindestalter = empfohlenesMindestalterFor(fach || finalNode?.titel || null);
+
   await db.query(
     `UPDATE youtube_channel_videos
      SET analyse_status = ?, assigned_tree_id = ?, vorgeschlagener_tree_id = ?,
          zugeordnetes_fach = ?, konfidenz = ?, analyse_notiz = ?,
-         ahtext = ?, assigned_at = ?
+         ahtext = ?, assigned_at = ?, empfohlenes_mindestalter = ?
      WHERE id = ?`,
     [
       status,
@@ -329,15 +517,22 @@ async function applyAssignment(video, assignment, nodes, nodeCache, channelName)
       reason,
       (video.beschreibung || video.titel || '').slice(0, 500),
       status === 'assigned' ? new Date() : null,
+      mindestalter,
       video.id,
     ],
   );
 
   if (status === 'assigned') {
-    await upsertTreeVideo(video, finalTreeId, channelName);
+    await upsertTreeVideo(video, finalTreeId, channelName, mindestalter);
+  } else {
+    // Nicht mehr zugeordnete Videos aus dem Wissensbaum-Videobestand entfernen.
+    await db.query(
+      'DELETE FROM youtube_videos WHERE video_id = ? AND kanal = ?',
+      [video.video_id, String(channelName || video.kanal || 'YouTube').slice(0, 100)],
+    );
   }
 
-  return { status, treeId: finalTreeId };
+  return { status, treeId: finalTreeId, mindestalter };
 }
 
 async function analyzeChannel(channelId, channelName, onProgress) {
@@ -378,7 +573,7 @@ async function analyzeChannel(channelId, channelName, onProgress) {
       let assignment = results?.get(index + 1) || null;
 
       if (!assignment) {
-        assignment = ruleAssignment(video, nodes);
+        assignment = ruleAssignment(video, nodes, { channelName });
       }
 
       const outcome = await applyAssignment(video, assignment, nodes, nodeCache, channelName);
@@ -503,9 +698,12 @@ async function runImport(channelId, { limit = DEFAULT_LIMIT, onProgress } = {}) 
 module.exports = {
   runImport,
   analyzeChannel,
+  applyAssignment,
   ruleAssignment,
   fachFor,
   fachForVideo,
+  fachForChannel,
+  empfohlenesMindestalterFor,
   loadTreeNodes,
   CONFIDENCE_THRESHOLD,
   DEFAULT_LIMIT,

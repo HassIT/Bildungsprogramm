@@ -13,6 +13,7 @@ class CourseEvent {
     this.address,
     this.latitude,
     this.longitude,
+    this.distanceKm,
     this.startTime,
     this.endTime,
     this.maxParticipants = 0,
@@ -31,6 +32,7 @@ class CourseEvent {
   final String? address;
   final double? latitude;
   final double? longitude;
+  final double? distanceKm;
   final DateTime? startTime;
   final DateTime? endTime;
   final int maxParticipants;
@@ -45,6 +47,15 @@ class CourseEvent {
 
   /// Echtes Geopositions-Paar, sofern hinterlegt.
   bool get hasCoordinates => latitude != null && longitude != null;
+
+  /// Entfernung zum gewählten Suchstandort (falls vom Server berechnet).
+  String? get distanceLabel {
+    final distance = distanceKm;
+    if (distance == null) return null;
+    if (distance < 1) return '< 1 km';
+    if (distance < 10) return '${distance.toStringAsFixed(1).replaceAll('.', ',')} km';
+    return '${distance.round()} km';
+  }
 
   /// Bevorzugt die vollständige Adresse, sonst den Raum/Ort.
   String? get place => (address != null && address!.trim().isNotEmpty)
@@ -68,6 +79,7 @@ class CourseEvent {
       address: readStringOrNull(json['address']),
       latitude: readDoubleOrNull(json['latitude']),
       longitude: readDoubleOrNull(json['longitude']),
+      distanceKm: readDoubleOrNull(json['distanceKm']),
       startTime: readDate(json['startTime']),
       endTime: readDate(json['endTime']),
       maxParticipants: readInt(json['maxParticipants']),

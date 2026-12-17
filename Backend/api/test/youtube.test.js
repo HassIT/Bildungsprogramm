@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 
 const ai = require('../src/ai');
 const youtube = require('../src/youtube');
-const { fachForVideo, ruleAssignment } = require('../src/youtube_import');
+const { fachFor, fachForVideo, ruleAssignment, empfohlenesMindestalterFor } = require('../src/youtube_import');
 
 test('extractJson liest JSON aus Markdown-Blöcken', () => {
   const value = ai.extractJson('```json\n[{"nr":1,"treeId":62}]\n```');
@@ -138,4 +138,65 @@ test('Regel-Zuordnung legt fehlende Fächer unter Wissenschaft an', () => {
   assert.equal(assignment.treeId, null);
   assert.deepEqual(assignment.newTopic, { parentId: 1, titel: 'Klima & Erde' });
   assert.ok(assignment.confidence >= 0.7);
+});
+
+test('Keyword-Matching nutzt Wortgrenzen (kein Chemie-Treffer durch "nutrition")', () => {
+  assert.equal(
+    fachFor('20 Min Workout, gute nutrition und transformation'),
+    'Sport',
+  );
+  assert.notEqual(fachFor('gute nutrition und transformation'), 'Chemie');
+  assert.equal(
+    fachForVideo({
+      titel: '10 Min Kettlebell Workout | Sculpt & Shred',
+      beschreibung: 'Gesunde Ernährung und nutrition für dein Training.',
+    }),
+    'Sport',
+  );
+});
+
+test('Regel-Zuordnung berücksichtigt neue jushua_tree-Knoten', () => {
+  const nodes = [
+    { id: 1, parentId: null, titel: 'Wissenschaft', detailgrad: 0 },
+    { id: 3, parentId: null, titel: 'Handwerk', detailgrad: 0 },
+    { id: 74, parentId: 1, titel: 'Sport & Fitness', detailgrad: 1 },
+    { id: 80, parentId: 3, titel: 'Basteln & DIY', detailgrad: 1 },
+  ];
+  const sport = ruleAssignment(
+    { titel: '15 Min Calisthenics Workout zu Hause', beschreibung: 'Ohne Geräte.' },
+    nodes,
+  );
+  assert.equal(sport.treeId, 74);
+  assert.equal(sport.fach, 'Sport');
+  assert.ok(sport.confidence >= 0.7);
+
+  const basteln = ruleAssignment(
+    { titel: 'DIY Kerzen gießen und marmorieren', beschreibung: 'Einfache Anleitung.' },
+    nodes,
+  );
+  assert.equal(basteln.treeId, 80);
+  assert.equal(basteln.fach, 'Basteln');
+});
+
+test('Themenkanal steuert die Schnellauswertung', () => {
+  const nodes = [
+    { id: 1, parentId: null, titel: 'Wissenschaft', detailgrad: 0 },
+    { id: 74, parentId: 1, titel: 'Sport & Fitness', detailgrad: 1 },
+  ];
+  const assignment = ruleAssignment(
+    { titel: '20 Min Full Body Workout', beschreibung: 'Training zu Hause.' },
+    nodes,
+    { channelName: 'CaliFit Studio' },
+  );
+  assert.equal(assignment.treeId, 74);
+  assert.equal(assignment.fach, 'Sport');
+});
+
+test('empfohlenes Mindestalter wird je Fach abgeleitet', () => {
+  assert.equal(empfohlenesMindestalterFor('Kinder & Vorschule'), 3);
+  assert.equal(empfohlenesMindestalterFor('Basteln & DIY'), 8);
+  assert.equal(empfohlenesMindestalterFor('Ernährung & Kochen'), 12);
+  assert.equal(empfohlenesMindestalterFor('Sport & Fitness'), 14);
+  assert.equal(empfohlenesMindestalterFor('Medizin & Gesundheit'), 14);
+  assert.equal(empfohlenesMindestalterFor('Physik'), 10);
 });

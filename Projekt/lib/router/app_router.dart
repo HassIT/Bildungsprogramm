@@ -8,12 +8,14 @@ import '../views/courses_view.dart';
 import '../views/erklaervideo_view.dart';
 import '../views/event_detail_view.dart';
 import '../views/events_view.dart';
+import '../views/groups_view.dart';
 import '../views/home_view.dart';
 import '../views/login_view.dart';
 import '../views/person_detail_view.dart';
 import '../views/persons_view.dart';
 import '../views/profile_view.dart';
 import '../views/register_view.dart';
+import '../views/school_years_view.dart';
 import '../views/tree_detail_view.dart';
 import '../views/tree_view.dart';
 import '../views/youtube_channel_detail_view.dart';
@@ -77,6 +79,16 @@ GoRouter createAppRouter(AuthProvider auth) {
                 ),
               ),
             ],
+          ),
+          GoRoute(
+            path: '/school-years',
+            name: 'school-years',
+            builder: (context, state) => const SchoolYearsView(),
+          ),
+          GoRoute(
+            path: '/groups',
+            name: 'groups',
+            builder: (context, state) => const GroupsView(),
           ),
           GoRoute(
             path: '/events',

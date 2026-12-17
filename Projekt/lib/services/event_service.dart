@@ -13,6 +13,9 @@ class EventService {
     String? query,
     String? courseId,
     String? status,
+    double? latitude,
+    double? longitude,
+    double? radiusKm,
     int limit = 100,
   }) async {
     final rows = await _client.getList('/api/events', query: {
@@ -20,6 +23,10 @@ class EventService {
       if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
       if (courseId != null) 'courseId': courseId,
       if (status != null) 'status': status,
+      if (latitude != null && longitude != null) 'lat': latitude,
+      if (latitude != null && longitude != null) 'lng': longitude,
+      if (latitude != null && longitude != null && radiusKm != null)
+        'radiusKm': radiusKm,
       'limit': limit,
     });
     return rows

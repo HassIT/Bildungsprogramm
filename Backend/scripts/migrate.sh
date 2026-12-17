@@ -50,6 +50,9 @@ MIGRATIONS=(
     "18-user-barcode/schema.sql"
     "19-wissen-challenge/schema.sql"
     "20-challenge-topics-groups/schema.sql"
+    "21-wissensbaum-erweiterung/schema.sql"
+    "22-user-profile/schema.sql"
+    "23-schuljahre/schema.sql"
     "02-seed/seed.sql"
     "03-jushua-tree/seed.sql"
     "04-youtube/seed.sql"
@@ -58,6 +61,7 @@ MIGRATIONS=(
     "06-media/seed.sql"
     "07-geo/seed.sql"
     "08-auth/seed.sql"
+    "21-wissensbaum-erweiterung/seed.sql"
 )
 
 run_sql() {

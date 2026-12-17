@@ -2,13 +2,77 @@
 
 const express = require('express');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const multer = require('multer');
+const config = require('../config');
 const db = require('../db');
+const { requireAuth } = require('../auth');
 const { HttpError, asyncHandler, sendData } = require('../http');
 const { ensureBarcodeCode } = require('../barcode');
 
 const router = express.Router();
 
 const SALT_ROUNDS = 10;
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const AVATAR_TYPES = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
+function publicMediaPath(absPath) {
+  return path.relative(config.mediaDir, absPath).split(path.sep).join('/');
+}
+
+function removeMediaFile(relativePath) {
+  if (!relativePath) return;
+  const absPath = path.join(config.mediaDir, relativePath);
+  fs.unlink(absPath, () => {});
+}
+
+function avatarDir(userId) {
+  return path.join(config.mediaDir, 'avatars', String(userId));
+}
+
+const avatarStorage = multer.diskStorage({
+  destination(req, _file, cb) {
+    const dir = avatarDir(req.user.id);
+    fs.mkdir(dir, { recursive: true }, (err) => cb(err, dir));
+  },
+  filename(_req, file, cb) {
+    const ext = AVATAR_TYPES[file.mimetype] || '.jpg';
+    cb(null, `${crypto.randomUUID()}${ext}`);
+  },
+});
+
+const avatarUpload = multer({
+  storage: avatarStorage,
+  limits: { files: 1, fileSize: MAX_AVATAR_BYTES },
+  fileFilter(_req, file, cb) {
+    if (AVATAR_TYPES[file.mimetype]) return cb(null, true);
+    return cb(new HttpError(
+      400,
+      'invalid_file_type',
+      'Das Profilbild muss ein Bild sein (JPG, PNG, WebP oder GIF).',
+    ));
+  },
+});
+
+function uploadAvatar(req, res, next) {
+  avatarUpload.single('avatar')(req, res, (err) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError) {
+      const message = err.code === 'LIMIT_FILE_SIZE'
+        ? 'Das Profilbild ist zu groß (maximal 5 MB).'
+        : `Upload fehlgeschlagen: ${err.message}`;
+      return next(new HttpError(400, 'upload_error', message));
+    }
+    return next(err);
+  });
+}
 
 /** Hash mit Salt – gibt { hash, salt } als hex-encoded Strings zurück. */
 function hashPassword(password) {
@@ -49,7 +113,7 @@ router.post('/register', asyncHandler(async (req, res) => {
 
   const barcodeCode = await ensureBarcodeCode(result.insertId);
   const user = await db.one(
-    'SELECT id, email, first_name, last_name, phone, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE id = ?',
+    'SELECT id, email, first_name, last_name, phone, avatar_path, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE id = ?',
     [result.insertId],
   );
 
@@ -58,6 +122,7 @@ router.post('/register', asyncHandler(async (req, res) => {
       ...user,
       firstName: user.first_name,
       lastName: user.last_name,
+      avatarPath: user.avatar_path,
       barcodeCode,
       deputiesEnabled: Boolean(user.deputies_enabled),
       authToken: token,
@@ -73,7 +138,7 @@ router.post('/login', asyncHandler(async (req, res) => {
   }
 
   const user = await db.one(
-    'SELECT id, email, password_hash, password_salt, first_name, last_name, phone, role, barcode_code, deputies_enabled, auth_token, token_expires_at FROM users WHERE email = ?',
+    'SELECT id, email, password_hash, password_salt, first_name, last_name, phone, avatar_path, role, barcode_code, deputies_enabled, auth_token, token_expires_at FROM users WHERE email = ?',
     [email],
   );
   if (!user) throw new HttpError(401, 'invalid_credentials', 'E-Mail oder Passwort ist falsch.');
@@ -95,6 +160,7 @@ router.post('/login', asyncHandler(async (req, res) => {
       firstName: user.first_name,
       lastName: user.last_name,
       phone: user.phone,
+      avatarPath: user.avatar_path,
       role: user.role,
       barcodeCode,
       deputiesEnabled: Boolean(user.deputies_enabled),
@@ -108,7 +174,7 @@ router.get('/me', asyncHandler(async (req, res) => {
   if (!token) throw new HttpError(401, 'unauthenticated', 'Nicht authentifiziert.');
 
   const user = await db.one(
-    'SELECT id, email, first_name, last_name, phone, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE auth_token = ? AND token_expires_at > NOW()',
+    'SELECT id, email, first_name, last_name, phone, avatar_path, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE auth_token = ? AND token_expires_at > NOW()',
     [token],
   );
   if (!user) throw new HttpError(401, 'unauthenticated', 'Ungültiger oder abgelaufener Token.');
@@ -119,6 +185,7 @@ router.get('/me', asyncHandler(async (req, res) => {
       ...user,
       firstName: user.first_name,
       lastName: user.last_name,
+      avatarPath: user.avatar_path,
       barcodeCode,
       deputiesEnabled: Boolean(user.deputies_enabled),
     },
@@ -147,7 +214,7 @@ router.patch('/profile', asyncHandler(async (req, res) => {
   }
 
   const updated = await db.one(
-    'SELECT id, email, first_name, last_name, phone, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE id = ?',
+    'SELECT id, email, first_name, last_name, phone, avatar_path, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE id = ?',
     [user.id],
   );
   const barcodeCode = updated.barcode_code || await ensureBarcodeCode(updated.id);
@@ -157,10 +224,37 @@ router.patch('/profile', asyncHandler(async (req, res) => {
       ...updated,
       firstName: updated.first_name,
       lastName: updated.last_name,
+      avatarPath: updated.avatar_path,
       barcodeCode,
       deputiesEnabled: Boolean(updated.deputies_enabled),
     },
   });
+}));
+
+/** Profilbild hochladen (multipart: Feld `avatar`, max. 5 MB). */
+router.post('/avatar', requireAuth, uploadAvatar, asyncHandler(async (req, res) => {
+  if (!req.file) throw new HttpError(400, 'upload_error', 'Bitte ein Profilbild auswählen.');
+
+  const existing = await db.one(
+    'SELECT avatar_path AS avatarPath FROM users WHERE id = ?',
+    [req.user.id],
+  );
+  const relative = publicMediaPath(req.file.path);
+  await db.query('UPDATE users SET avatar_path = ? WHERE id = ?', [relative, req.user.id]);
+  removeMediaFile(existing?.avatarPath);
+
+  sendData(res, { avatarPath: relative });
+}));
+
+/** Profilbild entfernen. */
+router.delete('/avatar', requireAuth, asyncHandler(async (req, res) => {
+  const existing = await db.one(
+    'SELECT avatar_path AS avatarPath FROM users WHERE id = ?',
+    [req.user.id],
+  );
+  await db.query('UPDATE users SET avatar_path = NULL WHERE id = ?', [req.user.id]);
+  removeMediaFile(existing?.avatarPath);
+  res.status(204).end();
 }));
 
 router.post('/geolocation', asyncHandler(async (req, res) => {

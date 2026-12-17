@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:geolocator/geolocator.dart';
 import '../models/auth_user.dart';
+import '../models/erklaervideo.dart';
 import 'api_client.dart';
 import 'storage.dart';
 
@@ -39,6 +41,45 @@ class AuthService {
     return (position.latitude, position.longitude, position.accuracy);
   }
 
+  /// Position für Anmeldung/Registrierung: Die gerätespezifische
+  /// Standardadresse kann die automatische Geolokalisierung übersteuern oder
+  /// als Fallback dienen, wenn keine aktuelle Position ermittelt wird.
+  static Future<(double? latitude, double? longitude, double? accuracy)?> getPreferredLocation() async {
+    final fallback = await Storage.getDefaultAddress();
+    if (fallback != null && await Storage.useDefaultAddress()) {
+      return (fallback.latitude, fallback.longitude, null);
+    }
+
+    final current = await getCurrentLocation();
+    if (current != null) return current;
+
+    if (fallback != null) {
+      return (fallback.latitude, fallback.longitude, null);
+    }
+    return null;
+  }
+
+  /// Öffentliche URL für ein Profilbild (relativer Medienpfad).
+  String? mediaUrl(String? path) {
+    if (path == null || path.trim().isEmpty) return null;
+    return '${_client.baseUrl}/api/media/$path';
+  }
+
+  AuthUser _userFromJson(Map<String, dynamic> data, {String? authToken}) {
+    return AuthUser(
+      id: (data['id'] as num).toString(),
+      email: data['email'] as String,
+      firstName: data['firstName'] as String?,
+      lastName: data['lastName'] as String?,
+      phone: data['phone'] as String?,
+      avatarPath: data['avatarPath'] as String?,
+      role: data['role'] as String,
+      barcodeCode: data['barcodeCode'] as String?,
+      deputiesEnabled: data['deputiesEnabled'] != false,
+      authToken: authToken ?? data['authToken'] as String?,
+    );
+  }
+
   /// Benutzer registrieren.
   Future<AuthUser> register({
     required String email,
@@ -62,17 +103,7 @@ class AuthService {
 
     final json = await _client.post('/api/auth/register', body: data);
 
-    final user = AuthUser(
-      id: (json['id'] as num).toString(),
-      email: json['email'] as String,
-      firstName: json['firstName'] as String?,
-      lastName: json['lastName'] as String?,
-      phone: json['phone'] as String?,
-      role: json['role'] as String,
-      barcodeCode: json['barcodeCode'] as String?,
-      deputiesEnabled: json['deputiesEnabled'] != false,
-      authToken: json['authToken'] as String,
-    );
+    final user = _userFromJson(json);
 
     await Storage.saveToken(json['authToken'] as String);
     await Storage.saveUser(user.id, user.email,
@@ -99,17 +130,7 @@ class AuthService {
       'password': password,
     });
 
-    final user = AuthUser(
-      id: (data['id'] as num).toString(),
-      email: data['email'] as String,
-      firstName: data['firstName'] as String?,
-      lastName: data['lastName'] as String?,
-      phone: data['phone'] as String?,
-      role: data['role'] as String,
-      barcodeCode: data['barcodeCode'] as String?,
-      deputiesEnabled: data['deputiesEnabled'] != false,
-      authToken: data['authToken'] as String,
-    );
+    final user = _userFromJson(data);
 
     await Storage.saveToken(data['authToken'] as String);
     await Storage.saveUser(user.id, user.email,
@@ -144,17 +165,7 @@ class AuthService {
     final token = await Storage.getToken();
     final data = await _client.patch('/api/auth/profile', body: body);
 
-    final updated = AuthUser(
-      id: (data['id'] as num).toString(),
-      email: data['email'] as String,
-      firstName: data['firstName'] as String?,
-      lastName: data['lastName'] as String?,
-      phone: data['phone'] as String?,
-      role: data['role'] as String,
-      barcodeCode: data['barcodeCode'] as String?,
-      deputiesEnabled: data['deputiesEnabled'] != false,
-      authToken: token,
-    );
+    final updated = _userFromJson(data, authToken: token);
 
     await Storage.saveUser(updated.id, updated.email,
         firstName: updated.firstName, lastName: updated.lastName, phone: updated.phone, role: updated.role);
@@ -169,19 +180,30 @@ class AuthService {
 
     final data = await _client.getObject('/api/auth/me');
 
-    final user = AuthUser(
-      id: (data['id'] as num).toString(),
-      email: data['email'] as String,
-      firstName: data['firstName'] as String?,
-      lastName: data['lastName'] as String?,
-      phone: data['phone'] as String?,
-      role: data['role'] as String,
-      barcodeCode: data['barcodeCode'] as String?,
-      deputiesEnabled: data['deputiesEnabled'] != false,
-      authToken: token,
-    );
+    return _userFromJson(data, authToken: token);
+  }
 
-    return user;
+  /// Profilbild des angemeldeten Benutzers hochladen.
+  Future<AuthUser> uploadAvatar(PickedFile file) async {
+    await _client.postMultipart(
+      '/api/auth/avatar',
+      files: {
+        'avatar': [
+          MultipartFile.fromBytes(
+            file.bytes,
+            filename: file.name,
+            contentType: DioMediaType.parse(file.mimeType),
+          ),
+        ],
+      },
+    );
+    return me();
+  }
+
+  /// Profilbild des angemeldeten Benutzers entfernen.
+  Future<AuthUser> deleteAvatar() async {
+    await _client.delete('/api/auth/avatar');
+    return me();
   }
 
   /// Geolocation speichern.

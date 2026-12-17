@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/auth_user.dart';
+import '../models/erklaervideo.dart';
 import 'auth_service.dart';
 import 'storage.dart';
 
@@ -103,6 +104,22 @@ class AuthProvider extends ChangeNotifier {
       phone: phone,
       email: email,
     );
+    _user = user;
+    notifyListeners();
+    return user;
+  }
+
+  /// Lädt ein neues Profilbild für den angemeldeten Benutzer hoch.
+  Future<AuthUser> uploadAvatar(PickedFile file) async {
+    final user = await _service.uploadAvatar(file);
+    _user = user;
+    notifyListeners();
+    return user;
+  }
+
+  /// Entfernt das Profilbild des angemeldeten Benutzers.
+  Future<AuthUser> deleteAvatar() async {
+    final user = await _service.deleteAvatar();
     _user = user;
     notifyListeners();
     return user;

@@ -106,6 +106,25 @@ async function parseTopicId(value) {
   return id;
 }
 
+const DISTANCE_SQL = `(6371 * ACOS(LEAST(1, GREATEST(-1,
+  COS(RADIANS(?)) * COS(RADIANS(e.latitude)) *
+  COS(RADIANS(e.longitude) - RADIANS(?)) +
+  SIN(RADIANS(?)) * SIN(RADIANS(e.latitude))
+))))`;
+
+function parseCoordinates(rawLat, rawLng) {
+  if (rawLat === undefined && rawLng === undefined) return null;
+  const lat = Number(rawLat);
+  const lng = Number(rawLng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    throw new HttpError(400, 'validation_error', 'lat und lng müssen Zahlen sein.');
+  }
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    throw new HttpError(400, 'validation_error', 'Ungültige Koordinaten für lat/lng.');
+  }
+  return { lat, lng };
+}
+
 router.get('/', asyncHandler(async (req, res) => {
   const { limit, offset } = pagination(req);
   const filters = [
@@ -125,16 +144,55 @@ router.get('/', asyncHandler(async (req, res) => {
     });
   }
 
+  const center = parseCoordinates(req.query.lat, req.query.lng);
+  let radiusKm = null;
+  if (req.query.radiusKm !== undefined && req.query.radiusKm !== '') {
+    radiusKm = Number(req.query.radiusKm);
+    if (!Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > 2000) {
+      throw new HttpError(
+        400,
+        'validation_error',
+        'radiusKm muss eine Zahl zwischen 1 und 2000 sein.',
+      );
+    }
+  }
+  if (center) {
+    filters.push({ sql: 'e.latitude IS NOT NULL AND e.longitude IS NOT NULL', value: true });
+    if (radiusKm !== null) {
+      filters.push({
+        sql: `${DISTANCE_SQL} <= ?`,
+        value: [center.lat, center.lng, center.lat, radiusKm],
+      });
+    }
+  }
+
   const where = buildWhere(filters);
-  const [rows, countRow] = await Promise.all([
-    db.query(
+  const rowsQuery = center
+    ? db.query(
+      `SELECT sub.*,
+              ${DISTANCE_SQL.replace(/e\./g, 'sub.')} AS distanceKm
+       FROM (${baseSelect} ${where.sql}) sub
+       ORDER BY sub.startTime ASC LIMIT ? OFFSET ?`,
+      [center.lat, center.lng, center.lat, ...where.params, limit, offset],
+    )
+    : db.query(
       `${baseSelect} ${where.sql} ORDER BY e.start_time ASC LIMIT ? OFFSET ?`,
       [...where.params, limit, offset],
-    ),
+    );
+  const [rows, countRow] = await Promise.all([
+    rowsQuery,
     db.one(`SELECT COUNT(*) AS total FROM events e ${where.sql}`, where.params),
   ]);
 
-  sendData(res, rows, { total: Number(countRow.total), limit, offset });
+  const normalized = center || radiusKm !== null
+    ? rows.map((row) => ({
+      ...row,
+      distanceKm: row.distanceKm === null || row.distanceKm === undefined
+        ? null
+        : Number(row.distanceKm),
+    }))
+    : rows;
+  sendData(res, normalized, { total: Number(countRow.total), limit, offset });
 }));
 
 router.get('/:id', asyncHandler(async (req, res) => {

@@ -74,6 +74,22 @@ app.get('/', (_req, res) => {
       'DELETE /api/groups/:id',
       'POST /api/groups/:id/members',
       'DELETE /api/groups/:id/members/:userId',
+      'GET /api/school-years',
+      'GET /api/school-years/subjects',
+      'POST /api/school-years',
+      'GET /api/school-years/:id',
+      'PATCH /api/school-years/:id',
+      'DELETE /api/school-years/:id',
+      'GET /api/school-years/:id/items',
+      'POST /api/school-years/:id/items',
+      'GET /api/school-years/:id/items/:itemId',
+      'PATCH /api/school-years/:id/items/:itemId',
+      'DELETE /api/school-years/:id/items/:itemId',
+      'POST /api/school-years/:id/items/:itemId/file',
+      'DELETE /api/school-years/:id/items/:itemId/file',
+      'GET /api/school-years/:id/items/:itemId/preview',
+      'GET /api/school-years/:id/items/:itemId/quiz',
+      'POST /api/school-years/:id/items/:itemId/quiz/attempt',
       'PATCH /api/events/:id/topic',
       'PATCH /api/events/:id/understood',
       'PATCH /api/erklaervideo/:id/topic',
@@ -92,6 +108,8 @@ app.get('/', (_req, res) => {
       'POST /api/auth/login',
       'GET /api/auth/me',
       'PATCH /api/auth/profile',
+      'POST /api/auth/avatar',
+      'DELETE /api/auth/avatar',
       'POST /api/auth/geolocation',
       'POST /api/auth/logout',
       'GET /api/barcode/:code',
@@ -124,6 +142,7 @@ app.use('/api/feedback', require('./routes/feedback'));
 app.use('/api/tree', require('./routes/tree'));
 app.use('/api/challenge', require('./routes/challenge'));
 app.use('/api/groups', require('./routes/groups'));
+app.use('/api/school-years', require('./routes/school_years'));
 app.use('/api/videos', require('./routes/videos'));
 app.use('/api/materials', require('./routes/materials'));
 app.use('/api/notes', require('./routes/notes'));

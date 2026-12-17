@@ -127,6 +127,17 @@ class ApiClient {
     await _request(() => _dio.delete<dynamic>(path));
   }
 
+  /// Löscht eine Ressource und liefert die optionale Daten-Nutzlast zurück.
+  Future<Map<String, dynamic>> deleteObject(String path) async {
+    final data = await _request(() => _dio.delete<dynamic>(path));
+    if (data is Map<String, dynamic>) {
+      final object = data['data'];
+      if (object is Map<String, dynamic>) return object;
+      return const {};
+    }
+    return const {};
+  }
+
   Future<dynamic> _request(Future<Response<dynamic>> Function() call) async {
     try {
       final response = await call();

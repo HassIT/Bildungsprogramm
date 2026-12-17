@@ -9,8 +9,55 @@ class Storage {
   static const String _keyUserLastName = 'user_last_name';
   static const String _keyUserPhone = 'user_phone';
   static const String _keyUserRole = 'user_role';
+  static const String _keyDefaultAddress = 'device_default_address';
+  static const String _keyDefaultAddressLat = 'device_default_address_lat';
+  static const String _keyDefaultAddressLng = 'device_default_address_lng';
+  static const String _keyUseDefaultAddress = 'device_use_default_address';
 
   static Future<SharedPreferences> _prefs() async => SharedPreferences.getInstance();
+
+  /// Gerätespezifische Standardadresse (bleibt beim Abmelden erhalten).
+  static Future<void> saveDefaultAddress({
+    required String address,
+    required double latitude,
+    required double longitude,
+  }) async {
+    final prefs = await _prefs();
+    await prefs.setString(_keyDefaultAddress, address);
+    await prefs.setDouble(_keyDefaultAddressLat, latitude);
+    await prefs.setDouble(_keyDefaultAddressLng, longitude);
+  }
+
+  static Future<DefaultAddress?> getDefaultAddress() async {
+    final prefs = await _prefs();
+    final address = prefs.getString(_keyDefaultAddress);
+    final latitude = prefs.getDouble(_keyDefaultAddressLat);
+    final longitude = prefs.getDouble(_keyDefaultAddressLng);
+    if (address == null || address.trim().isEmpty || latitude == null || longitude == null) {
+      return null;
+    }
+    return DefaultAddress(address: address, latitude: latitude, longitude: longitude);
+  }
+
+  static Future<void> clearDefaultAddress() async {
+    final prefs = await _prefs();
+    await prefs.remove(_keyDefaultAddress);
+    await prefs.remove(_keyDefaultAddressLat);
+    await prefs.remove(_keyDefaultAddressLng);
+    await prefs.remove(_keyUseDefaultAddress);
+  }
+
+  /// true = Standardadresse übersteuert die automatische Geolokalisierung,
+  /// false = dient nur als Fallback, wenn keine Position ermittelt wird.
+  static Future<bool> useDefaultAddress() async {
+    final prefs = await _prefs();
+    return prefs.getBool(_keyUseDefaultAddress) ?? true;
+  }
+
+  static Future<void> setUseDefaultAddress(bool value) async {
+    final prefs = await _prefs();
+    await prefs.setBool(_keyUseDefaultAddress, value);
+  }
 
   static Future<void> saveToken(String token) async {
     final prefs = await _prefs();
@@ -47,4 +94,17 @@ class Storage {
     final prefs = await _prefs();
     return prefs.getString(_keyAuthToken) != null;
   }
+}
+
+/// Auf diesem Gerät gespeicherte Standardadresse inklusive Koordinaten.
+class DefaultAddress {
+  const DefaultAddress({
+    required this.address,
+    required this.latitude,
+    required this.longitude,
+  });
+
+  final String address;
+  final double latitude;
+  final double longitude;
 }

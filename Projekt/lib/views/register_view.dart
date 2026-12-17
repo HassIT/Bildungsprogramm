@@ -44,7 +44,7 @@ class _RegisterViewState extends State<RegisterView> {
 
     try {
       final auth = context.read<AuthProvider>();
-      final location = await AuthService.getCurrentLocation();
+      final location = await AuthService.getPreferredLocation();
 
       await auth.register(
             email: _emailCtrl.text.trim(),

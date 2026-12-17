@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS youtube_channel_videos (
     thumbnail_url       VARCHAR(500)  NULL,
     url                 VARCHAR(500)  NOT NULL,
     sprache             VARCHAR(10)   NOT NULL DEFAULT 'de',
+    empfohlenes_mindestalter TINYINT UNSIGNED NULL COMMENT 'Empfohlenes Mindestalter in Jahren',
     aufrufe             INT UNSIGNED  NULL,
     veroeffentlicht     DATETIME      NULL,
 

@@ -9,11 +9,13 @@ class AppShell extends StatelessWidget {
   static const _paths = [
     '/',
     '/courses',
+    '/school-years',
     '/events',
     '/tree',
     '/challenge',
     '/erklaervideo',
     '/persons',
+    '/groups',
     '/youtube-channel',
     '/profile',
   ];
@@ -21,24 +23,28 @@ class AppShell extends StatelessWidget {
   static const _destinations = [
     (icon: Icons.dashboard_outlined, selected: Icons.dashboard, label: 'Start'),
     (icon: Icons.school_outlined, selected: Icons.school, label: 'Kurse'),
+    (icon: Icons.calendar_month_outlined, selected: Icons.calendar_month, label: 'Schuljahre'),
     (icon: Icons.event_outlined, selected: Icons.event, label: 'Events'),
     (icon: Icons.account_tree_outlined, selected: Icons.account_tree, label: 'Wissen'),
     (icon: Icons.quiz_outlined, selected: Icons.quiz, label: 'Wissen-Challenge'),
     (icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome, label: 'Erklärvideo'),
     (icon: Icons.people_outline, selected: Icons.people, label: 'Personen'),
+    (icon: Icons.groups_outlined, selected: Icons.groups, label: 'Lerngruppen'),
     (icon: Icons.video_library_outlined, selected: Icons.video_library, label: 'YouTube-Kanal'),
     (icon: Icons.person_outline, selected: Icons.person, label: 'Profil'),
   ];
 
   int _indexFor(String location) {
     if (location.startsWith('/courses')) return 1;
-    if (location.startsWith('/events')) return 2;
-    if (location.startsWith('/tree')) return 3;
-    if (location.startsWith('/challenge')) return 4;
-    if (location.startsWith('/erklaervideo')) return 5;
-    if (location.startsWith('/persons')) return 6;
-    if (location.startsWith('/youtube-channel')) return 7;
-    if (location.startsWith('/profile')) return 8;
+    if (location.startsWith('/school-years')) return 2;
+    if (location.startsWith('/events')) return 3;
+    if (location.startsWith('/tree')) return 4;
+    if (location.startsWith('/challenge')) return 5;
+    if (location.startsWith('/erklaervideo')) return 6;
+    if (location.startsWith('/persons')) return 7;
+    if (location.startsWith('/groups')) return 8;
+    if (location.startsWith('/youtube-channel')) return 9;
+    if (location.startsWith('/profile')) return 10;
     return 0;
   }
 

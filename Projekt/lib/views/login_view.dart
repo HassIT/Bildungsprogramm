@@ -37,8 +37,8 @@ class _LoginViewState extends State<LoginView> {
 
     try {
       final auth = context.read<AuthProvider>();
-      // Geolocation erfassen (optional, Fehler werden ignoriert)
-      final location = await AuthService.getCurrentLocation();
+      // Standardadresse (falls gesetzt) bzw. aktuelle Position ermitteln
+      final location = await AuthService.getPreferredLocation();
 
       await auth.login(
             email: _emailCtrl.text.trim(),

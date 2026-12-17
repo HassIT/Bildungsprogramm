@@ -17,16 +17,19 @@ class ChallengeView extends StatefulWidget {
 
 class _ChallengeViewState extends State<ChallengeView> {
   late Future<ChallengeOverview> _future;
+  late Future<List<LearningGroup>> _groupsFuture;
+  String? _groupId;
   int _session = 0;
 
   @override
   void initState() {
     super.initState();
+    _groupsFuture = context.read<GroupService>().fetchGroups();
     _future = _load();
   }
 
   Future<ChallengeOverview> _load() =>
-      context.read<ChallengeService>().fetchChallenge();
+      context.read<ChallengeService>().fetchChallenge(groupId: _groupId);
 
   void _reload() {
     setState(() {
@@ -48,14 +51,64 @@ class _ChallengeViewState extends State<ChallengeView> {
           ),
         ],
       ),
-      body: AsyncView<ChallengeOverview>(
-        future: _future,
-        onRetry: _reload,
-        builder: (context, overview) => _ChallengeSession(
-          key: ValueKey(_session),
-          overview: overview,
-          onRestart: _reload,
-        ),
+      body: Column(
+        children: [
+          FutureBuilder<List<LearningGroup>>(
+            future: _groupsFuture,
+            builder: (context, snapshot) {
+              final groups = snapshot.data ?? const <LearningGroup>[];
+              if (groups.isEmpty) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    const Icon(Icons.groups_outlined),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: DropdownButtonFormField<String?>(
+                        key: ValueKey('challenge-group-$_groupId'),
+                        initialValue: _groupId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Lerngruppe für die Challenge',
+                        ),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('Nur mein Wissenstand'),
+                          ),
+                          for (final group in groups)
+                            DropdownMenuItem<String?>(
+                              value: group.id,
+                              child: Text(
+                                '${group.name} (${group.memberCount} Mitglieder)',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          setState(() => _groupId = value);
+                          _reload();
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          Expanded(
+            child: AsyncView<ChallengeOverview>(
+              future: _future,
+              onRetry: _reload,
+              builder: (context, overview) => _ChallengeSession(
+                key: ValueKey(_session),
+                overview: overview,
+                onRestart: _reload,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

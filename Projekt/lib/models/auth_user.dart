@@ -6,6 +6,7 @@ class AuthUser {
     this.firstName,
     this.lastName,
     this.phone,
+    this.avatarPath,
     this.role = 'teilnehmer',
     this.barcodeCode,
     this.deputiesEnabled = true,
@@ -17,6 +18,7 @@ class AuthUser {
   final String? firstName;
   final String? lastName;
   final String? phone;
+  final String? avatarPath;
   final String role;
   final String? barcodeCode;
   final bool deputiesEnabled;
@@ -33,6 +35,7 @@ class AuthUser {
         'firstName': firstName,
         'lastName': lastName,
         'phone': phone,
+        'avatarPath': avatarPath,
         'role': role,
         'barcodeCode': barcodeCode,
         'deputiesEnabled': deputiesEnabled,

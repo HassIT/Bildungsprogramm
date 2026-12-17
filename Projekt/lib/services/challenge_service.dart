@@ -7,10 +7,13 @@ class ChallengeService {
 
   final ApiClient _client;
 
-  Future<ChallengeOverview> fetchChallenge({int count = 5}) async {
+  Future<ChallengeOverview> fetchChallenge({int count = 5, String? groupId}) async {
     final json = await _client.getObject(
       '/api/challenge',
-      query: {'count': count},
+      query: {
+        'count': count,
+        if (groupId != null && groupId.isNotEmpty) 'groupId': groupId,
+      },
     );
     return ChallengeOverview.fromJson(json);
   }
