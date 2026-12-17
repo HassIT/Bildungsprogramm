@@ -56,7 +56,7 @@ Bildungsprogramm/
 │   ├── migrations/             # Datenbank-Migrationen (in Reihenfolge anwenden)
 │   │   ├── 01-schema/          # Kern-Tabellen
 │   │   ├── 02-seed/            # Beispieldaten (Kurse, Personen, Events)
-│   │   ├── 03-jushua-tree/     # Wissensbaum: Schema + Seed
+│   │   ├── 03-joshua-tree/     # Wissensbaum: Schema + Seed
 │   │   ├── 04-youtube/         # YouTube-Videos zum Wissensbaum
 │   │   ├── 05-content/         # Beschreibungen + Transkripte
 │   │   ├── 06-media/           # Lernclip-URLs (über /api/media)
@@ -294,18 +294,19 @@ Vollständige Referenz: [Backend/api/README.md](Backend/api/README.md).
 
 `scripts/migrate.sh` wendet automatisch in dieser Reihenfolge an:
 
-1. `01-schema/schema.sql`
-2. `03-jushua-tree/schema.sql`
-3. `08-auth/schema.sql`
-4. `09-bookings/schema.sql`
-5. `11-erklaervideo/schema.sql`
-6. `02-seed/seed.sql`
-7. `03-jushua-tree/seed.sql`
-8. `04-youtube/seed.sql`
-9. `05-content/seed.sql`
-10. `06-media/seed.sql`
-11. `07-geo/seed.sql`
-12. `08-auth/seed.sql`
+1. `00-joshua-tree-rename/schema.sql` (benennt bestehende `jushua_tree` → `joshua_tree` um)
+2. `01-schema/schema.sql`
+3. `03-joshua-tree/schema.sql`
+4. `08-auth/schema.sql`
+5. `09-bookings/schema.sql`
+6. `11-erklaervideo/schema.sql`
+7. `02-seed/seed.sql`
+8. `03-joshua-tree/seed.sql`
+9. `04-youtube/seed.sql`
+10. `05-content/seed.sql`
+11. `06-media/seed.sql`
+12. `07-geo/seed.sql`
+13. `08-auth/seed.sql`
 
 Alle Skripte sind idempotent (`INSERT IGNORE` mit festen UUIDs) und können erneut laufen.
 
@@ -322,7 +323,7 @@ Alle Skripte sind idempotent (`INSERT IGNORE` mit festen UUIDs) und können erne
 | `feedbacks` | Bewertungen und Feedback |
 | `activity_log` | Aktivitäts-Protokoll |
 | `system_config` | System-Einstellungen |
-| `jushua_tree` | Rekursiver Wissens-Baum (Wissenschaft, Technik, Handwerk) |
+| `joshua_tree` | Rekursiver Wissens-Baum (Wissenschaft, Technik, Handwerk) |
 | `mime_references` | Medien-Typen (Video, PDF, Audio, etc.) |
 | `community_notes` | Community-Anmerkungen & Qualitätsprüfung |
 | `course_bookings` | Kurs-Buchungen angemeldeter Benutzer |

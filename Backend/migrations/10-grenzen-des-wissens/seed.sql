@@ -9,7 +9,7 @@
 SET NAMES utf8mb4;
 
 -- Wissensknoten -------------------------------------------------------------
-INSERT INTO jushua_tree (id, parent_id, detailgrad, status, titel, beschreibung, schwierigkeit, lernzeit_min, voraussetzung_id, mime_id) VALUES
+INSERT INTO joshua_tree (id, parent_id, detailgrad, status, titel, beschreibung, schwierigkeit, lernzeit_min, voraussetzung_id, mime_id) VALUES
 (60, NULL, 0, 'geprueft', 'Grenzen des Wissens', 'YouTube-Kanal von Prof. Gerd Ganteför: 137 Videos, nach Themen sortiert – von Urknall und Dunkler Materie über Klima und Evolution bis zu Gesellschaft, KI und Glaube.', NULL, 4926, NULL, NULL),
 (61, 60, 1, 'geprueft', 'Kosmologie & Astrophysik', 'Urknall, Dunkle Materie, Schwarze Löcher, Galaxien, Neutrinos und die Suche nach außerirdischem Leben.', NULL, 1299, NULL, NULL),
 (62, 60, 1, 'geprueft', 'Physik & Relativität', 'Zeit, Relativität, Quantenphysik, Schwerkraft, Elementarteilchen und Einsteins Weltformel.', NULL, 836, NULL, NULL),

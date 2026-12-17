@@ -8,9 +8,9 @@
 SET NAMES utf8mb4;
 
 -- ---------------------------------------------------------------------------
--- Fehlende Themenzweige im jushua_tree
+-- Fehlende Themenzweige im joshua_tree
 -- ---------------------------------------------------------------------------
-INSERT IGNORE INTO jushua_tree
+INSERT IGNORE INTO joshua_tree
     (id, parent_id, detailgrad, status, titel, beschreibung, schwierigkeit, lernzeit_min, voraussetzung_id, mime_id)
 VALUES
 -- Wissenschaftliche Themen ohne eigenen Knoten
@@ -28,7 +28,7 @@ VALUES
 -- Empfohlenes Mindestalter für bestehende Videos (nur leere Werte)
 -- ---------------------------------------------------------------------------
 UPDATE youtube_channel_videos v
-JOIN jushua_tree t ON t.id = v.assigned_tree_id
+JOIN joshua_tree t ON t.id = v.assigned_tree_id
 SET v.empfohlenes_mindestalter = CASE
     WHEN t.titel = 'Kinder & Vorschule' THEN 3
     WHEN t.titel = 'Basteln & DIY' THEN 8
@@ -44,7 +44,7 @@ SET empfohlenes_mindestalter = 10
 WHERE empfohlenes_mindestalter IS NULL;
 
 UPDATE youtube_videos v
-JOIN jushua_tree t ON t.id = v.tree_id
+JOIN joshua_tree t ON t.id = v.tree_id
 SET v.empfohlenes_mindestalter = CASE
     WHEN t.titel = 'Kinder & Vorschule' THEN 3
     WHEN t.titel = 'Basteln & DIY' THEN 8

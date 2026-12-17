@@ -1,10 +1,10 @@
 -- =============================================================================
--- Jushua-Tree: Wissens-Baum – Schema
+-- Joshua-Tree: Wissens-Baum – Schema
 -- =============================================================================
 -- Rekursiver Wissensbaum mit MIME-Referenzen, YouTube-Videos und
 -- Community-Notizen. Zielsystem: MariaDB >= 11.4.
 --
--- Wichtig: mime_references wird zuerst erstellt, weil jushua_tree darauf
+-- Wichtig: mime_references wird zuerst erstellt, weil joshua_tree darauf
 -- per Fremdschlüssel verweist.
 -- =============================================================================
 
@@ -23,9 +23,9 @@ CREATE TABLE IF NOT EXISTS mime_references (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
--- Jushua-Tree (Wissens-Baum)
+-- Joshua-Tree (Wissens-Baum)
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS jushua_tree (
+CREATE TABLE IF NOT EXISTS joshua_tree (
     id               INT          PRIMARY KEY,
     parent_id        INT          NULL,
     detailgrad       TINYINT      NOT NULL DEFAULT 0
@@ -42,9 +42,9 @@ CREATE TABLE IF NOT EXISTS jushua_tree (
     created_at       TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
     updated_at       TIMESTAMP    DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_tree_parent FOREIGN KEY (parent_id)
-        REFERENCES jushua_tree(id) ON DELETE SET NULL,
+        REFERENCES joshua_tree(id) ON DELETE SET NULL,
     CONSTRAINT fk_tree_voraussetzung FOREIGN KEY (voraussetzung_id)
-        REFERENCES jushua_tree(id) ON DELETE SET NULL,
+        REFERENCES joshua_tree(id) ON DELETE SET NULL,
     CONSTRAINT fk_tree_mime FOREIGN KEY (mime_id)
         REFERENCES mime_references(id) ON DELETE SET NULL,
     INDEX idx_tree_parent (parent_id),
@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS community_notes (
     notiz_text  TEXT         NOT NULL,
     verifiziert BOOLEAN      DEFAULT FALSE,
     CONSTRAINT fk_notes_tree FOREIGN KEY (tree_id)
-        REFERENCES jushua_tree(id) ON DELETE CASCADE,
+        REFERENCES joshua_tree(id) ON DELETE CASCADE,
     INDEX idx_notes_tree (tree_id),
     INDEX idx_notes_kategorie (kategorie),
     INDEX idx_notes_autor (autor)
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS youtube_videos (
     empfohlenes_mindestalter TINYINT UNSIGNED NULL COMMENT 'Empfohlenes Mindestalter in Jahren',
     schwierigkeit VARCHAR(20)  NULL,
     CONSTRAINT fk_youtube_tree FOREIGN KEY (tree_id)
-        REFERENCES jushua_tree(id) ON DELETE CASCADE,
+        REFERENCES joshua_tree(id) ON DELETE CASCADE,
     UNIQUE KEY unique_video (video_id),
     INDEX idx_yt_tree (tree_id),
     INDEX idx_yt_sprache (sprache),

@@ -35,7 +35,7 @@ def db_rows() -> list[tuple[str, str, str, str, str, str]]:
     query = (
         "SELECT v.id, v.titel, COALESCE(v.beschreibung, ''), v.kanal, "
         "COALESCE(v.dauer, ''), t.titel "
-        "FROM youtube_videos v JOIN jushua_tree t ON t.id = v.tree_id "
+        "FROM youtube_videos v JOIN joshua_tree t ON t.id = v.tree_id "
         "ORDER BY v.id"
     )
     result = subprocess.run(

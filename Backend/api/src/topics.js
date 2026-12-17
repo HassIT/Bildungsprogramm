@@ -63,7 +63,7 @@ async function loadNodes(force = false) {
   const nodes = await db.query(
     `SELECT id, parent_id AS parentId, titel, beschreibung, schwierigkeit,
             COALESCE(detailgrad, 0) AS detailgrad
-     FROM jushua_tree`,
+     FROM joshua_tree`,
   );
   cache = { at: now, nodes };
   return nodes;

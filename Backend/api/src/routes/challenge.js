@@ -53,7 +53,7 @@ async function loadTreeAccesses(userIds) {
             MAX(a.understood) AS understood,
             COUNT(DISTINCT a.user_id) AS userCount
      FROM user_tree_access a
-     JOIN jushua_tree t ON t.id = a.tree_id
+     JOIN joshua_tree t ON t.id = a.tree_id
      WHERE a.user_id IN (${marks})
      GROUP BY a.tree_id, t.titel, t.beschreibung, t.schwierigkeit
      ORDER BY MAX(a.last_accessed_at) DESC`,
@@ -83,7 +83,7 @@ async function loadContentAccesses(userIds) {
      LEFT JOIN erklaervideo v
        ON ca.content_type = 'erklaervideo' AND ca.content_id = CAST(v.id AS CHAR) COLLATE utf8mb4_unicode_ci
        AND v.status = 'fertig'
-     LEFT JOIN jushua_tree t ON t.id = COALESCE(e.tree_id, v.tree_id)
+     LEFT JOIN joshua_tree t ON t.id = COALESCE(e.tree_id, v.tree_id)
      WHERE ca.user_id IN (${marks})
        AND (e.id IS NOT NULL OR v.id IS NOT NULL)
      GROUP BY ca.content_type, ca.content_id, e.title, v.titel, e.description,
@@ -111,7 +111,7 @@ router.get('/', requireAuth, asyncHandler(async (req, res) => {
   const [accesses, contentAccesses, allNodes] = await Promise.all([
     loadTreeAccesses(userIds),
     loadContentAccesses(userIds),
-    db.query('SELECT id, titel, beschreibung, schwierigkeit FROM jushua_tree'),
+    db.query('SELECT id, titel, beschreibung, schwierigkeit FROM joshua_tree'),
   ]);
 
   const normalizedTree = accesses.map((row) => ({
@@ -186,7 +186,7 @@ router.post('/answer', requireAuth, asyncHandler(async (req, res) => {
     result = evaluateContentAnswer({ token: trimmedToken, optionId, item });
   } else {
     const node = await db.one(
-      'SELECT id, titel, beschreibung FROM jushua_tree WHERE id = ?',
+      'SELECT id, titel, beschreibung FROM joshua_tree WHERE id = ?',
       [payload.nid ?? payload.id],
     );
     if (!node) {

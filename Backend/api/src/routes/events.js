@@ -36,7 +36,7 @@ const baseSelect = `
     e.status, e.created_at AS createdAt, e.updated_at AS updatedAt
   FROM events e
   JOIN courses c ON c.id = e.course_id
-  LEFT JOIN jushua_tree t ON t.id = e.tree_id
+  LEFT JOIN joshua_tree t ON t.id = e.tree_id
 `;
 
 function optString(value, max = 5000) {
@@ -101,7 +101,7 @@ async function parseTopicId(value) {
   if (!Number.isFinite(id) || id <= 0) {
     throw new HttpError(400, 'validation_error', 'treeId muss eine positive Ganzzahl sein.');
   }
-  const node = await db.one('SELECT id FROM jushua_tree WHERE id = ?', [id]);
+  const node = await db.one('SELECT id FROM joshua_tree WHERE id = ?', [id]);
   if (!node) throw new HttpError(404, 'not_found', 'Wissensknoten nicht gefunden.');
   return id;
 }

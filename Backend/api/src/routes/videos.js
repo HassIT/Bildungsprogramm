@@ -23,7 +23,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
        v.url, v.sprache, v.schwierigkeit, v.aufrufe, v.veroeffentlicht,
        t.titel AS treeTitel
      FROM youtube_videos v
-     JOIN jushua_tree t ON t.id = v.tree_id
+     JOIN joshua_tree t ON t.id = v.tree_id
      WHERE v.id = ?`,
     [req.params.id],
   );

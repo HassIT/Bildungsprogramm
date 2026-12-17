@@ -13,7 +13,7 @@ const baseSelect = `
     n.notiz_text AS notizText, n.verifiziert,
     t.titel AS treeTitel
   FROM community_notes n
-  JOIN jushua_tree t ON t.id = n.tree_id
+  JOIN joshua_tree t ON t.id = n.tree_id
 `;
 
 router.get('/', asyncHandler(async (req, res) => {

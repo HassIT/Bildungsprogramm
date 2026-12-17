@@ -32,7 +32,7 @@ router.get('/stats', asyncHandler(async (_req, res) => {
     db.one('SELECT COUNT(*) AS count FROM courses WHERE deleted_at IS NULL'),
     db.one('SELECT COUNT(*) AS count FROM events WHERE deleted_at IS NULL AND start_time >= NOW()'),
     db.one('SELECT COUNT(*) AS count FROM persons WHERE deleted_at IS NULL'),
-    db.one('SELECT COUNT(*) AS count FROM jushua_tree'),
+    db.one('SELECT COUNT(*) AS count FROM joshua_tree'),
     db.one('SELECT COUNT(*) AS count FROM youtube_videos'),
     db.one('SELECT COUNT(*) AS count FROM community_notes'),
     db.one('SELECT COUNT(*) AS count FROM registrations'),

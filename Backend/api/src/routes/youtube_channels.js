@@ -114,8 +114,8 @@ router.get('/:id/videos', asyncHandler(async (req, res) => {
   const videos = await db.query(
     `SELECT v.*, t.titel AS assigned_tree_titel, s.titel AS proposed_tree_titel
      FROM youtube_channel_videos v
-     LEFT JOIN jushua_tree t ON t.id = v.assigned_tree_id
-     LEFT JOIN jushua_tree s ON s.id = v.vorgeschlagener_tree_id
+     LEFT JOIN joshua_tree t ON t.id = v.assigned_tree_id
+     LEFT JOIN joshua_tree s ON s.id = v.vorgeschlagener_tree_id
      WHERE v.kanal_id = ?
      ORDER BY v.veroeffentlicht DESC
      LIMIT ? OFFSET ?`,
@@ -140,8 +140,8 @@ function loadVideos(channelId) {
   return db.query(
     `SELECT v.*, t.titel AS assigned_tree_titel, s.titel AS proposed_tree_titel
      FROM youtube_channel_videos v
-     LEFT JOIN jushua_tree t ON t.id = v.assigned_tree_id
-     LEFT JOIN jushua_tree s ON s.id = v.vorgeschlagener_tree_id
+     LEFT JOIN joshua_tree t ON t.id = v.assigned_tree_id
+     LEFT JOIN joshua_tree s ON s.id = v.vorgeschlagener_tree_id
      WHERE v.kanal_id = ?
      ORDER BY v.veroeffentlicht DESC`,
     [channelId],

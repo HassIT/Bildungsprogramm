@@ -219,7 +219,7 @@ async function parseTreeId(value) {
   if (!Number.isFinite(id) || id <= 0) {
     throw new HttpError(400, 'validation_error', 'treeId muss eine positive Ganzzahl sein.');
   }
-  const node = await db.one('SELECT id FROM jushua_tree WHERE id = ?', [id]);
+  const node = await db.one('SELECT id FROM joshua_tree WHERE id = ?', [id]);
   if (!node) throw new HttpError(404, 'not_found', 'Fach im Wissensbaum nicht gefunden.');
   return id;
 }
@@ -325,7 +325,7 @@ async function loadItem(yearId, itemId, withCorrect = false) {
             (SELECT COUNT(*) FROM school_year_quiz_questions q WHERE q.item_id = i.id)
               AS quiz_question_count
      FROM school_year_items i
-     LEFT JOIN jushua_tree t ON t.id = i.tree_id
+     LEFT JOIN joshua_tree t ON t.id = i.tree_id
      WHERE i.id = ? AND i.school_year_id = ? AND i.deleted_at IS NULL`,
     [itemId, yearId],
   );
@@ -420,8 +420,8 @@ router.get('/', requireAuth, asyncHandler(async (_req, res) => {
 router.get('/subjects', requireAuth, asyncHandler(async (_req, res) => {
   const rows = await db.query(
     `SELECT t.id, t.titel, t.parent_id, p.titel AS parent_titel, t.beschreibung
-     FROM jushua_tree t
-     JOIN jushua_tree p ON p.id = t.parent_id
+     FROM joshua_tree t
+     JOIN joshua_tree p ON p.id = t.parent_id
      WHERE p.parent_id IS NULL
      ORDER BY p.titel ASC, t.titel ASC`,
   );
@@ -538,7 +538,7 @@ router.get('/:id/items', requireAuth, asyncHandler(async (req, res) => {
             (SELECT COUNT(*) FROM school_year_quiz_questions q WHERE q.item_id = i.id)
               AS quiz_question_count
      FROM school_year_items i
-     LEFT JOIN jushua_tree t ON t.id = i.tree_id
+     LEFT JOIN joshua_tree t ON t.id = i.tree_id
      WHERE ${where.join(' AND ')}
      ORDER BY t.titel ASC, i.content_type ASC, i.title ASC`,
     params,

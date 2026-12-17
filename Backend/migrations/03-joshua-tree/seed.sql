@@ -1,5 +1,5 @@
 -- =============================================================================
--- Jushua-Tree: Seed-Daten
+-- Joshua-Tree: Seed-Daten
 -- =============================================================================
 -- Wissensbaum: Wissenschaft, Technik, Handwerk
 -- MIME-Typen, Wissensknoten und Community-Notizen.
@@ -20,9 +20,9 @@ INSERT IGNORE INTO mime_references (id, mime_type, dateiendung, medienkategorie,
 ('M06', 'audio/mpeg',       '.mp3',  'Audio',         'Podcasts, Hörbeiträge und Sprachaufnahmen.');
 
 -- ---------------------------------------------------------------------------
--- Jushua-Tree: Wurzelknoten
+-- Joshua-Tree: Wurzelknoten
 -- ---------------------------------------------------------------------------
-INSERT IGNORE INTO jushua_tree (id, parent_id, detailgrad, status, titel, beschreibung, schwierigkeit, lernzeit_min, voraussetzung_id, mime_id) VALUES
+INSERT IGNORE INTO joshua_tree (id, parent_id, detailgrad, status, titel, beschreibung, schwierigkeit, lernzeit_min, voraussetzung_id, mime_id) VALUES
 -- Wissenschaft
 (1,  NULL, 0, 'geprueft', 'Wissenschaft',        'Grundlagenforschung, Theorie und systematische Erkenntnisgewinnung.', NULL, NULL, NULL, NULL),
 (10, 1,    1, 'geprueft', 'Physik',              'Lehre von den grundlegenden Phänomenen der Natur.',                   NULL, NULL, NULL, NULL),
@@ -37,9 +37,9 @@ INSERT IGNORE INTO jushua_tree (id, parent_id, detailgrad, status, titel, beschr
 (34, 3,    1, 'geprueft', 'Metallbearbeitung',   'Spanende und umformende Bearbeitung von Metallen.',                   NULL, NULL, NULL, NULL);
 
 -- ---------------------------------------------------------------------------
--- Jushua-Tree: Themengebiete (Detailgrad 2)
+-- Joshua-Tree: Themengebiete (Detailgrad 2)
 -- ---------------------------------------------------------------------------
-INSERT IGNORE INTO jushua_tree (id, parent_id, detailgrad, status, titel, beschreibung, schwierigkeit, lernzeit_min, voraussetzung_id, mime_id) VALUES
+INSERT IGNORE INTO joshua_tree (id, parent_id, detailgrad, status, titel, beschreibung, schwierigkeit, lernzeit_min, voraussetzung_id, mime_id) VALUES
 -- Physik
 (11, 10, 2, 'geprueft', 'Mechanik',                 'Bewegung von Körpern und Wirkung von Kräften.',            NULL, NULL, NULL, NULL),
 (18, 10, 2, 'geprueft', 'Thermodynamik',            'Wärmelehre, Energie und Zustandsgrößen.',                  NULL, NULL, NULL, NULL),
@@ -71,9 +71,9 @@ INSERT IGNORE INTO jushua_tree (id, parent_id, detailgrad, status, titel, beschr
 (45, 34, 2, 'geprueft', 'Gießen, Schmieden & Wärmebehandlung', 'Urformen, Umformen und Gefügeveränderung von Metall.', NULL, NULL, NULL, NULL);
 
 -- ---------------------------------------------------------------------------
--- Jushua-Tree: Lerneinheiten (Detailgrad 3)
+-- Joshua-Tree: Lerneinheiten (Detailgrad 3)
 -- ---------------------------------------------------------------------------
-INSERT IGNORE INTO jushua_tree (id, parent_id, detailgrad, status, titel, beschreibung, schwierigkeit, lernzeit_min, voraussetzung_id, mime_id) VALUES
+INSERT IGNORE INTO joshua_tree (id, parent_id, detailgrad, status, titel, beschreibung, schwierigkeit, lernzeit_min, voraussetzung_id, mime_id) VALUES
 -- Mechanik
 (12, 11, 3, 'geprueft',    'Newtonsche Gesetze (Skript)', 'Einführung in die drei Grundgesetze der Bewegung.',                       'basis',           30, NULL, 'M01'),
 (13, 11, 3, 'in_pruefung', 'Simulation: Freier Fall',     'Interaktive Web-Anwendung zur Berechnung der Fallbeschleunigung.',        'basis',           20, 12,   'M05'),
@@ -82,7 +82,7 @@ INSERT IGNORE INTO jushua_tree (id, parent_id, detailgrad, status, titel, beschr
 (17, 15, 3, 'angelegt',    'Interaktives Periodensystem', 'Übungsmodul zur Bestimmung von Elektronegativität und Valenzelektronen.', 'fortgeschritten', 45, 16,   'M05'),
 -- Datenbanken
 (22, 21, 3, 'geprueft',    'SQL-Grundlagen (Video)',      'Erklärvideo zu SELECT, JOIN und hierarchischen Abfragen.',               'basis',           25, NULL, 'M03'),
-(23, 21, 3, 'in_pruefung', 'Rekursive CTEs in SQL',       'Praxisleitfaden zur Abfrage von Baumstrukturen (wie dem Jushua-Tree).',   'experte',         60, 22,   'M01'),
+(23, 21, 3, 'in_pruefung', 'Rekursive CTEs in SQL',       'Praxisleitfaden zur Abfrage von Baumstrukturen (wie dem Joshua-Tree).',   'experte',         60, 22,   'M01'),
 -- Schaltungstechnik
 (26, 25, 3, 'geprueft',    'Ohmsches Gesetz & Schaltpläne', 'Vektorgrafiken und Übungsaufgaben zu Reihen- und Parallelschaltungen.', 'basis',           35, NULL, 'M04'),
 (27, 25, 3, 'angelegt',    'Mikrocontroller: Arduino Start', 'Anleitung zum Aufbau einer ersten LED-Schaltung mit Codebeispiel.',    'fortgeschritten', 50, 26,   'M02'),

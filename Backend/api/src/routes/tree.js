@@ -15,10 +15,10 @@ const baseSelect = `
     t.voraussetzung_id AS voraussetzungId,
     t.mime_id AS mimeId,
     t.created_at AS createdAt, t.updated_at AS updatedAt,
-    (SELECT COUNT(*) FROM jushua_tree c WHERE c.parent_id = t.id) AS childCount,
+    (SELECT COUNT(*) FROM joshua_tree c WHERE c.parent_id = t.id) AS childCount,
     (SELECT COUNT(*) FROM youtube_videos v WHERE v.tree_id = t.id) AS videoCount,
     (SELECT COUNT(*) FROM community_notes n WHERE n.tree_id = t.id) AS noteCount
-  FROM jushua_tree t
+  FROM joshua_tree t
 `;
 
 function parseTreeId(value) {
@@ -119,10 +119,10 @@ router.get('/:id', asyncHandler(async (req, res) => {
     loadNotes(id),
     db.query(
       `WITH RECURSIVE ancestors AS (
-         SELECT id, parent_id, titel, detailgrad FROM jushua_tree WHERE id = ?
+         SELECT id, parent_id, titel, detailgrad FROM joshua_tree WHERE id = ?
          UNION ALL
          SELECT p.id, p.parent_id, p.titel, p.detailgrad
-         FROM jushua_tree p
+         FROM joshua_tree p
          JOIN ancestors a ON p.id = a.parent_id
        )
        SELECT id, titel, detailgrad FROM ancestors ORDER BY detailgrad ASC, id ASC`,
@@ -155,7 +155,7 @@ router.patch('/:id/understood', requireAuth, asyncHandler(async (req, res) => {
   if (typeof req.body?.understood !== 'boolean') {
     throw new HttpError(400, 'validation_error', 'understood muss true oder false sein.');
   }
-  const node = await db.one('SELECT id FROM jushua_tree WHERE id = ?', [id]);
+  const node = await db.one('SELECT id FROM joshua_tree WHERE id = ?', [id]);
   if (!node) throw new HttpError(404, 'not_found', 'Wissensknoten nicht gefunden.');
 
   const understood = req.body.understood;
@@ -180,16 +180,16 @@ router.patch('/:id/understood', requireAuth, asyncHandler(async (req, res) => {
 
 router.get('/:id/descendants', asyncHandler(async (req, res) => {
   const id = parseTreeId(req.params.id);
-  const node = await db.one('SELECT id FROM jushua_tree WHERE id = ?', [id]);
+  const node = await db.one('SELECT id FROM joshua_tree WHERE id = ?', [id]);
   if (!node) throw new HttpError(404, 'not_found', 'Wissensknoten nicht gefunden.');
 
   const rows = await db.query(
     `WITH RECURSIVE subtree AS (
        SELECT id, parent_id, detailgrad, status, titel, beschreibung
-       FROM jushua_tree WHERE id = ?
+       FROM joshua_tree WHERE id = ?
        UNION ALL
        SELECT c.id, c.parent_id, c.detailgrad, c.status, c.titel, c.beschreibung
-       FROM jushua_tree c
+       FROM joshua_tree c
        JOIN subtree s ON c.parent_id = s.id
      )
      SELECT id, parent_id AS parentId, detailgrad, status, titel, beschreibung

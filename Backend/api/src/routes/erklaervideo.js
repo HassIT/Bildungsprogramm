@@ -148,7 +148,7 @@ async function parseTopicId(value) {
   if (!Number.isFinite(id) || id <= 0) {
     throw new HttpError(400, 'validation_error', 'treeId muss eine positive Ganzzahl sein.');
   }
-  const node = await db.one('SELECT id FROM jushua_tree WHERE id = ?', [id]);
+  const node = await db.one('SELECT id FROM joshua_tree WHERE id = ?', [id]);
   if (!node) throw new HttpError(404, 'not_found', 'Wissensknoten nicht gefunden.');
   return id;
 }
@@ -158,7 +158,7 @@ const videoSelect = `
          COALESCE(a.view_count, 0) AS viewCount,
          COALESCE(a.understood, 0) AS understood
   FROM erklaervideo e
-  LEFT JOIN jushua_tree t ON t.id = e.tree_id
+  LEFT JOIN joshua_tree t ON t.id = e.tree_id
   LEFT JOIN user_content_access a
     ON a.content_type = 'erklaervideo'
    AND a.content_id = CAST(e.id AS CHAR) COLLATE utf8mb4_unicode_ci

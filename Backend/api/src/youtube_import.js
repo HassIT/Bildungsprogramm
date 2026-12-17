@@ -65,8 +65,8 @@ async function loadTreeNodes() {
   const rows = await db.query(
     `SELECT t.id, t.parent_id AS parentId, t.detailgrad, t.titel,
             p.titel AS parentTitel
-     FROM jushua_tree t
-     LEFT JOIN jushua_tree p ON p.id = t.parent_id
+     FROM joshua_tree t
+     LEFT JOIN joshua_tree p ON p.id = t.parent_id
      ORDER BY t.id`,
   );
   const nodeById = new Map(rows.map((node) => [Number(node.id), node]));
@@ -448,7 +448,7 @@ async function ensureNode(parentId, titel, nodes, cache) {
   if (cache.has(key)) return cache.get(key);
 
   const existing = await db.one(
-    'SELECT id FROM jushua_tree WHERE parent_id = ? AND titel = ? LIMIT 1',
+    'SELECT id FROM joshua_tree WHERE parent_id = ? AND titel = ? LIMIT 1',
     [parentId, titel],
   );
   if (existing) {
@@ -458,11 +458,11 @@ async function ensureNode(parentId, titel, nodes, cache) {
 
   const parent = nodes.find((node) => Number(node.id) === Number(parentId));
   const detailgrad = parent ? Number(parent.detailgrad || 0) + 1 : 1;
-  // jushua_tree nutzt ganzzahlige IDs ohne AUTO_INCREMENT.
-  const next = await db.one('SELECT COALESCE(MAX(id), 0) + 1 AS id FROM jushua_tree');
+  // joshua_tree nutzt ganzzahlige IDs ohne AUTO_INCREMENT.
+  const next = await db.one('SELECT COALESCE(MAX(id), 0) + 1 AS id FROM joshua_tree');
   const id = Number(next.id);
   await db.query(
-    `INSERT INTO jushua_tree
+    `INSERT INTO joshua_tree
        (id, parent_id, detailgrad, status, titel, beschreibung)
      VALUES (?, ?, ?, 'angelegt', ?, ?)`,
     [id, parentId, detailgrad, titel.slice(0, 255), 'Automatisch aus einem YouTube-Import angelegt.'],

@@ -73,5 +73,5 @@ CREATE TABLE IF NOT EXISTS youtube_channel_videos (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Fremdschlüssel zum Wissensbaum hinzufügen (falls youtube_videos noch verwendet)
--- Die neuen Kanal-Videos verweisen auf jushua_tree via assigned_tree_id in der
+-- Die neuen Kanal-Videos verweisen auf joshua_tree via assigned_tree_id in der
 -- gleichen Tabelle.

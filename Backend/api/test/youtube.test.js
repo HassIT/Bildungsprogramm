@@ -155,7 +155,7 @@ test('Keyword-Matching nutzt Wortgrenzen (kein Chemie-Treffer durch "nutrition")
   );
 });
 
-test('Regel-Zuordnung berücksichtigt neue jushua_tree-Knoten', () => {
+test('Regel-Zuordnung berücksichtigt neue joshua_tree-Knoten', () => {
   const nodes = [
     { id: 1, parentId: null, titel: 'Wissenschaft', detailgrad: 0 },
     { id: 3, parentId: null, titel: 'Handwerk', detailgrad: 0 },

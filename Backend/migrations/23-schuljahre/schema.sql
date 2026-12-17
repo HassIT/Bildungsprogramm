@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS school_year_items (
     CONSTRAINT fk_school_year_items_year FOREIGN KEY (school_year_id)
         REFERENCES school_years(id) ON DELETE CASCADE,
     CONSTRAINT fk_school_year_items_tree FOREIGN KEY (tree_id)
-        REFERENCES jushua_tree(id) ON DELETE RESTRICT,
+        REFERENCES joshua_tree(id) ON DELETE RESTRICT,
     CONSTRAINT fk_school_year_items_creator FOREIGN KEY (created_by)
         REFERENCES users(id) ON DELETE SET NULL,
     INDEX idx_sy_items_year (school_year_id, deleted_at),

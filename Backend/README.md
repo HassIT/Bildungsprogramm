@@ -94,8 +94,8 @@ Backend/
 ├── migrations/
 │   ├── 01-schema/schema.sql          # Kern-Tabellen (native UUIDs)
 │   ├── 02-seed/seed.sql              # Kurse, Personen, Events, Feedback
-│   ├── 03-jushua-tree/schema.sql     # Wissensbaum, MIME, Notizen, Videos
-│   ├── 03-jushua-tree/seed.sql       # Wissensknoten + Notizen
+│   ├── 03-joshua-tree/schema.sql     # Wissensbaum, MIME, Notizen, Videos
+│   ├── 03-joshua-tree/seed.sql       # Wissensknoten + Notizen
 │   ├── 04-youtube/seed.sql           # 201 YouTube-Videos
 │   ├── 12-youtube-channels/schema.sql # Kanäle + importierte Videos
 │   └── 13-youtube-analyse/schema.sql # Analyse-Status, Konfidenz, Vorschlag
@@ -145,7 +145,7 @@ DB_HOST=127.0.0.1 npm run dev
 | `feedbacks` | Bewertungen und Feedback |
 | `activity_log` | Aktivitäts-Protokoll |
 | `system_config` | System-Einstellungen |
-| `jushua_tree` | Rekursiver Wissensbaum |
+| `joshua_tree` | Rekursiver Wissensbaum |
 | `mime_references` | Medien-Typen |
 | `community_notes` | Community-Anmerkungen |
 | `youtube_videos` | Lehrvideos pro Wissensknoten |
@@ -168,12 +168,13 @@ Alle Primärschlüssel der Kern-Tabellen sind native MariaDB-`UUID`s
 
 Reihenfolge (wird vom Skript eingehalten):
 
-1. `01-schema/schema.sql`
-2. `03-jushua-tree/schema.sql`
-3. `02-seed/seed.sql`
-4. `03-jushua-tree/seed.sql`
-5. `04-youtube/seed.sql`
-6. `05-content`, `06-media`, `07-geo`, `08-auth`, `10-grenzen-des-wissens`, `11-erklaervideo`, `12-youtube-channels`, `13-youtube-analyse`
+1. `00-joshua-tree-rename/schema.sql`
+2. `01-schema/schema.sql`
+3. `03-joshua-tree/schema.sql`
+4. `02-seed/seed.sql`
+5. `03-joshua-tree/seed.sql`
+6. `04-youtube/seed.sql`
+7. `05-content`, `06-media`, `07-geo`, `08-auth`, `10-grenzen-des-wissens`, `11-erklaervideo`, `12-youtube-channels`, `13-youtube-analyse`
 
 Die Skripte sind idempotent und können gefahrlos erneut ausgeführt werden.
 

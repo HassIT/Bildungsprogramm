@@ -18,5 +18,5 @@ CREATE TABLE IF NOT EXISTS user_tree_access (
     CONSTRAINT fk_user_tree_access_user FOREIGN KEY (user_id)
         REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_user_tree_access_tree FOREIGN KEY (tree_id)
-        REFERENCES jushua_tree(id) ON DELETE CASCADE
+        REFERENCES joshua_tree(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

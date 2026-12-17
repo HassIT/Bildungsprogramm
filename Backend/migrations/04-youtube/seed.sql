@@ -1,5 +1,5 @@
 -- =============================================================================
--- YouTube-Videos für den Jushua-Tree
+-- YouTube-Videos für den Joshua-Tree
 -- =============================================================================
 -- 201 Einträge: Lehrvideos zu allen Themen des Wissensbaums
 -- Verteilung: ~5-8 Videos pro Knoten, plus allgemeine Übersichtsvideos
