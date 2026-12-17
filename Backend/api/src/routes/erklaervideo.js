@@ -161,7 +161,7 @@ const videoSelect = `
   LEFT JOIN jushua_tree t ON t.id = e.tree_id
   LEFT JOIN user_content_access a
     ON a.content_type = 'erklaervideo'
-   AND a.content_id = CAST(e.id AS CHAR)
+   AND a.content_id = CAST(e.id AS CHAR) COLLATE utf8mb4_unicode_ci
    AND a.user_id = ?
 `;
 

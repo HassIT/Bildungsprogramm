@@ -79,13 +79,13 @@ async function loadContentAccesses(userIds) {
             t.schwierigkeit AS schwierigkeit
      FROM user_content_access ca
      LEFT JOIN events e
-       ON ca.content_type = 'event' AND e.id = ca.content_id AND e.deleted_at IS NULL
+       ON ca.content_type = 'event' AND CAST(e.id AS CHAR) COLLATE utf8mb4_unicode_ci = ca.content_id AND e.deleted_at IS NULL
      LEFT JOIN erklaervideo v
-       ON ca.content_type = 'erklaervideo' AND ca.content_id = CAST(v.id AS CHAR)
+       ON ca.content_type = 'erklaervideo' AND ca.content_id = CAST(v.id AS CHAR) COLLATE utf8mb4_unicode_ci
        AND v.status = 'fertig'
      LEFT JOIN jushua_tree t ON t.id = COALESCE(e.tree_id, v.tree_id)
      WHERE ca.user_id IN (${marks})
-       AND COALESCE(e.id, v.id) IS NOT NULL
+       AND (e.id IS NOT NULL OR v.id IS NOT NULL)
      GROUP BY ca.content_type, ca.content_id, e.title, v.titel, e.description,
               v.sprachtext, v.prompt, e.tree_id, v.tree_id, t.titel, t.schwierigkeit
      ORDER BY MAX(ca.last_accessed_at) DESC`,
