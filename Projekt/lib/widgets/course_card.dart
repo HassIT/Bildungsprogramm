@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
 import 'status_chip.dart';
@@ -13,6 +14,7 @@ class CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     return Card(
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -57,19 +59,22 @@ class CourseCard extends StatelessWidget {
                   InfoChip(
                     icon: Icons.category_outlined,
                     label: course.isCategoryPending
-                        ? '${Fmt.capitalize(course.category)} · zur Prüfung'
+                        ? l.courseCard_categoryPending('${Fmt.capitalize(course.category)}')
                         : Fmt.capitalize(course.category),
                   ),
-                  InfoChip(icon: Icons.groups_outlined, label: 'max. ${course.maxParticipants}'),
+                  InfoChip(
+                    icon: Icons.groups_outlined,
+                    label: l.courseCard_maxParticipants('${course.maxParticipants}'),
+                  ),
                   if (course.minAge > 0 || course.maxAge < 100)
                     InfoChip(
                       icon: Icons.cake_outlined,
-                      label: '${course.minAge}–${course.maxAge} J.',
+                      label: l.courseCard_ageRange('${course.minAge}', '${course.maxAge}'),
                     ),
                   if (course.eventCount != null)
                     InfoChip(
                       icon: Icons.event_outlined,
-                      label: '${course.eventCount} Termine',
+                      label: l.courseCard_eventCount('${course.eventCount!}'),
                     ),
                 ],
               ),

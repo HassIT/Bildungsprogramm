@@ -6,6 +6,8 @@ import 'router/app_router.dart';
 import 'services/auth_provider.dart';
 import 'services/auth_service.dart';
 import 'services/services.dart';
+import 'services/locale_provider.dart';
+import 'l10n/l10n.dart';
 import 'utils/utils.dart';
 
 class BildungsprogrammApp extends StatelessWidget {
@@ -21,6 +23,7 @@ class BildungsprogrammApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<ApiClient>.value(value: client),
+        ChangeNotifierProvider<LocaleProvider>(create: (_) => LocaleProvider()),
         Provider<CourseService>(create: (_) => CourseService(client)),
         Provider<EventService>(create: (_) => EventService(client)),
         Provider<PersonService>(create: (_) => PersonService(client)),
@@ -66,9 +69,13 @@ class _AppRouterState extends State<_AppRouter> {
 
   @override
   Widget build(BuildContext context) {
+    final locale = context.watch<LocaleProvider>().locale;
     return MaterialApp.router(
-      title: 'Bildungsprogramm',
+      onGenerateTitle: (context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,

@@ -6,6 +6,8 @@ import '../models/models.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
 import '../widgets/widgets.dart';
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
 
 class CourseDetailView extends StatefulWidget {
   const CourseDetailView({super.key, required this.courseId});
@@ -35,12 +37,13 @@ class _CourseDetailViewState extends State<CourseDetailView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Kurs'),
+        title: Text(l10n.t_kurs),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _reload,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
         ],
       ),
@@ -48,7 +51,7 @@ class _CourseDetailViewState extends State<CourseDetailView> {
         future: _future,
         onRetry: _reload,
         builder: (context, course) => ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(bottom: 32),
           children: [
             _CourseHeader(course: course),
             if (canManageCourse(context, course))
@@ -66,15 +69,15 @@ class _CourseDetailViewState extends State<CourseDetailView> {
             // Anmeldung zum Kurs für alle angemeldeten Benutzer (auch Admins).
             _CourseBookingCard(course: course, onChanged: _reload),
             SectionHeader(
-              title: 'Termine',
+              title: l10n.t_termine,
               subtitle: course.events.isEmpty
-                  ? 'Noch keine Termine geplant'
-                  : '${course.events.length} Termine',
+                  ? l10n.t_noch_keine_termine_geplant
+                  : l10n.courseCard_eventCount('${course.events.length}'),
             ),
             if (course.events.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Text('Für diesen Kurs sind aktuell keine Veranstaltungen hinterlegt.'),
+                child: Text(l10n.t_fur_diesen_kurs_sind_aktuell_keine_veranstalt),
               )
             else
               ...course.events.map(
@@ -84,13 +87,13 @@ class _CourseDetailViewState extends State<CourseDetailView> {
                 ),
               ),
             SectionHeader(
-              title: 'Materialien',
-              subtitle: '${course.materials.length} Dateien und Links',
+              title: l10n.t_materialien,
+              subtitle: l10n.t_dateien_und_links('${course.materials.length}'),
             ),
             if (course.materials.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Text('Für diesen Kurs sind noch keine Materialien hinterlegt.'),
+                child: Text(l10n.t_fur_diesen_kurs_sind_noch_keine_materialien_hinterlegt),
               )
             else
               ...course.materials.map((material) => _MaterialTile(material: material)),
@@ -111,10 +114,10 @@ class _CourseHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final feedback = course.feedback;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -129,15 +132,15 @@ class _CourseHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   StatusChip(status: course.status),
                 ],
               ),
               if (course.description != null) ...[
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Text(course.description!, style: theme.textTheme.bodyLarge),
               ],
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -145,14 +148,14 @@ class _CourseHeader extends StatelessWidget {
                   InfoChip(
                     icon: Icons.category_outlined,
                     label: course.isCategoryPending
-                        ? '${Fmt.capitalize(course.category)} · zur Prüfung'
+                        ? l10n.courseCard_categoryPending('${Fmt.capitalize(course.category)}')
                         : Fmt.capitalize(course.category),
                   ),
-                  InfoChip(icon: Icons.groups_outlined, label: 'max. ${course.maxParticipants}'),
+                  InfoChip(icon: Icons.groups_outlined, label: l10n.courseCard_maxParticipants('${course.maxParticipants}')),
                   if (course.minAge > 0 || course.maxAge < 100)
                     InfoChip(
                       icon: Icons.cake_outlined,
-                      label: '${course.minAge}–${course.maxAge} Jahre',
+                      label: l10n.t_jahre('${course.minAge}', '${course.maxAge}'),
                     ),
                   InfoChip(
                     icon: Icons.people_outline,
@@ -161,7 +164,7 @@ class _CourseHeader extends StatelessWidget {
                   if (feedback != null && feedback.count > 0)
                     InfoChip(
                       icon: Icons.star_outline,
-                      label: '${Fmt.rating(feedback.averageRating)} · ${feedback.count} Bewertungen',
+                      label: l10n.t_bewertungen('${Fmt.rating(feedback.averageRating)}', '${feedback.count}'),
                     ),
                 ],
               ),
@@ -187,7 +190,7 @@ class _CourseAdminBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -197,8 +200,8 @@ class _CourseAdminBar extends StatelessWidget {
               final saved = await showCourseEditor(context, initial: course);
               if (saved == true) onChanged();
             },
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Pflegen'),
+            icon: Icon(Icons.edit_outlined),
+            label: Text(l10n.t_pflegen),
           ),
           if (isCurrentUserAdmin(context))
             FilledButton.tonalIcon(
@@ -206,8 +209,8 @@ class _CourseAdminBar extends StatelessWidget {
                 final saved = await showEventEditor(context, presetCourseId: course.id);
                 if (saved == true) onChanged();
               },
-              icon: const Icon(Icons.event_available_outlined),
-              label: const Text('Neuer Termin'),
+              icon: Icon(Icons.event_available_outlined),
+              label: Text(l10n.t_neuer_termin),
             ),
           if (isCurrentUserAdmin(context) &&
               course.isCategoryPending &&
@@ -217,18 +220,18 @@ class _CourseAdminBar extends StatelessWidget {
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (dialogContext) => AlertDialog(
-                    title: const Text('Kategorie prüfen'),
+                    title: Text(l10n.t_kategorie_prufen),
                     content: Text(
-                      'Kategorie „${Fmt.capitalize(course.category)}“ als geprüft markieren?',
+                      l10n.t_kategorie_als_gepruft_markieren('${Fmt.capitalize(course.category)}'),
                     ),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.of(dialogContext).pop(false),
-                        child: const Text('Abbrechen'),
+                        child: Text(l10n.cancel),
                       ),
                       FilledButton(
                         onPressed: () => Navigator.of(dialogContext).pop(true),
-                        child: const Text('Geprüft'),
+                        child: Text(l10n.statusReviewed),
                       ),
                     ],
                   ),
@@ -240,20 +243,20 @@ class _CourseAdminBar extends StatelessWidget {
                       .updateCategoryStatus(course.categoryId!, 'geprueft');
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Kategorie als geprüft markiert.')),
+                      SnackBar(content: Text(l10n.t_kategorie_als_gepruft_markiert)),
                     );
                   }
                   onChanged();
                 } catch (e) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Prüfung fehlgeschlagen: $e')),
+                      SnackBar(content: Text(l10n.t_prufung_fehlgeschlagen('${e}'))),
                     );
                   }
                 }
               },
-              icon: const Icon(Icons.pending_actions_outlined),
-              label: const Text('Kategorie prüfen'),
+              icon: Icon(Icons.pending_actions_outlined),
+              label: Text(l10n.t_kategorie_prufen),
             ),
           OutlinedButton.icon(
             onPressed: () async {
@@ -266,12 +269,12 @@ class _CourseAdminBar extends StatelessWidget {
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text('Löschen fehlgeschlagen: $e')));
+                      .showSnackBar(SnackBar(content: Text(l10n.t_loschen_fehlgeschlagen('${e}'))));
                 }
               }
             },
-            icon: const Icon(Icons.delete_outline),
-            label: const Text('Löschen'),
+            icon: Icon(Icons.delete_outline),
+            label: Text(l10n.delete),
           ),
         ],
       ),
@@ -306,8 +309,8 @@ class _CourseBookingCardState extends State<_CourseBookingCard> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(course.bookedByMe
-                ? 'Buchung storniert.'
-                : 'Kurs gebucht – viel Erfolg!'),
+                ? l10n.t_buchung_storniert
+                : l10n.t_kurs_gebucht_viel_erfolg),
           ),
         );
         widget.onChanged();
@@ -315,7 +318,7 @@ class _CourseBookingCardState extends State<_CourseBookingCard> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Buchung fehlgeschlagen: $e')));
+            .showSnackBar(SnackBar(content: Text(l10n.t_buchung_fehlgeschlagen('${e}'))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -327,58 +330,60 @@ class _CourseBookingCardState extends State<_CourseBookingCard> {
     final course = widget.course;
     final theme = Theme.of(context);
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      margin: EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Icon(Icons.event_available_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '${course.bookingCount} ${course.bookingCount == 1 ? 'Buchung' : 'Buchungen'}',
+                    course.bookingCount == 1
+                        ? l10n.courseDetail_bookingSingle('${course.bookingCount}')
+                        : l10n.courseDetail_bookingPlural('${course.bookingCount}'),
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
                 if (course.bookedByMe)
-                  const StatusChip(status: 'bestaetigt', compact: true),
+                  StatusChip(status: 'bestaetigt', compact: true),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: course.bookedByMe
                   ? OutlinedButton.icon(
                       onPressed: _busy ? null : _toggle,
                       icon: _busy
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.event_busy_outlined),
-                      label: const Text('Buchung stornieren'),
+                          : Icon(Icons.event_busy_outlined),
+                      label: Text(l10n.t_buchung_stornieren),
                     )
                   : FilledButton.icon(
                       onPressed: _busy || course.isClosed || course.isCancelled
                           ? null
                           : _toggle,
                       icon: _busy
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.event_available_outlined),
+                          : Icon(Icons.event_available_outlined),
                       label: Text(
                         course.isCancelled
-                            ? 'Kurs abgesagt'
+                            ? l10n.t_kurs_abgesagt
                             : course.isClosed
-                                ? 'Kurs geschlossen'
-                                : 'Kurs buchen',
+                                ? l10n.t_kurs_geschlossen
+                                : l10n.t_kurs_buchen,
                       ),
                     ),
             ),
@@ -428,8 +433,8 @@ class _MaterialTileState extends State<_MaterialTile> {
     }
     if (!material.hasContent) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Für dieses Material ist noch kein Inhalt hinterlegt.'),
+        SnackBar(
+          content: Text(l10n.t_fur_dieses_material_ist_noch_kein_inhalt_hinterlegt),
         ),
       );
       return;
@@ -442,7 +447,7 @@ class _MaterialTileState extends State<_MaterialTile> {
       if (!mounted) return;
       Scrollable.ensureVisible(
         context,
-        duration: const Duration(milliseconds: 300),
+        duration: Duration(milliseconds: 300),
         curve: Curves.easeOut,
         alignment: 0.1,
       );
@@ -460,7 +465,7 @@ class _MaterialTileState extends State<_MaterialTile> {
     final theme = Theme.of(context);
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -482,7 +487,7 @@ class _MaterialTileState extends State<_MaterialTile> {
                   Fmt.capitalize(material.materialType),
                   style: theme.textTheme.labelSmall,
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Icon(
                   _expanded ? Icons.expand_less : Icons.expand_more,
                   size: 18,
@@ -492,18 +497,18 @@ class _MaterialTileState extends State<_MaterialTile> {
             ),
           ),
           if (_expanded) ...[
-            const Divider(height: 1),
+            Divider(height: 1),
             AsyncView<LearningMaterial>(
               future: _future!,
               onRetry: _reload,
-              loading: const Padding(
+              loading: Padding(
                 padding: EdgeInsets.all(28),
                 child: Center(child: CircularProgressIndicator()),
               ),
               builder: (context, detail) => ContentPanel(
                 title: detail.title,
                 description: detail.description,
-                sectionTitle: 'Inhalt',
+                sectionTitle: l10n.t_inhalt,
                 onClose: _toggle,
                 meta: [
                   if (detail.courseName != null)

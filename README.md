@@ -4,6 +4,15 @@
 
 ![Ein Bild sagt mehr als 1000 Worte](assets/images/1BildSagtMehrAls1000Worte.jpg)
 
+> **⚠️ Wichtig für KI-Agenten – Arbeitsbereich**
+>
+> - **Nur im Projektordner arbeiten:** `/home/stefan/Dokumente/workspace/cody-memory-heap/workspace/Bildungsprogramm`
+> - **Außerhalb des Projekts ist nur `/tmp` erlaubt** (für temporäre Hilfsdateien).
+> - **Nicht außerhalb des Projekts eingreifen:** keine Systemdateien, Home-Dateien, systemd-Dienste oder fremden Prozesse ändern/stoppen.
+> - **Nicht einfach fremde Dienste beenden**, auch wenn ein Port belegt ist. Erst prüfen, wem der Port gehört, und bei Konflikten nachfragen.
+> - **Docker/Backend:** Nur den Projekt-Stack bearbeiten, niemals andere Container oder Dienste stoppen.
+> - **Gilt auch für Neustarts:** App/Container nur mit den Projektmitteln neu starten; vorher prüfen, ob der Port frei ist.
+
 ## Inhaltsverzeichnis
 
 1. [Über dieses Projekt](#1-über-dieses-projekt)

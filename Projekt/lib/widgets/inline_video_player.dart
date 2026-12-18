@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../config/api_config.dart';
+import '../l10n/l10n.dart';
 
 /// Spielt einen über die API bereitgestellten Lernclip direkt in der Seite ab.
 class InlineVideoPlayer extends StatefulWidget {
@@ -77,10 +78,11 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
 
     if (_error != null) {
       return _ErrorBox(
-        message: 'Der Lernclip konnte nicht geladen werden.',
+        message: l.videoPlayer_loadError,
         detail: _error.toString(),
       );
     }
@@ -124,7 +126,7 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
                     if (value.isPlaying) return const SizedBox.shrink();
                     return IconButton.filled(
                       iconSize: 42,
-                      tooltip: 'Abspielen',
+                      tooltip: l.videoPlayer_play,
                       onPressed: _togglePlay,
                       icon: const Icon(Icons.play_arrow_rounded),
                     );
@@ -142,7 +144,7 @@ class _InlineVideoPlayerState extends State<InlineVideoPlayer> {
               children: [
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  tooltip: value.isPlaying ? 'Pause' : 'Abspielen',
+                  tooltip: value.isPlaying ? l.videoPlayer_pause : l.videoPlayer_play,
                   onPressed: _togglePlay,
                   icon: Icon(
                     value.isPlaying

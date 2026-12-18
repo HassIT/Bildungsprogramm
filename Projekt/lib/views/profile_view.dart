@@ -11,6 +11,8 @@ import '../services/storage.dart';
 import '../utils/utils.dart';
 import '../widgets/deputy_profile_card.dart';
 import '../widgets/media_picker.dart';
+import '../widgets/language_selector.dart';
+import '../l10n/l10n.dart';
 
 class ProfileView extends StatefulWidget {
   const ProfileView({super.key});
@@ -74,7 +76,7 @@ class _ProfileViewState extends State<ProfileView> {
       _lastNameCtrl.text = user.lastName ?? '';
       _phoneCtrl.text = user.phone ?? '';
     } catch (e) {
-      setState(() => _error = 'Konnte Profil nicht laden: $e');
+      setState(() => _error = l10n.t_konnte_profil_nicht_laden('${e}'));
     } finally {
       setState(() => _loading = false);
     }
@@ -88,7 +90,7 @@ class _ProfileViewState extends State<ProfileView> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Profilbild konnte nicht ausgewählt werden: $e';
+        _error = l10n.t_profilbild_konnte_nicht_ausgewahlt_werden('${e}');
         _success = null;
       });
       return;
@@ -106,13 +108,13 @@ class _ProfileViewState extends State<ProfileView> {
       if (!mounted) return;
       setState(() {
         _user = user;
-        _success = 'Profilbild gespeichert';
+        _success = l10n.t_profilbild_gespeichert;
         _avatarBusy = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Profilbild konnte nicht gespeichert werden: $e';
+        _error = l10n.t_profilbild_konnte_nicht_gespeichert_werden('${e}');
         _avatarBusy = false;
       });
     }
@@ -131,13 +133,13 @@ class _ProfileViewState extends State<ProfileView> {
       if (!mounted) return;
       setState(() {
         _user = user;
-        _success = 'Profilbild entfernt';
+        _success = l10n.t_profilbild_entfernt;
         _avatarBusy = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Profilbild konnte nicht entfernt werden: $e';
+        _error = l10n.t_profilbild_konnte_nicht_entfernt_werden('${e}');
         _avatarBusy = false;
       });
     }
@@ -148,7 +150,7 @@ class _ProfileViewState extends State<ProfileView> {
     final query = _addressCtrl.text.trim();
     if (query.length < 3) {
       setState(() {
-        _addressMessage = 'Bitte mindestens 3 Zeichen eingeben.';
+        _addressMessage = l10n.t_bitte_mindestens_3_zeichen_eingeben;
         _addressError = true;
       });
       return;
@@ -157,7 +159,7 @@ class _ProfileViewState extends State<ProfileView> {
     final eventService = context.read<EventService>();
     setState(() {
       _addressBusy = true;
-      _addressMessage = 'Adresse wird gesucht …';
+      _addressMessage = l10n.t_adresse_wird_gesucht;
       _addressError = false;
     });
 
@@ -167,7 +169,7 @@ class _ProfileViewState extends State<ProfileView> {
       if (results.isEmpty) {
         setState(() {
           _addressBusy = false;
-          _addressMessage = 'Keine Adresse gefunden. Bitte Schreibweise prüfen.';
+          _addressMessage = l10n.t_keine_adresse_gefunden_bitte_schreibweise_prufen;
           _addressError = true;
         });
         return;
@@ -178,13 +180,13 @@ class _ProfileViewState extends State<ProfileView> {
         final chosen = await showDialog<GeoSearchResult>(
           context: context,
           builder: (dialogContext) => SimpleDialog(
-            title: const Text('Adresse auswählen'),
+            title: Text(l10n.t_adresse_auswahlen),
             children: [
               for (final result in results)
                 SimpleDialogOption(
                   onPressed: () => Navigator.of(dialogContext).pop(result),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: EdgeInsets.symmetric(vertical: 4),
                     child: Text(result.displayName),
                   ),
                 ),
@@ -195,7 +197,7 @@ class _ProfileViewState extends State<ProfileView> {
         if (chosen == null) {
           setState(() {
             _addressBusy = false;
-            _addressMessage = 'Adressauswahl abgebrochen.';
+            _addressMessage = l10n.t_adressauswahl_abgebrochen;
             _addressError = false;
           });
           return;
@@ -219,14 +221,14 @@ class _ProfileViewState extends State<ProfileView> {
         _useDefaultAddress = true;
         _addressCtrl.text = hit.displayName;
         _addressBusy = false;
-        _addressMessage = 'Standardadresse gespeichert.';
+        _addressMessage = l10n.t_standardadresse_gespeichert;
         _addressError = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _addressBusy = false;
-        _addressMessage = 'Adresse konnte nicht ermittelt werden: $e';
+        _addressMessage = l10n.t_adresse_konnte_nicht_ermittelt_werden('${e}');
         _addressError = true;
       });
     }
@@ -242,7 +244,7 @@ class _ProfileViewState extends State<ProfileView> {
       _useDefaultAddress = true;
       _addressCtrl.clear();
       _addressBusy = false;
-      _addressMessage = 'Standardadresse gelöscht.';
+      _addressMessage = l10n.t_standardadresse_geloscht;
       _addressError = false;
     });
   }
@@ -251,8 +253,8 @@ class _ProfileViewState extends State<ProfileView> {
     setState(() {
       _useDefaultAddress = value;
       _addressMessage = value
-          ? 'Standardadresse übersteuert die automatische Positionsbestimmung.'
-          : 'Standardadresse dient nur als Fallback.';
+          ? l10n.t_standardadresse_ubersteuert_die_automatische_
+          : l10n.t_standardadresse_dient_nur_als_fallback;
       _addressError = false;
     });
     await Storage.setUseDefaultAddress(value);
@@ -274,7 +276,7 @@ class _ProfileViewState extends State<ProfileView> {
         phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
         email: _emailCtrl.text.trim(),
       );
-      setState(() => _success = 'Profil gespeichert');
+      setState(() => _success = l10n.t_profil_gespeichert);
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
@@ -352,7 +354,7 @@ class _ProfileViewState extends State<ProfileView> {
               ),
           ],
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -360,14 +362,14 @@ class _ProfileViewState extends State<ProfileView> {
           children: [
             OutlinedButton.icon(
               onPressed: _avatarBusy ? null : _pickAvatar,
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: Text(_user?.avatarPath == null ? 'Profilbild wählen' : 'Profilbild ändern'),
+              icon: Icon(Icons.photo_camera_outlined),
+              label: Text(_user?.avatarPath == null ? l10n.t_profilbild_wahlen : l10n.t_profilbild_andern),
             ),
             if (_user?.avatarPath != null)
               TextButton.icon(
                 onPressed: _avatarBusy ? null : _removeAvatar,
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Entfernen'),
+                icon: Icon(Icons.delete_outline),
+                label: Text(l10n.remove),
               ),
           ],
         ),
@@ -382,39 +384,38 @@ class _ProfileViewState extends State<ProfileView> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.home_work_outlined, size: 20),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Standardadresse (nur dieses Gerät)',
+                    l10n.t_standardadresse_nur_dieses_gerat,
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(
-              'Wird bei Anmeldung und Registrierung erfasst. Als Fallback dient '
-              'sie immer, wenn keine aktuelle Position ermittelt werden kann.',
+              l10n.t_wird_bei_anmeldung_und_registrierung_erfasst_,
               style: theme.textTheme.bodySmall,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             TextField(
               controller: _addressCtrl,
               enabled: !_addressBusy,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                labelText: 'Adresse suchen',
-                hintText: 'Straße, Hausnummer, PLZ Ort',
-                prefixIcon: const Icon(Icons.search),
+                labelText: l10n.t_adresse_suchen,
+                hintText: l10n.t_strasse_hausnummer_plz_ort,
+                prefixIcon: Icon(Icons.search),
                 suffixIcon: _addressBusy
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(12),
                         child: SizedBox(
                           width: 20,
@@ -423,9 +424,9 @@ class _ProfileViewState extends State<ProfileView> {
                         ),
                       )
                     : IconButton(
-                        tooltip: 'Adresse suchen',
+                        tooltip: l10n.t_adresse_suchen,
                         onPressed: _searchDefaultAddress,
-                        icon: const Icon(Icons.location_searching_outlined),
+                        icon: Icon(Icons.location_searching_outlined),
                       ),
               ),
               onSubmitted: (_) {
@@ -433,7 +434,7 @@ class _ProfileViewState extends State<ProfileView> {
               },
             ),
             if (status != null) ...[
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -444,7 +445,7 @@ class _ProfileViewState extends State<ProfileView> {
                         ? theme.colorScheme.error
                         : theme.colorScheme.primary,
                   ),
-                  const SizedBox(width: 6),
+                  SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       status,
@@ -459,10 +460,10 @@ class _ProfileViewState extends State<ProfileView> {
               ),
             ],
             if (saved != null) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
@@ -471,14 +472,14 @@ class _ProfileViewState extends State<ProfileView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Gespeicherte Standardadresse',
+                      l10n.t_gespeicherte_standardadresse,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     Text(saved.address, style: theme.textTheme.bodyMedium),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2),
                     Text(
                       '${saved.latitude.toStringAsFixed(5)}, '
                       '${saved.longitude.toStringAsFixed(5)}',
@@ -489,14 +490,14 @@ class _ProfileViewState extends State<ProfileView> {
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Automatische Standortermittlung übersteuern'),
+                title: Text(l10n.t_automatische_standortermittlung_ubersteuern),
                 subtitle: Text(
                   _useDefaultAddress
-                      ? 'Es wird immer die Standardadresse verwendet.'
-                      : 'Standardadresse nur als Fallback verwenden.',
+                      ? l10n.t_es_wird_immer_die_standardadresse_verwendet
+                      : l10n.t_standardadresse_nur_als_fallback_verwenden,
                 ),
                 value: _useDefaultAddress,
                 onChanged: _addressBusy ? null : _toggleUseDefaultAddress,
@@ -505,8 +506,8 @@ class _ProfileViewState extends State<ProfileView> {
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: _addressBusy ? null : _clearDefaultAddress,
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Standardadresse löschen'),
+                  icon: Icon(Icons.delete_outline),
+                  label: Text(l10n.t_standardadresse_loschen),
                 ),
               ),
             ],
@@ -520,19 +521,20 @@ class _ProfileViewState extends State<ProfileView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mein Profil'),
+        title: Text(l10n.t_mein_profil),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _load,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -540,107 +542,133 @@ class _ProfileViewState extends State<ProfileView> {
                   children: [
                     if (_error != null) ...[
                       Container(
-                        padding: const EdgeInsets.all(12),
+                        padding: EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.errorContainer,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(_error!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onErrorContainer)),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                     ],
                     if (_success != null) ...[
                       Container(
-                        padding: const EdgeInsets.all(12),
+                        padding: EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle_outline, color: Colors.green),
-                            const SizedBox(width: 12),
+                            Icon(Icons.check_circle_outline, color: Colors.green),
+                            SizedBox(width: 12),
                             Text(_success!, style: Theme.of(context).textTheme.bodyMedium),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                     ],
                     // Profilbild / Avatar
                     _buildAvatarSection(context),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
+                    Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.translate, size: 20),
+                                SizedBox(width: 8),
+                                Text(
+                                  l10n.profile_languageTitle,
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              l10n.profile_languageHint,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            SizedBox(height: 12),
+                            LanguageSelector(),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 16),
                     TextFormField(
                       controller: _emailCtrl,
-                      decoration: const InputDecoration(labelText: 'E-Mail', prefixIcon: Icon(Icons.email_outlined)),
+                      decoration: InputDecoration(labelText: l10n.register_emailLabel, prefixIcon: Icon(Icons.email_outlined)),
                       keyboardType: TextInputType.emailAddress,
-                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Bitte E-Mail eingeben' : null,
+                      validator: (v) => (v == null || v.trim().isEmpty) ? l10n.register_emailRequired : null,
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     TextFormField(
                       controller: _firstNameCtrl,
-                      decoration: const InputDecoration(labelText: 'Vorname', prefixIcon: Icon(Icons.person_outline)),
+                      decoration: InputDecoration(labelText: l10n.register_firstName, prefixIcon: Icon(Icons.person_outline)),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     TextFormField(
                       controller: _lastNameCtrl,
-                      decoration: const InputDecoration(labelText: 'Nachname', prefixIcon: Icon(Icons.person_outline)),
+                      decoration: InputDecoration(labelText: l10n.register_lastName, prefixIcon: Icon(Icons.person_outline)),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     TextFormField(
                       controller: _phoneCtrl,
-                      decoration: const InputDecoration(labelText: 'Telefon', prefixIcon: Icon(Icons.phone_outlined)),
+                      decoration: InputDecoration(labelText: l10n.register_phone, prefixIcon: Icon(Icons.phone_outlined)),
                       keyboardType: TextInputType.phone,
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
                     FilledButton.icon(
                       onPressed: _saving ? null : _save,
                       icon: _saving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                             )
-                          : const Icon(Icons.save),
-                      label: const Text('Profil speichern'),
+                          : Icon(Icons.save),
+                      label: Text(l10n.t_profil_speichern),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     OutlinedButton.icon(
                       onPressed: _logout,
-                      icon: const Icon(Icons.logout),
-                      label: const Text('Abmelden'),
+                      icon: Icon(Icons.logout),
+                      label: Text(l10n.t_abmelden),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     _buildDefaultAddressCard(context),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     // Geolocation-Info
                     Card(
                       child: Padding(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Row(
+                            Row(
                               children: [
                                 Icon(Icons.location_on_outlined, size: 20),
                                 SizedBox(width: 8),
-                                Text('Geolocation-Sessions', style: TextStyle(fontWeight: FontWeight.bold)),
+                                Text(l10n.t_geolocation_sessions, style: TextStyle(fontWeight: FontWeight.bold)),
                               ],
                             ),
-                            const SizedBox(height: 8),
+                            SizedBox(height: 8),
                             Text(
-                              'Bei der Anmeldung und Registrierung wird die aktuelle '
-                              'Position bzw. die Standardadresse dieses Geräts erfasst '
-                              'und gespeichert.',
+                              l10n.t_bei_der_anmeldung_und_registrierung_wird_die_,
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    const DeputyProfileCard(),
-                    const SizedBox(height: 16),
-                    const _MyBookingsCard(),
+                    SizedBox(height: 16),
+                    DeputyProfileCard(),
+                    SizedBox(height: 16),
+                    _MyBookingsCard(),
                   ],
                 ),
               ),
@@ -676,7 +704,7 @@ class _MyBookingsCardState extends State<_MyBookingsCard> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Stornierung fehlgeschlagen: $e')));
+            .showSnackBar(SnackBar(content: Text(l10n.t_stornierung_fehlgeschlagen('${e}'))));
       }
     }
   }
@@ -685,47 +713,47 @@ class _MyBookingsCardState extends State<_MyBookingsCard> {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.event_available_outlined, size: 20),
                 SizedBox(width: 8),
-                Text('Meine Buchungen', style: TextStyle(fontWeight: FontWeight.bold)),
+                Text(l10n.t_meine_buchungen, style: TextStyle(fontWeight: FontWeight.bold)),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             FutureBuilder<List<CourseBooking>>(
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const Padding(
+                  return Padding(
                     padding: EdgeInsets.all(8),
                     child: Center(child: CircularProgressIndicator()),
                   );
                 }
                 if (snapshot.hasError) {
-                  return Text('Buchungen konnten nicht geladen werden: ${snapshot.error}');
+                  return Text(l10n.t_buchungen_konnten_nicht_geladen_werden('${snapshot.error}'));
                 }
-                final bookings = snapshot.data ?? const <CourseBooking>[];
+                final bookings = snapshot.data ?? <CourseBooking>[];
                 if (bookings.isEmpty) {
-                  return const Text('Du hast noch keinen Kurs gebucht.');
+                  return Text(l10n.t_du_hast_noch_keinen_kurs_gebucht);
                 }
                 return Column(
                   children: [
                     for (final booking in bookings)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.school_outlined),
+                        leading: Icon(Icons.school_outlined),
                         title: Text(booking.courseName),
                         subtitle: booking.createdAt == null
                             ? null
-                            : Text('Gebucht am ${Fmt.date(booking.createdAt)}'),
+                            : Text(l10n.t_gebucht_am('${Fmt.date(booking.createdAt)}')),
                         trailing: IconButton(
-                          tooltip: 'Stornieren',
-                          icon: const Icon(Icons.close),
+                          tooltip: l10n.t_stornieren,
+                          icon: Icon(Icons.close),
                           onPressed: () => _cancel(booking),
                         ),
                       ),

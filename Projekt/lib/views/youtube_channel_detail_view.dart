@@ -5,9 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../services/locale_provider.dart';
 import '../services/services.dart';
 import '../widgets/async_view.dart' show EmptyState;
 import '../widgets/youtube_embed.dart';
+import '../l10n/l10n.dart';
+import '../utils/video_language.dart';
+import '../widgets/language_selector.dart';
 
 /// Detailansicht eines importierten YouTube-Kanals mit den Videos.
 class YouTubeChannelDetail extends StatefulWidget {
@@ -68,7 +72,7 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
   void _schedulePolling(YouTubeChannel channel) {
     _poller?.cancel();
     if (channel.isDone || channel.isFailed) return;
-    _poller = Timer(const Duration(seconds: 3), () {
+    _poller = Timer(Duration(seconds: 3), () {
       if (!mounted) return;
       _loadDetail(silent: true);
     });
@@ -80,63 +84,69 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
     return Scaffold(
       appBar: AppBar(
         title: _detail == null
-            ? const Text('Kanal-Details')
+            ? Text(l10n.t_kanal_details)
             : Text(_detail!.channel.kanalName),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
         actions: [
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: () => _loadDetail(),
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
+          const LanguageSelector(compact: true),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator())
           : _error != null
               ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.error_outline, size: 56, color: theme.colorScheme.error),
-                      const SizedBox(height: 16),
-                      Text('Fehler: $_error', textAlign: TextAlign.center),
-                      const SizedBox(height: 16),
-                      FilledButton(onPressed: () => _loadDetail(), child: const Text('Erneut laden')),
+                      SizedBox(height: 16),
+                      Text(l10n.t_fehler('${_error}'), textAlign: TextAlign.center),
+                      SizedBox(height: 16),
+                      FilledButton(onPressed: () => _loadDetail(), child: Text(l10n.t_erneut_laden)),
                     ],
                   ),
                 )
               : _detail == null
-                  ? const Center(child: Text('Kanal nicht gefunden'))
+                  ? Center(child: Text(l10n.t_kanal_nicht_gefunden))
                   : _buildBody(theme),
     );
   }
 
   Widget _buildBody(ThemeData theme) {
     final channel = _detail!.channel;
-    final videos = _detail!.videos;
+    final languageCode =
+        context.watch<LocaleProvider>().locale.languageCode;
+    final videos = _detail!.videos
+        .where((video) =>
+            videoMatchesLanguage(video.sprache, languageCode))
+        .toList(growable: false);
     final assigned = videos.where((video) => video.isAssigned).length;
     final review = videos.where((video) => video.isReview).length;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(20),
               child: Column(
                 children: [
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _channelAvatar(channel),
-                      const SizedBox(width: 16),
+                      SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +159,7 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
                             ),
                             if (channel.kanalBeschreibung != null)
                               Padding(
-                                padding: const EdgeInsets.only(top: 6),
+                                padding: EdgeInsets.only(top: 6),
                                 child: Text(
                                   channel.kanalBeschreibung!,
                                   style: theme.textTheme.bodySmall?.copyWith(
@@ -164,29 +174,29 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
                   Wrap(
                     spacing: 16,
                     runSpacing: 8,
                     children: [
-                      _Stat(icon: Icons.videocam, label: '${channel.videoCount} Videos'),
-                      _Stat(icon: Icons.account_tree, label: '$assigned im Wissensbaum'),
-                      _Stat(icon: Icons.help_outline, label: '$review zur Prüfung'),
+                      _Stat(icon: Icons.videocam, label: l10n.treeNodeCard_videos('${channel.videoCount}')),
+                      _Stat(icon: Icons.account_tree, label: l10n.t_im_wissensbaum('${assigned}')),
+                      _Stat(icon: Icons.help_outline, label: l10n.t_zur_prufung('${review}')),
                       _Stat(icon: Icons.schedule, label: _statusLabel(channel)),
                     ],
                   ),
                   if (!channel.isDone) ...[
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     LinearProgressIndicator(
                       value: channel.fortschritt / 100,
                       minHeight: 6,
                       borderRadius: BorderRadius.circular(3),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        channel.nachricht ?? 'Import läuft …',
+                        channel.nachricht ?? l10n.t_import_lauft,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -194,7 +204,7 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
                     ),
                   ],
                   if (channel.isFailed && channel.fehler != null) ...[
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     Text(
                       channel.fehler!,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -206,19 +216,21 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
           Text(
-            'Videos',
+            l10n.schoolYears_filterVideos,
             style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           if (videos.isEmpty)
             EmptyState(
               icon: Icons.video_library_outlined,
-              title: 'Noch keine Videos',
+              title: l10n.t_noch_keine_videos,
               message: channel.isDone
-                  ? 'Für diesen Kanal wurden keine Videos gefunden.'
-                  : 'Der Import läuft noch.',
+                  ? (_detail!.videos.isNotEmpty
+                      ? l10n.videos_noneInLanguage
+                      : l10n.t_fur_diesen_kanal_wurden_keine_videos_gefunden)
+                  : l10n.t_der_import_lauft_noch,
             )
           else
             ...videos.map((video) => _VideoTile(video: video)),
@@ -261,17 +273,17 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
   String _statusLabel(YouTubeChannel channel) {
     switch (channel.status) {
       case 'importing':
-        return 'Importiert ${channel.fortschritt}%';
+        return l10n.t_importiert('${channel.fortschritt}');
       case 'analysing':
-        return 'Analyse ${channel.fortschritt}%';
+        return l10n.t_analyse('${channel.fortschritt}');
       case 'done':
-        return 'Fertig';
+        return l10n.t_fertig;
       case 'failed':
-        return 'Fehler';
+        return l10n.t_fehler_2;
       case 'pending':
-        return 'In der Warteschlange';
+        return l10n.t_in_der_warteschlange;
       default:
-        return 'Ausstehend';
+        return l10n.t_ausstehend;
     }
   }
 }
@@ -289,7 +301,7 @@ class _Stat extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 18, color: theme.colorScheme.primary),
-        const SizedBox(width: 6),
+        SizedBox(width: 6),
         Text(label, style: theme.textTheme.bodyMedium),
       ],
     );
@@ -317,7 +329,7 @@ class _VideoTileState extends State<_VideoTile> {
         'https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg';
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Column(
@@ -328,7 +340,7 @@ class _VideoTileState extends State<_VideoTile> {
                 ? null
                 : () => setState(() => _expanded = !_expanded),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -359,24 +371,24 @@ class _VideoTileState extends State<_VideoTile> {
                           right: 4,
                           bottom: 4,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: Colors.black87,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
                               video.dauer!,
-                              style: const TextStyle(color: Colors.white, fontSize: 11),
+                              style: TextStyle(color: Colors.white, fontSize: 11),
                             ),
                           ),
                         ),
                       if (video.videoId.isNotEmpty)
                         Container(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: Colors.black54,
                             shape: BoxShape.circle,
                           ),
-                          padding: const EdgeInsets.all(8),
+                          padding: EdgeInsets.all(8),
                           child: Icon(
                             _expanded ? Icons.pause : Icons.play_arrow,
                             color: Colors.white,
@@ -384,7 +396,7 @@ class _VideoTileState extends State<_VideoTile> {
                         ),
                     ],
                   ),
-                  const SizedBox(width: 14),
+                  SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,14 +409,14 @@ class _VideoTileState extends State<_VideoTile> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         Text(
                           _metaLine(video),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         _assignmentChip(context, video),
                       ],
                     ),
@@ -433,7 +445,7 @@ class _VideoTileState extends State<_VideoTile> {
       );
     }
     if (video.aufrufe != null) {
-      parts.add('${_formatNumber(video.aufrufe!)} Aufrufe');
+      parts.add(l10n.mediaTiles_views('${_formatNumber(video.aufrufe!)}'));
     }
     return parts.join(' · ');
   }
@@ -452,7 +464,7 @@ class _VideoTileState extends State<_VideoTile> {
     final theme = Theme.of(context);
 
     if (video.isAssigned) {
-      final label = video.assignedTreeTitel ?? 'Knoten #${video.assignedTreeId}';
+      final label = video.assignedTreeTitel ?? l10n.t_knoten_2('${video.assignedTreeId}');
       final confidence = video.konfidenzProzent;
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -466,7 +478,7 @@ class _VideoTileState extends State<_VideoTile> {
             visualDensity: VisualDensity.compact,
           ),
           if (video.zugeordnetesFach != null) ...[
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             Text(
               video.zugeordnetesFach!,
               style: theme.textTheme.bodySmall?.copyWith(
@@ -483,14 +495,14 @@ class _VideoTileState extends State<_VideoTile> {
           (video.assignedTreeTitel ??
               (video.vorgeschlagenerTreeId == null
                   ? null
-                  : 'Knoten #${video.vorgeschlagenerTreeId}'));
+                  : l10n.t_knoten_2('${video.vorgeschlagenerTreeId}')));
       final confidence = video.konfidenzProzent;
       return Chip(
         avatar: Icon(Icons.help_outline, size: 16, color: theme.colorScheme.error),
         label: Text(
           [
-            'Zur Prüfung',
-            if (proposal != null) 'Vorschlag: $proposal',
+            l10n.t_zur_prufung_2,
+            if (proposal != null) l10n.t_vorschlag('${proposal}'),
             if (confidence != null) '$confidence %',
           ].join(' · '),
         ),
@@ -500,8 +512,8 @@ class _VideoTileState extends State<_VideoTile> {
     }
 
     return Chip(
-      avatar: const Icon(Icons.hourglass_empty, size: 16),
-      label: Text(video.isPending ? 'Wartet auf Analyse' : 'Nicht zugeordnet'),
+      avatar: Icon(Icons.hourglass_empty, size: 16),
+      label: Text(video.isPending ? l10n.t_wartet_auf_analyse : l10n.t_nicht_zugeordnet),
       visualDensity: VisualDensity.compact,
     );
   }

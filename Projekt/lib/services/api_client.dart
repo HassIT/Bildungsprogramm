@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../config/api_config.dart';
 import 'storage.dart';
+import '../l10n/l10n.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.statusCode, this.code});
@@ -69,7 +70,7 @@ class ApiClient {
     final data = await _request(() => _dio.get<dynamic>(path, queryParameters: query));
     final object = data is Map<String, dynamic> ? data['data'] : data;
     if (object is Map<String, dynamic>) return object;
-    throw const ApiException('Unerwartete Antwort der API.');
+    throw ApiException(l10n.api_unexpectedResponse);
   }
 
   Future<Map<String, dynamic>> post(
@@ -79,7 +80,7 @@ class ApiClient {
     final data = await _request(() => _dio.post<dynamic>(path, data: body));
     final object = data is Map<String, dynamic> ? data['data'] : data;
     if (object is Map<String, dynamic>) return object;
-    throw const ApiException('Unerwartete Antwort der API.');
+    throw ApiException(l10n.api_unexpectedResponse);
   }
 
   /// Sendet ein Formular inklusive Dateien (multipart/form-data).
@@ -110,7 +111,7 @@ class ApiClient {
     );
     final object = data is Map<String, dynamic> ? data['data'] : data;
     if (object is Map<String, dynamic>) return object;
-    throw const ApiException('Unerwartete Antwort der API.');
+    throw ApiException(l10n.api_unexpectedResponse);
   }
 
   Future<Map<String, dynamic>> patch(
@@ -120,7 +121,7 @@ class ApiClient {
     final data = await _request(() => _dio.patch<dynamic>(path, data: body));
     final object = data is Map<String, dynamic> ? data['data'] : data;
     if (object is Map<String, dynamic>) return object;
-    throw const ApiException('Unerwartete Antwort der API.');
+    throw ApiException(l10n.api_unexpectedResponse);
   }
 
   Future<void> delete(String path) async {
@@ -166,15 +167,15 @@ class ApiClient {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.receiveTimeout:
         case DioExceptionType.sendTimeout:
-          message = 'Zeitüberschreitung bei der Verbindung zur API.';
+          message = l10n.api_timeout;
           break;
         case DioExceptionType.connectionError:
-          message = 'Die API ist nicht erreichbar. Läuft das Backend?';
+          message = l10n.api_unreachable;
           break;
         default:
           message = status != null
-              ? 'API-Fehler (HTTP $status).'
-              : 'Unbekannter Netzwerkfehler.';
+              ? l10n.api_httpError('$status')
+              : l10n.api_networkError;
       }
     }
 

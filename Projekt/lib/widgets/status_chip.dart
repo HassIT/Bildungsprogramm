@@ -12,6 +12,7 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = statusColor(status, scheme);
+    // StatusChip übersetzt über Fmt.statusLabel anhand der aktiven Sprache.
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 8 : 10,

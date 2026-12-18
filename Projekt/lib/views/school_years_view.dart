@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
 import '../models/models.dart';
 import '../services/auth_provider.dart';
 import '../services/services.dart';
@@ -83,7 +85,7 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
       if (!mounted) return;
       setState(() {
         _loadingMeta = false;
-        _error = 'Schuljahre konnten nicht geladen werden: $e';
+        _error = context.l10n.schoolYears_loadYearsError('${e.toString()}');
       });
     }
   }
@@ -114,7 +116,7 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
       if (!mounted || request != _itemsRequest) return;
       setState(() {
         _loadingItems = false;
-        _error = 'Inhalte konnten nicht geladen werden: $e';
+        _error = context.l10n.schoolYears_loadItemsError('${e.toString()}');
       });
     }
   }
@@ -144,7 +146,10 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
   }
 
   Future<void> _deleteYear(SchoolYear year) async {
-    final ok = await confirmDelete(context, 'Schuljahr „${year.name}“ inklusive aller Inhalte');
+    final ok = await confirmDelete(
+      context,
+      context.l10n.schoolYears_deleteYearLabel('${year.name}'),
+    );
     if (!ok || !mounted) return;
     try {
       await context.read<SchoolYearService>().deleteSchoolYear(year.id);
@@ -154,7 +159,9 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Löschen fehlgeschlagen: $e')),
+        SnackBar(
+          content: Text(context.l10n.schoolYears_deleteFailed('${e.toString()}')),
+        ),
       );
     }
   }
@@ -221,7 +228,9 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Löschen fehlgeschlagen: $e')),
+        SnackBar(
+          content: Text(context.l10n.schoolYears_deleteFailed('${e.toString()}')),
+        ),
       );
     }
   }
@@ -249,11 +258,11 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
     await showDialog<void>(
       context: context,
       builder: (_) => Dialog(
-        insetPadding: const EdgeInsets.all(16),
+        insetPadding: EdgeInsets.all(16),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
+          constraints: BoxConstraints(maxWidth: 900),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,28 +276,27 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Schließen',
+                      tooltip: context.l10n.close,
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close),
+                      icon: Icon(Icons.close),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 if (item.hasFile)
                   InlineVideoPlayer(url: url)
                 else
                   SelectableText(
-                    'Video-Link: $url\n\nÖffne den Link in einem neuen Tab, '
-                    'wenn die Wiedergabe nicht eingebettet wird.',
+                    context.l10n.schoolYears_videoLinkHint('${url}'),
                   ),
                 if (!item.hasFile) ...[
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Align(
                     alignment: Alignment.centerRight,
                     child: FilledButton.icon(
                       onPressed: () => openMediaFile(url),
-                      icon: const Icon(Icons.open_in_new),
-                      label: const Text('Video öffnen'),
+                      icon: Icon(Icons.open_in_new),
+                      label: Text(context.l10n.schoolYears_openVideo),
                     ),
                   ),
                 ],
@@ -311,43 +319,44 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final canManage = _canManageSchoolYears(context);
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Schuljahre'),
+        title: Text(l.schoolYears_title),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l.refresh,
             onPressed: _reload,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
         ],
       ),
       floatingActionButton: canManage && _selectedYear != null
           ? FloatingActionButton.extended(
               onPressed: _createItem,
-              icon: const Icon(Icons.add),
-              label: const Text('Inhalt hinzufügen'),
+              icon: Icon(Icons.add),
+              label: Text(l.schoolYears_addContent),
             )
           : null,
       body: _loadingMeta
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator())
           : _error != null && _years.isEmpty
               ? ErrorView(error: _error, onRetry: _reload)
               : _years.isEmpty
                   ? EmptyState(
                       icon: Icons.calendar_month_outlined,
-                      title: 'Noch keine Schuljahre',
+                      title: l.schoolYears_emptyTitle,
                       message: canManage
-                          ? 'Lege ein Schuljahr an, um Dokumente, Videos und Tests '
-                              'nach Fach zu ordnen.'
-                          : 'Es wurden noch keine Schuljahre angelegt.',
+                          ? l.schoolYears_emptyMessageManage
+                          : l.schoolYears_emptyMessageReadOnly,
                       action: canManage
                           ? FilledButton.icon(
                               onPressed: _createYear,
-                              icon: const Icon(Icons.add),
-                              label: const Text('Schuljahr anlegen'),
+                              icon: Icon(Icons.add),
+                              label: Text(l.schoolYears_createYear),
                             )
                           : null,
                     )
@@ -357,7 +366,7 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
                         _buildFilterBar(theme),
                         if (_error != null)
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                            padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
                             child: EditorErrorBox(message: _error!),
                           ),
                         Expanded(child: _buildItems(theme, canManage)),
@@ -367,9 +376,10 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
   }
 
   Widget _buildYearBar(ThemeData theme, bool canManage) {
+    final l = context.l10n;
     final selected = _selectedYear;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+      padding: EdgeInsets.fromLTRB(16, 12, 8, 4),
       child: Row(
         children: [
           Expanded(
@@ -377,8 +387,8 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
               key: ValueKey('year-${selected?.id}'),
               initialValue: selected?.id,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Schuljahr',
+              decoration: InputDecoration(
+                labelText: l.schoolYears_yearLabel,
                 prefixIcon: Icon(Icons.calendar_month_outlined),
               ),
               items: [
@@ -403,32 +413,33 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
           ),
           if (canManage) ...[
             IconButton(
-              tooltip: 'Schuljahr bearbeiten',
+              tooltip: l.schoolYears_editYear,
               onPressed: selected == null ? null : () => _editYear(selected),
-              icon: const Icon(Icons.edit_outlined),
+              icon: Icon(Icons.edit_outlined),
             ),
             IconButton(
-              tooltip: 'Schuljahr löschen',
+              tooltip: l.schoolYears_deleteYear,
               onPressed: selected == null ? null : () => _deleteYear(selected),
-              icon: const Icon(Icons.delete_outline),
+              icon: Icon(Icons.delete_outline),
             ),
           ] else
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
         ],
       ),
     );
   }
 
   Widget _buildFilterBar(ThemeData theme) {
-    const types = <(String?, String, IconData)>[
-      (null, 'Alle', Icons.apps_outlined),
-      ('dokument', 'Dokumente', Icons.description_outlined),
-      ('video', 'Videos', Icons.play_circle_outline),
-      ('test', 'Tests', Icons.quiz_outlined),
-      ('sonstiges', 'Sonstiges', Icons.category_outlined),
+    final l = context.l10n;
+    final types = <(String?, String, IconData)>[
+      (null, l.schoolYears_filterAll, Icons.apps_outlined),
+      ('dokument', l.schoolYears_filterDocuments, Icons.description_outlined),
+      ('video', l.schoolYears_filterVideos, Icons.play_circle_outline),
+      ('test', l.schoolYears_filterTests, Icons.quiz_outlined),
+      ('sonstiges', l.schoolYears_filterOther, Icons.category_outlined),
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -436,14 +447,14 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
             key: ValueKey('subject-$_filterTreeId'),
             initialValue: _filterTreeId,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Fach',
+            decoration: InputDecoration(
+              labelText: l.schoolYears_subjectLabel,
               prefixIcon: Icon(Icons.account_tree_outlined),
             ),
             items: [
-              const DropdownMenuItem<int?>(
+              DropdownMenuItem<int?>(
                 value: null,
-                child: Text('Alle Fächer'),
+                child: Text(l.schoolYears_allSubjects),
               ),
               for (final subject in _subjects)
                 DropdownMenuItem<int?>(
@@ -461,7 +472,7 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
               _loadItems();
             },
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           SizedBox(
             height: 40,
             child: ListView.separated(
@@ -488,36 +499,37 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
   }
 
   Widget _buildItems(ThemeData theme, bool canManage) {
+    final l = context.l10n;
     if (_loadingItems) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(child: CircularProgressIndicator());
     }
     if (_selectedYear == null) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.calendar_month_outlined,
-        title: 'Kein Schuljahr ausgewählt',
-        message: 'Wähle oben ein Schuljahr aus.',
+        title: l.schoolYears_noYearSelectedTitle,
+        message: l.schoolYears_noYearSelectedMessage,
       );
     }
     if (_items.isEmpty) {
       return EmptyState(
         icon: Icons.folder_open_outlined,
-        title: 'Noch keine Inhalte',
+        title: l.schoolYears_emptyItemsTitle,
         message: _filterTreeId != null || _filterType != null
-            ? 'Für diesen Filter gibt es noch keine Einträge.'
+            ? l.schoolYears_emptyItemsFiltered
             : canManage
-                ? 'Lege Dokumente, Videos oder Tests für dieses Schuljahr an.'
-                : 'Für dieses Schuljahr wurden noch keine Inhalte angelegt.',
+                ? l.schoolYears_emptyItemsManage
+                : l.schoolYears_emptyItemsReadOnly,
         action: canManage
             ? FilledButton.icon(
                 onPressed: _createItem,
-                icon: const Icon(Icons.add),
-                label: const Text('Inhalt hinzufügen'),
+                icon: Icon(Icons.add),
+                label: Text(l.schoolYears_addContent),
               )
             : null,
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 96),
       itemCount: _items.length,
       itemBuilder: (context, index) {
         final item = _items[index];
@@ -569,16 +581,16 @@ class _ItemCard extends StatelessWidget {
     }
   }
 
-  String get _typeLabel {
+  String _typeLabel(AppLocalizations l) {
     switch (item.contentType) {
       case 'video':
-        return 'Video';
+        return l.schoolYears_typeVideo;
       case 'test':
-        return 'Test';
+        return l.schoolYears_typeTest;
       case 'dokument':
-        return 'Dokument';
+        return l.schoolYears_typeDocument;
       case 'sonstiges':
-        return 'Sonstiges';
+        return l.schoolYears_typeOther;
       default:
         return item.contentType;
     }
@@ -586,11 +598,12 @@ class _ItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final theme = Theme.of(context);
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.only(bottom: 12),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        padding: EdgeInsets.fromLTRB(16, 12, 8, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -606,7 +619,7 @@ class _ItemCard extends StatelessWidget {
                   ),
                   child: Icon(_icon, color: theme.colorScheme.onSecondaryContainer),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -617,12 +630,12 @@ class _ItemCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
                         children: [
-                          InfoChip(icon: Icons.label_outline, label: _typeLabel),
+                          InfoChip(icon: Icons.label_outline, label: _typeLabel(l)),
                           if (item.treeTitle != null)
                             InfoChip(
                               icon: Icons.account_tree_outlined,
@@ -636,7 +649,7 @@ class _ItemCard extends StatelessWidget {
                           if (item.hasQuiz)
                             InfoChip(
                               icon: Icons.quiz_outlined,
-                              label: '${item.quizQuestionCount} Fragen',
+                              label: l.schoolYears_questionCount('${item.quizQuestionCount}'),
                             ),
                         ],
                       ),
@@ -645,19 +658,19 @@ class _ItemCard extends StatelessWidget {
                 ),
                 if (canManage)
                   PopupMenuButton<String>(
-                    tooltip: 'Aktionen',
+                    tooltip: l.schoolYears_actions,
                     onSelected: (value) {
                       if (value == 'edit') onEdit?.call();
                       if (value == 'delete') onDelete?.call();
                     },
-                    itemBuilder: (_) => const [
+                    itemBuilder: (_) => [
                       PopupMenuItem(
                         value: 'edit',
                         child: Row(
                           children: [
                             Icon(Icons.edit_outlined, size: 20),
                             SizedBox(width: 8),
-                            Text('Bearbeiten'),
+                            Text(l.edit),
                           ],
                         ),
                       ),
@@ -667,7 +680,7 @@ class _ItemCard extends StatelessWidget {
                           children: [
                             Icon(Icons.delete_outline, size: 20),
                             SizedBox(width: 8),
-                            Text('Löschen'),
+                            Text(l.delete),
                           ],
                         ),
                       ),
@@ -677,7 +690,7 @@ class _ItemCard extends StatelessWidget {
             ),
             if (item.description != null && item.description!.trim().isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(52, 8, 8, 0),
+                padding: EdgeInsets.fromLTRB(52, 8, 8, 0),
                 child: Text(
                   item.description!,
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -686,9 +699,9 @@ class _ItemCard extends StatelessWidget {
                   ),
                 ),
               ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             Padding(
-              padding: const EdgeInsets.only(left: 44),
+              padding: EdgeInsets.only(left: 44),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -696,26 +709,26 @@ class _ItemCard extends StatelessWidget {
                   if (onVideo != null)
                     FilledButton.tonalIcon(
                       onPressed: onVideo,
-                      icon: const Icon(Icons.play_arrow, size: 18),
-                      label: const Text('Video ansehen'),
+                      icon: Icon(Icons.play_arrow, size: 18),
+                      label: Text(l.schoolYears_watchVideo),
                     ),
                   if (onPreview != null)
                     FilledButton.tonalIcon(
                       onPressed: onPreview,
-                      icon: const Icon(Icons.visibility_outlined, size: 18),
-                      label: const Text('Öffnen'),
+                      icon: Icon(Icons.visibility_outlined, size: 18),
+                      label: Text(l.schoolYears_open),
                     ),
                   if (item.isVideo && item.videoUrl != null && !item.hasFile)
                     OutlinedButton.icon(
                       onPressed: () => openMediaFile(item.videoUrl!),
-                      icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const Text('Link öffnen'),
+                      icon: Icon(Icons.open_in_new, size: 18),
+                      label: Text(l.schoolYears_openLink),
                     ),
                   if (onQuiz != null)
                     FilledButton.icon(
                       onPressed: onQuiz,
-                      icon: const Icon(Icons.quiz_outlined, size: 18),
-                      label: const Text('Quiz starten'),
+                      icon: Icon(Icons.quiz_outlined, size: 18),
+                      label: Text(l.schoolYears_startQuiz),
                     ),
                 ],
               ),
@@ -774,7 +787,7 @@ class _YearEditorDialogState extends State<_YearEditorDialog> {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return null;
     if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(text)) {
-      return 'Bitte im Format JJJJ-MM-TT angeben.';
+      return context.l10n.schoolYears_dateFormatError;
     }
     return null;
   }
@@ -811,15 +824,18 @@ class _YearEditorDialogState extends State<_YearEditorDialog> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Speichern fehlgeschlagen: $e';
+        _error = context.l10n.schoolYears_saveFailed('${e.toString()}');
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return EditorDialogShell(
-      title: widget.initial == null ? 'Schuljahr anlegen' : 'Schuljahr bearbeiten',
+      title: widget.initial == null
+          ? l.schoolYears_createYearTitle
+          : l.schoolYears_editYearTitle,
       formKey: _formKey,
       saving: _saving,
       error: _error,
@@ -828,32 +844,33 @@ class _YearEditorDialogState extends State<_YearEditorDialog> {
         TextFormField(
           controller: _name,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Name',
-            hintText: 'z. B. 2026/27',
+          decoration: InputDecoration(
+            labelText: l.schoolYears_nameLabel,
+            hintText: l.schoolYears_nameHint,
           ),
-          validator: (value) =>
-              value == null || value.trim().isEmpty ? 'Name ist erforderlich.' : null,
+          validator: (value) => value == null || value.trim().isEmpty
+              ? l.schoolYears_nameRequired
+              : null,
         ),
         Row(
           children: [
             Expanded(
               child: TextFormField(
                 controller: _start,
-                decoration: const InputDecoration(
-                  labelText: 'Beginn (optional)',
-                  hintText: 'JJJJ-MM-TT',
+                decoration: InputDecoration(
+                  labelText: l.schoolYears_startOptional,
+                  hintText: l.schoolYears_dateHint,
                 ),
                 validator: _validateDate,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: TextFormField(
                 controller: _end,
-                decoration: const InputDecoration(
-                  labelText: 'Ende (optional)',
-                  hintText: 'JJJJ-MM-TT',
+                decoration: InputDecoration(
+                  labelText: l.schoolYears_endOptional,
+                  hintText: l.schoolYears_dateHint,
                 ),
                 validator: _validateDate,
               ),
@@ -862,7 +879,7 @@ class _YearEditorDialogState extends State<_YearEditorDialog> {
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Aktives Schuljahr'),
+          title: Text(l.schoolYears_activeYear),
           value: _active,
           onChanged: (value) => setState(() => _active = value),
         ),
@@ -1045,7 +1062,9 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Datei konnte nicht ausgewählt werden: $e');
+      setState(
+        () => _error = context.l10n.schoolYears_pickFileFailed('${e.toString()}'),
+      );
     }
   }
 
@@ -1083,34 +1102,34 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (_treeId == null) {
-      setState(() => _error = 'Bitte ein Fach auswählen.');
+      setState(() => _error = l10n.r_bitte_ein_fach_auswahlen);
       return;
     }
-    final quizPayload = _contentType == 'test' ? _quizPayload() : const <Map<String, dynamic>>[];
+    final quizPayload = _contentType == 'test' ? _quizPayload() : <Map<String, dynamic>>[];
     if (_contentType == 'dokument' && !_hasFile) {
-      setState(() => _error = 'Für ein Dokument wird eine Datei benötigt.');
+      setState(() => _error = l10n.r_fur_ein_dokument_wird_eine_datei_benotigt);
       return;
     }
     if (_contentType == 'video' &&
         !_hasFile &&
         _pickedFile == null &&
         _videoUrl.text.trim().isEmpty) {
-      setState(() => _error = 'Für ein Video wird eine Datei oder eine Video-URL benötigt.');
+      setState(() => _error = l10n.r_fur_ein_video_wird_eine_datei_oder_eine_video);
       return;
     }
     if (_contentType == 'test' && !_hasFile && quizPayload.isEmpty) {
-      setState(() => _error = 'Ein Test benötigt eine Testdatei, Quizfragen oder beides.');
+      setState(() => _error = l10n.r_ein_test_benotigt_eine_testdatei_quizfragen_oder_beides);
       return;
     }
     for (final question in quizPayload) {
       final options = question['options'] as List;
       if ((question['prompt'] as String).isEmpty) {
-        setState(() => _error = 'Jede Quizfrage benötigt einen Text.');
+        setState(() => _error = l10n.r_jede_quizfrage_benotigt_einen_text);
         return;
       }
       if (options.length < 2 || !options.any((option) => option['correct'] == true)) {
         setState(() => _error =
-            'Jede Quizfrage benötigt mindestens zwei Antworten und eine richtige Antwort.');
+            l10n.r_jede_quizfrage_benotigt_mindestens_zwei_antwo);
         return;
       }
     }
@@ -1167,7 +1186,7 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Speichern fehlgeschlagen: $e';
+        _error = l10n.t_speichern_fehlgeschlagen('${e}');
       });
     }
   }
@@ -1176,11 +1195,11 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Dialog(
-      insetPadding: const EdgeInsets.all(16),
+      insetPadding: EdgeInsets.all(16),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680),
+        constraints: BoxConstraints(maxWidth: 680),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20),
           child: Form(
             key: _formKey,
             child: Column(
@@ -1188,22 +1207,22 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  widget.initial == null ? 'Inhalt hinzufügen' : 'Inhalt bearbeiten',
+                  widget.initial == null ? l10n.schoolYears_addContent : l10n.r_inhalt_bearbeiten,
                   style: theme.textTheme.titleLarge,
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 if (_error != null) ...[
                   EditorErrorBox(message: _error!),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                 ],
                 DropdownButtonFormField<String>(
                   initialValue: _contentType,
-                  decoration: const InputDecoration(labelText: 'Art des Inhalts'),
-                  items: const [
-                    DropdownMenuItem(value: 'dokument', child: Text('Dokument')),
-                    DropdownMenuItem(value: 'video', child: Text('Video')),
-                    DropdownMenuItem(value: 'test', child: Text('Test')),
-                    DropdownMenuItem(value: 'sonstiges', child: Text('Sonstiges')),
+                  decoration: InputDecoration(labelText: l10n.r_art_des_inhalts),
+                  items: [
+                    DropdownMenuItem(value: 'dokument', child: Text(l10n.schoolYears_typeDocument)),
+                    DropdownMenuItem(value: 'video', child: Text(l10n.schoolYears_typeVideo)),
+                    DropdownMenuItem(value: 'test', child: Text(l10n.schoolYears_typeTest)),
+                    DropdownMenuItem(value: 'sonstiges', child: Text(l10n.schoolYears_filterOther)),
                   ],
                   onChanged: (value) {
                     if (value == null) return;
@@ -1213,12 +1232,12 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
                     });
                   },
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 DropdownButtonFormField<int>(
                   key: ValueKey('editor-subject-$_treeId'),
                   initialValue: _treeId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Fach'),
+                  decoration: InputDecoration(labelText: l10n.schoolYears_subjectLabel),
                   items: [
                     for (final subject in widget.subjects)
                       DropdownMenuItem(
@@ -1232,60 +1251,59 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
                       ),
                   ],
                   onChanged: (value) => setState(() => _treeId = value),
-                  validator: (value) => value == null ? 'Bitte ein Fach auswählen.' : null,
+                  validator: (value) => value == null ? l10n.r_bitte_ein_fach_auswahlen : null,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 TextFormField(
                   controller: _title,
-                  decoration: const InputDecoration(labelText: 'Titel'),
+                  decoration: InputDecoration(labelText: l10n.t_titel_2),
                   validator: (value) =>
-                      value == null || value.trim().isEmpty ? 'Titel ist erforderlich.' : null,
+                      value == null || value.trim().isEmpty ? l10n.r_titel_ist_erforderlich : null,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 TextFormField(
                   controller: _description,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Beschreibung (optional)'),
+                  decoration: InputDecoration(labelText: l10n.t_beschreibung_optional),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 if (_contentType == 'video') ...[
                   TextFormField(
                     controller: _videoUrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Video-URL (optional)',
+                    decoration: InputDecoration(
+                      labelText: l10n.r_video_url_optional,
                       hintText: 'https://…',
                       prefixIcon: Icon(Icons.link_outlined),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                 ],
                 _buildFileSection(theme),
                 if (_contentType == 'test') ...[
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
-                          'Quizfragen (optional, mit Testdatei kombinierbar)',
+                          l10n.r_quizfragen_optional_mit_testdatei_kombinierbar,
                           style: theme.textTheme.titleSmall,
                         ),
                       ),
                       TextButton.icon(
                         onPressed: _addQuestion,
-                        icon: const Icon(Icons.add),
-                        label: const Text('Frage'),
+                        icon: Icon(Icons.add),
+                        label: Text(l10n.r_frage),
                       ),
                     ],
                   ),
                   if (_loadingQuiz)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(16),
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else if (_quiz.isEmpty)
                     Text(
-                      'Noch keine Quizfragen. Ein Test kann nur als Datei, nur als Quiz '
-                      'oder als beides angelegt werden.',
+                      l10n.r_noch_keine_quizfragen_ein_test_kann_nur_als_d,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -1294,25 +1312,25 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
                     for (var q = 0; q < _quiz.length; q += 1)
                       _buildQuestionEditor(theme, q, _quiz[q]),
                 ],
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     TextButton(
                       onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-                      child: const Text('Abbrechen'),
+                      child: Text(l10n.cancel),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     FilledButton.icon(
                       onPressed: _saving || _loadingQuiz ? null : _save,
                       icon: _saving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.save),
-                      label: const Text('Speichern'),
+                          : Icon(Icons.save),
+                      label: Text(l10n.save),
                     ),
                   ],
                 ),
@@ -1326,10 +1344,10 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
 
   Widget _buildFileSection(ThemeData theme) {
     final label = _contentType == 'video'
-        ? 'Videodatei'
-        : (_contentType == 'test' ? 'Testdatei' : 'Datei');
+        ? l10n.r_videodatei
+        : (_contentType == 'test' ? l10n.r_testdatei : l10n.r_datei);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(12),
       decoration: BoxDecoration(
         border: Border.all(color: theme.colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(12),
@@ -1338,39 +1356,40 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: theme.textTheme.labelLarge),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           if (_pickedFile != null)
             Text(
-              'Ausgewählt: ${_pickedFile!.name} '
-              '(${(_pickedFile!.bytes.length / 1024).toStringAsFixed(0)} KB)',
+              l10n.r_ausgewahlt_kb('${_pickedFile!.name}', '${(_pickedFile!.bytes.length / 1024).toStringAsFixed(0)}'),
               style: theme.textTheme.bodySmall,
             )
           else if (_hasExistingFile)
             Text(
-              'Vorhanden: ${_existingFileName ?? 'Datei'}',
+              l10n.schoolYears_fileAvailable(
+                _existingFileName ?? l10n.schoolYears_fileFallback,
+              ),
               style: theme.textTheme.bodySmall,
             )
           else
             Text(
               _contentType == 'video'
-                  ? 'Keine Datei ausgewählt (alternativ Video-URL angeben).'
-                  : 'Keine Datei ausgewählt.',
+                  ? l10n.r_keine_datei_ausgewahlt_alternativ_video_url_angeben
+                  : l10n.r_keine_datei_ausgewahlt,
               style: theme.textTheme.bodySmall,
             ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               OutlinedButton.icon(
                 onPressed: _pickFile,
-                icon: const Icon(Icons.upload_file_outlined, size: 18),
-                label: Text(_pickedFile == null || _hasExistingFile ? 'Datei wählen' : 'Datei ändern'),
+                icon: Icon(Icons.upload_file_outlined, size: 18),
+                label: Text(_pickedFile == null || _hasExistingFile ? l10n.r_datei_wahlen : l10n.r_datei_andern),
               ),
               if (_pickedFile != null)
                 TextButton(
                   onPressed: () => setState(() => _pickedFile = null),
-                  child: const Text('Auswahl verwerfen'),
+                  child: Text(l10n.r_auswahl_verwerfen),
                 ),
               if (widget.initial?.hasFile == true && !_removeExistingFile)
                 TextButton(
@@ -1378,7 +1397,7 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
                     _removeExistingFile = true;
                     _pickedFile = null;
                   }),
-                  child: const Text('Vorhandene Datei entfernen'),
+                  child: Text(l10n.r_vorhandene_datei_entfernen),
                 ),
               if (_removeExistingFile)
                 TextButton(
@@ -1386,7 +1405,7 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
                     _removeExistingFile = false;
                     _existingFileName = widget.initial?.fileName;
                   }),
-                  child: const Text('Entfernen rückgängig'),
+                  child: Text(l10n.r_entfernen_ruckgangig),
                 ),
             ],
           ),
@@ -1397,9 +1416,9 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
 
   Widget _buildQuestionEditor(ThemeData theme, int index, _QuizQuestionDraft question) {
     return Card(
-      margin: const EdgeInsets.only(top: 10),
+      margin: EdgeInsets.only(top: 10),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1407,34 +1426,34 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
               children: [
                 Expanded(
                   child: Text(
-                    'Frage ${index + 1}',
+                    l10n.r_frage_2('${index + 1}'),
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Frage entfernen',
+                  tooltip: l10n.r_frage_entfernen,
                   onPressed: () => _removeQuestion(index),
-                  icon: const Icon(Icons.delete_outline),
+                  icon: Icon(Icons.delete_outline),
                 ),
               ],
             ),
             TextField(
               controller: question.prompt,
-              decoration: const InputDecoration(labelText: 'Frage'),
+              decoration: InputDecoration(labelText: l10n.r_frage),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             TextField(
               controller: question.explanation,
-              decoration: const InputDecoration(
-                labelText: 'Erklärung (optional)',
+              decoration: InputDecoration(
+                labelText: l10n.r_erklarung_optional,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             for (var o = 0; o < question.options.length; o += 1)
               Row(
                 children: [
                   IconButton(
-                    tooltip: 'Als richtige Antwort markieren',
+                    tooltip: l10n.r_als_richtige_antwort_markieren,
                     onPressed: () => _selectCorrect(question, o),
                     icon: Icon(
                       question.options[o].correct
@@ -1449,18 +1468,19 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
                     child: TextField(
                       controller: question.options[o].controller,
                       decoration: InputDecoration(
-                        labelText: 'Antwort ${o + 1}'
-                            '${question.options[o].correct ? ' (richtig)' : ''}',
+                        labelText:
+                            '${l10n.schoolYears_answerLabel('${o + 1}')}'
+                            '${question.options[o].correct ? l10n.schoolYears_answerCorrectSuffix : ''}',
                         isDense: true,
                       ),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Antwort entfernen',
+                    tooltip: l10n.r_antwort_entfernen,
                     onPressed: question.options.length <= 2
                         ? null
                         : () => _removeOption(question, o),
-                    icon: const Icon(Icons.remove_circle_outline),
+                    icon: Icon(Icons.remove_circle_outline),
                   ),
                 ],
               ),
@@ -1470,8 +1490,8 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
                 onPressed: question.options.length >= 8
                     ? null
                     : () => _addOption(question),
-                icon: const Icon(Icons.add),
-                label: const Text('Antwort hinzufügen'),
+                icon: Icon(Icons.add),
+                label: Text(l10n.r_antwort_hinzufugen),
               ),
             ),
           ],
@@ -1516,7 +1536,7 @@ class _ItemPreviewDialogState extends State<_ItemPreviewDialog> {
         context.read<SchoolYearService>().mediaUrl(item.filePath);
     final size = MediaQuery.of(context).size;
     return Dialog(
-      insetPadding: const EdgeInsets.all(16),
+      insetPadding: EdgeInsets.all(16),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: size.width > 900 ? 760 : size.width * 0.96,
@@ -1527,11 +1547,11 @@ class _ItemPreviewDialogState extends State<_ItemPreviewDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 8, 8),
+              padding: EdgeInsets.fromLTRB(20, 14, 8, 8),
               child: Row(
                 children: [
-                  const Icon(Icons.description_outlined),
-                  const SizedBox(width: 10),
+                  Icon(Icons.description_outlined),
+                  SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       item.title,
@@ -1541,26 +1561,26 @@ class _ItemPreviewDialogState extends State<_ItemPreviewDialog> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Schließen',
+                    tooltip: l10n.close,
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1),
+            Divider(height: 1),
             Expanded(
               child: FutureBuilder<DocumentPreview>(
                 future: _future,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(
+                    return Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           CircularProgressIndicator(),
                           SizedBox(height: 12),
-                          Text('Vorschau wird vorbereitet …'),
+                          Text(l10n.documentPreview_preparing),
                         ],
                       ),
                     );
@@ -1568,16 +1588,16 @@ class _ItemPreviewDialogState extends State<_ItemPreviewDialog> {
                   if (snapshot.hasError) {
                     return Center(
                       child: Padding(
-                        padding: const EdgeInsets.all(24),
+                        padding: EdgeInsets.all(24),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('Vorschau konnte nicht geladen werden.\n${snapshot.error}'),
-                            const SizedBox(height: 12),
+                            Text(l10n.documentPreview_loadError('${snapshot.error}')),
+                            SizedBox(height: 12),
                             OutlinedButton.icon(
                               onPressed: _retry,
-                              icon: const Icon(Icons.refresh),
-                              label: const Text('Erneut versuchen'),
+                              icon: Icon(Icons.refresh),
+                              label: Text(l10n.retry),
                             ),
                           ],
                         ),
@@ -1587,10 +1607,10 @@ class _ItemPreviewDialogState extends State<_ItemPreviewDialog> {
                   final preview = snapshot.data!;
                   if (preview.isText) {
                     return SingleChildScrollView(
-                      padding: const EdgeInsets.all(20),
+                      padding: EdgeInsets.all(20),
                       child: SelectableText(
                         (preview.text ?? '').trim().isEmpty
-                            ? 'Das Dokument enthält keinen lesbaren Text.'
+                            ? l10n.documentPreview_noText
                             : preview.text!,
                         style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
                       ),
@@ -1598,7 +1618,7 @@ class _ItemPreviewDialogState extends State<_ItemPreviewDialog> {
                   }
                   if (preview.isPaged && preview.pages.isNotEmpty) {
                     return ListView.separated(
-                      padding: const EdgeInsets.all(16),
+                      padding: EdgeInsets.all(16),
                       itemCount: preview.pages.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
@@ -1612,11 +1632,10 @@ class _ItemPreviewDialogState extends State<_ItemPreviewDialog> {
                   }
                   return Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: EdgeInsets.all(24),
                       child: Text(
                         preview.text ??
-                            'Für diese Datei ist keine Vorschau verfügbar. '
-                                'Bitte herunterladen.',
+                            l10n.r_fur_diese_datei_ist_keine_vorschau_verfugbar_,
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -1624,9 +1643,9 @@ class _ItemPreviewDialogState extends State<_ItemPreviewDialog> {
                 },
               ),
             ),
-            const Divider(height: 1),
+            Divider(height: 1),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Row(
                 children: [
                   Expanded(
@@ -1643,8 +1662,8 @@ class _ItemPreviewDialogState extends State<_ItemPreviewDialog> {
                   if (downloadUrl != null)
                     FilledButton.icon(
                       onPressed: () => openMediaFile(downloadUrl, fileName: item.fileName),
-                      icon: const Icon(Icons.download, size: 18),
-                      label: const Text('Herunterladen'),
+                      icon: Icon(Icons.download, size: 18),
+                      label: Text(l10n.documentPreview_download),
                     ),
                 ],
               ),
@@ -1693,7 +1712,7 @@ class _QuizDialogState extends State<_QuizDialog> {
 
   Future<void> _submit(int total) async {
     if (_answers.length < total) {
-      setState(() => _error = 'Bitte alle Fragen beantworten.');
+      setState(() => _error = l10n.r_bitte_alle_fragen_beantworten);
       return;
     }
     setState(() {
@@ -1715,7 +1734,7 @@ class _QuizDialogState extends State<_QuizDialog> {
       if (!mounted) return;
       setState(() {
         _submitting = false;
-        _error = 'Quiz konnte nicht ausgewertet werden: $e';
+        _error = l10n.r_quiz_konnte_nicht_ausgewertet_werden('${e}');
       });
     }
   }
@@ -1725,7 +1744,7 @@ class _QuizDialogState extends State<_QuizDialog> {
     final theme = Theme.of(context);
     final size = MediaQuery.of(context).size;
     return Dialog(
-      insetPadding: const EdgeInsets.all(16),
+      insetPadding: EdgeInsets.all(16),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 680,
@@ -1736,11 +1755,11 @@ class _QuizDialogState extends State<_QuizDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 8, 8),
+              padding: EdgeInsets.fromLTRB(20, 14, 8, 8),
               child: Row(
                 children: [
-                  const Icon(Icons.quiz_outlined),
-                  const SizedBox(width: 10),
+                  Icon(Icons.quiz_outlined),
+                  SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       widget.item.title,
@@ -1750,51 +1769,51 @@ class _QuizDialogState extends State<_QuizDialog> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Schließen',
+                    tooltip: l10n.close,
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1),
+            Divider(height: 1),
             Flexible(
               child: FutureBuilder<List<SchoolQuizQuestion>>(
                 future: _future,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.all(40),
                       child: Center(child: CircularProgressIndicator()),
                     );
                   }
                   if (snapshot.hasError || !snapshot.hasData) {
                     return Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text('Quiz konnte nicht geladen werden.\n${snapshot.error}'),
+                      padding: EdgeInsets.all(24),
+                      child: Text(l10n.r_quiz_konnte_nicht_geladen_werden('${snapshot.error}')),
                     );
                   }
                   final questions = snapshot.data!;
                   if (_result != null) return _buildResult(theme, _result!, questions);
                   return ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16),
                     children: [
                       if (_error != null)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
+                          padding: EdgeInsets.only(bottom: 12),
                           child: EditorErrorBox(message: _error!),
                         ),
                       for (var q = 0; q < questions.length; q += 1) ...[
                         Text(
-                          'Frage ${q + 1}: ${questions[q].prompt}',
+                          l10n.r_frage_3('${q + 1}', '${questions[q].prompt}'),
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        SizedBox(height: 6),
                         for (final option in questions[q].options)
                           Card(
-                            margin: const EdgeInsets.only(bottom: 6),
+                            margin: EdgeInsets.only(bottom: 6),
                             child: ListTile(
                               dense: true,
                               leading: Icon(
@@ -1812,20 +1831,20 @@ class _QuizDialogState extends State<_QuizDialog> {
                               }),
                             ),
                           ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10),
                       ],
                       Align(
                         alignment: Alignment.centerRight,
                         child: FilledButton.icon(
                           onPressed: _submitting ? null : () => _submit(questions.length),
                           icon: _submitting
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(strokeWidth: 2),
                                 )
-                              : const Icon(Icons.check),
-                          label: const Text('Quiz abgeben'),
+                              : Icon(Icons.check),
+                          label: Text(l10n.r_quiz_abgeben),
                         ),
                       ),
                     ],
@@ -1852,11 +1871,11 @@ class _QuizDialogState extends State<_QuizDialog> {
     }
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16),
             child: Column(
               children: [
                 Icon(
@@ -1866,12 +1885,12 @@ class _QuizDialogState extends State<_QuizDialog> {
                   size: 48,
                   color: theme.colorScheme.primary,
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 Text(
-                  '${result.correctCount} von ${result.total} richtig · ${result.scorePercent} %',
+                  l10n.r_von_richtig('${result.correctCount}', '${result.total}', '${result.scorePercent}'),
                   style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 LinearProgressIndicator(
                   value: result.total == 0 ? 0 : result.correctCount / result.total,
                 ),
@@ -1879,15 +1898,15 @@ class _QuizDialogState extends State<_QuizDialog> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         for (final item in result.results)
           Builder(
             builder: (context) {
               final question = _firstWhereOrNull(questions, (q) => q.id == item.questionId);
               return Card(
-                margin: const EdgeInsets.only(bottom: 8),
+                margin: EdgeInsets.only(bottom: 8),
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: EdgeInsets.all(12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1900,7 +1919,7 @@ class _QuizDialogState extends State<_QuizDialog> {
                                 ? Colors.green.shade700
                                 : theme.colorScheme.error,
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               item.prompt,
@@ -1909,17 +1928,16 @@ class _QuizDialogState extends State<_QuizDialog> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6),
                       if (question != null)
                         Text(
                           item.correct
-                              ? 'Richtig: ${optionText(question, item.selectedOptionId)}'
-                              : 'Deine Antwort: ${optionText(question, item.selectedOptionId)}\n'
-                                  'Richtig: ${optionText(question, item.correctOptionId)}',
+                              ? l10n.r_richtig('${optionText(question, item.selectedOptionId)}')
+                              : l10n.challenge_historyWrong('${optionText(question, item.selectedOptionId)}', '${optionText(question, item.correctOptionId)}'),
                           style: theme.textTheme.bodyMedium,
                         ),
                       if (item.explanation != null && item.explanation!.trim().isNotEmpty) ...[
-                        const SizedBox(height: 6),
+                        SizedBox(height: 6),
                         Text(
                           item.explanation!,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -1933,19 +1951,19 @@ class _QuizDialogState extends State<_QuizDialog> {
               );
             },
           ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             OutlinedButton.icon(
               onPressed: _restart,
-              icon: const Icon(Icons.replay),
-              label: const Text('Nochmal'),
+              icon: Icon(Icons.replay),
+              label: Text(l10n.r_nochmal),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Schließen'),
+              child: Text(l10n.close),
             ),
           ],
         ),

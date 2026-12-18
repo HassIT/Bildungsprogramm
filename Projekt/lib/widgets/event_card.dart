@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
 import 'status_chip.dart';
@@ -14,9 +15,10 @@ class EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final start = event.startTime;
-    final day = start == null ? '–' : DateFormat('dd', 'de_DE').format(start);
-    final month = start == null ? '' : DateFormat('MMM', 'de_DE').format(start);
+    final day = start == null ? '–' : DateFormat('dd').format(start);
+    final month = start == null ? '' : Fmt.monthShort(start);
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -132,7 +134,7 @@ class EventCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            '${event.distanceLabel} entfernt',
+                            l.eventCard_distance('${event.distanceLabel!}'),
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: theme.colorScheme.primary,
                               fontWeight: FontWeight.w600,

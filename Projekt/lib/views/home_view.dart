@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../widgets/widgets.dart';
@@ -52,12 +53,14 @@ class _HomeViewState extends State<HomeView> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bildungsprogramm'),
+        title: Text(l.appTitle),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l.refresh,
             onPressed: _reload,
             icon: const Icon(Icons.refresh),
           ),
@@ -72,19 +75,19 @@ class _HomeViewState extends State<HomeView> {
             const _HeroBanner(),
             _StatsGrid(stats: data.stats),
             SectionHeader(
-              title: 'Nächste Termine',
-              subtitle: 'Gemeinsam etwas erleben',
+              title: l.home_upcomingTitle,
+              subtitle: l.home_upcomingSubtitle,
               action: TextButton(
                 onPressed: () => context.go('/events'),
-                child: const Text('Alle'),
+                child: Text(l.home_showAll),
               ),
             ),
             if (data.events.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: _InlineEmpty(
                   icon: Icons.event_busy_outlined,
-                  text: 'Aktuell sind keine kommenden Termine geplant.',
+                  text: l.home_noUpcomingEvents,
                 ),
               )
             else
@@ -95,19 +98,19 @@ class _HomeViewState extends State<HomeView> {
                 ),
               ),
             SectionHeader(
-              title: 'Wissensbaum',
-              subtitle: 'Wissenschaft, Technik und Handwerk',
+              title: l.home_knowledgeTitle,
+              subtitle: l.home_knowledgeSubtitle,
               action: TextButton(
                 onPressed: () => context.go('/tree'),
-                child: const Text('Entdecken'),
+                child: Text(l.home_explore),
               ),
             ),
             if (data.roots.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: _InlineEmpty(
                   icon: Icons.account_tree_outlined,
-                  text: 'Der Wissensbaum wird gerade befüllt.',
+                  text: l.home_treeEmpty,
                 ),
               )
             else
@@ -129,6 +132,7 @@ class _HeroBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -165,7 +169,7 @@ class _HeroBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Ein Bild sagt mehr als 1000 Worte',
+                    l.home_heroTitle,
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
@@ -173,7 +177,7 @@ class _HeroBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Bildung, die Eltern und Kinder gemeinsam gestalten.',
+                    l.home_heroSubtitle,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: Colors.white.withValues(alpha: 0.85),
                     ),
@@ -195,30 +199,31 @@ class _StatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final cards = [
       (
         icon: Icons.school_outlined,
         value: '${stats.courses}',
-        label: 'Kurse',
+        label: l.home_statsCourses,
         color: scheme.primary,
       ),
       (
         icon: Icons.event_available_outlined,
         value: '${stats.upcomingEvents}',
-        label: 'Kommende Termine',
+        label: l.home_statsUpcomingEvents,
         color: scheme.tertiary,
       ),
       (
         icon: Icons.account_tree_outlined,
         value: '${stats.treeNodes}',
-        label: 'Wissensknoten',
+        label: l.home_statsTreeNodes,
         color: scheme.secondary,
       ),
       (
         icon: Icons.play_circle_outline,
         value: '${stats.videos}',
-        label: 'Lehrvideos',
+        label: l.home_statsVideos,
         color: scheme.error,
       ),
     ];

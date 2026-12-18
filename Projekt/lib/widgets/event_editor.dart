@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../services/services.dart';
 import 'editor_shell.dart';
 import 'media_picker.dart';
+import '../l10n/l10n.dart';
 
 /// Öffnet den Event-Editor. Liefert `true`, wenn gespeichert wurde.
 Future<bool?> showEventEditor(
@@ -192,7 +193,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     final query = _composedAddress();
     if (query.isEmpty) {
       setState(() {
-        _geocodeStatus = 'Bitte zuerst Straße und PLZ eingeben.';
+        _geocodeStatus = l10n.t_bitte_zuerst_strasse_und_plz_eingeben;
         _geocodeError = true;
       });
       return null;
@@ -201,7 +202,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
 
     setState(() {
       _geocoding = true;
-      _geocodeStatus = 'Standort wird ermittelt …';
+      _geocodeStatus = l10n.t_standort_wird_ermittelt;
       _geocodeError = false;
     });
 
@@ -215,7 +216,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
       if (results.isEmpty) {
         setState(() {
           _geocoding = false;
-          _geocodeStatus = 'Keine Adresse gefunden. Bitte Straße, Hausnummer und PLZ prüfen.';
+          _geocodeStatus = l10n.t_keine_adresse_gefunden_bitte_strasse_hausnumm;
           _geocodeError = true;
         });
         return null;
@@ -226,13 +227,13 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
         final chosen = await showDialog<GeoSearchResult>(
           context: context,
           builder: (dialogContext) => SimpleDialog(
-            title: const Text('Adresse auswählen'),
+            title: Text(l10n.t_adresse_auswahlen),
             children: [
               for (final result in results)
                 SimpleDialogOption(
                   onPressed: () => Navigator.of(dialogContext).pop(result),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: EdgeInsets.symmetric(vertical: 4),
                     child: Text(result.displayName),
                   ),
                 ),
@@ -243,7 +244,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
           if (mounted) {
             setState(() {
               _geocoding = false;
-              _geocodeStatus = 'Adressauswahl abgebrochen.';
+              _geocodeStatus = l10n.t_adressauswahl_abgebrochen;
               _geocodeError = false;
             });
           }
@@ -258,8 +259,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
         _latitude = hit.latitude;
         _longitude = hit.longitude;
         _geocodedAddress = query;
-        _geocodeStatus = 'Standort ermittelt (${hit.latitude.toStringAsFixed(4)}, '
-            '${hit.longitude.toStringAsFixed(4)})';
+        _geocodeStatus = l10n.t_standort_ermittelt('${hit.latitude.toStringAsFixed(4)}', '${hit.longitude.toStringAsFixed(4)}');
         _geocodeError = false;
       });
       return hit;
@@ -267,7 +267,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
       if (!mounted) return null;
       setState(() {
         _geocoding = false;
-        _geocodeStatus = 'Standort konnte nicht ermittelt werden: $e';
+        _geocodeStatus = l10n.t_standort_konnte_nicht_ermittelt_werden('${e}');
         _geocodeError = true;
       });
       return null;
@@ -283,7 +283,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
         _removeThumbnail = false;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = 'Bild konnte nicht ausgewählt werden: $e');
+      if (mounted) setState(() => _error = l10n.t_bild_konnte_nicht_ausgewahlt_werden('${e}'));
     }
   }
 
@@ -309,7 +309,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
         setState(() => _pendingDocuments.add(result));
       }
     } catch (e) {
-      if (mounted) setState(() => _error = 'Dokument konnte nicht ausgewählt werden: $e');
+      if (mounted) setState(() => _error = l10n.t_dokument_konnte_nicht_ausgewahlt_werden('${e}'));
     }
   }
 
@@ -341,7 +341,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
           borderRadius: BorderRadius.circular(10),
         ),
         child: Text(
-          'Kein Thumbnail ausgewählt',
+          l10n.t_kein_thumbnail_ausgewahlt,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -352,22 +352,22 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Thumbnail', style: theme.textTheme.labelLarge),
-        const SizedBox(height: 6),
+        Text(l10n.t_thumbnail, style: theme.textTheme.labelLarge),
+        SizedBox(height: 6),
         ClipRRect(borderRadius: BorderRadius.circular(10), child: preview),
-        const SizedBox(height: 6),
+        SizedBox(height: 6),
         Row(
           children: [
             TextButton.icon(
               onPressed: _saving ? null : _pickThumbnail,
-              icon: const Icon(Icons.image_outlined, size: 18),
-              label: Text(file == null && existingUrl == null ? 'Bild auswählen' : 'Bild ersetzen'),
+              icon: Icon(Icons.image_outlined, size: 18),
+              label: Text(file == null && existingUrl == null ? l10n.t_bild_auswahlen : l10n.t_bild_ersetzen),
             ),
             if (file != null || existingUrl != null)
               TextButton.icon(
                 onPressed: _saving ? null : _clearThumbnail,
-                icon: const Icon(Icons.delete_outline, size: 18),
-                label: const Text('Entfernen'),
+                icon: Icon(Icons.delete_outline, size: 18),
+                label: Text(l10n.remove),
               ),
           ],
         ),
@@ -377,7 +377,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
 
   Widget _buildDocuments(BuildContext context) {
     final theme = Theme.of(context);
-    final existing = (widget.initial?.documents ?? const <EventDocument>[])
+    final existing = (widget.initial?.documents ?? <EventDocument>[])
         .where((document) => !_deletedDocumentIds.contains(document.id))
         .toList();
 
@@ -389,10 +389,10 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
       required VoidCallback onDelete,
     }) {
       return Card(
-        margin: const EdgeInsets.only(bottom: 6),
+        margin: EdgeInsets.only(bottom: 6),
         child: ListTile(
           dense: true,
-          leading: const Icon(Icons.description_outlined),
+          leading: Icon(Icons.description_outlined),
           title: Text(title),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,9 +409,9 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
             ],
           ),
           trailing: IconButton(
-            tooltip: 'Dokument entfernen',
+            tooltip: l10n.t_dokument_entfernen,
             onPressed: _saving ? null : onDelete,
-            icon: const Icon(Icons.delete_outline),
+            icon: Icon(Icons.delete_outline),
           ),
         ),
       );
@@ -420,8 +420,8 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Dokumente zum Inhalt', style: theme.textTheme.labelLarge),
-        const SizedBox(height: 6),
+        Text(l10n.t_dokumente_zum_inhalt, style: theme.textTheme.labelLarge),
+        SizedBox(height: 6),
         for (final document in existing)
           tile(
             title: document.title,
@@ -440,16 +440,16 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
           ),
         if (existing.isEmpty && _pendingDocuments.isEmpty)
           Text(
-            'Noch keine Dokumente hinterlegt.',
+            l10n.t_noch_keine_dokumente_hinterlegt,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-        const SizedBox(height: 4),
+        SizedBox(height: 4),
         OutlinedButton.icon(
           onPressed: _saving ? null : _addDocuments,
-          icon: const Icon(Icons.attach_file),
-          label: const Text('Dokument hinzufügen'),
+          icon: Icon(Icons.attach_file),
+          label: Text(l10n.t_dokument_hinzufugen),
         ),
       ],
     );
@@ -459,11 +459,11 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
     if (_saving || _geocoding) return;
     if (!_formKey.currentState!.validate()) return;
     if (_courseId == null || _courseId!.isEmpty) {
-      setState(() => _error = 'Bitte einen Kurs auswählen.');
+      setState(() => _error = l10n.t_bitte_einen_kurs_auswahlen);
       return;
     }
     if (_start == null) {
-      setState(() => _error = 'Bitte einen Startzeitpunkt wählen.');
+      setState(() => _error = l10n.t_bitte_einen_startzeitpunkt_wahlen);
       return;
     }
 
@@ -478,8 +478,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
         if (!mounted) return;
         if (hit == null && (_latitude == null || _longitude == null)) {
           setState(() {
-            _error = 'Adresse konnte nicht gefunden werden. '
-                'Bitte Straße, Hausnummer und PLZ prüfen.';
+            _error = l10n.t_adresse_konnte_nicht_gefunden_werden_bitte_st;
           });
           return;
         }
@@ -546,7 +545,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
   }
 
   String _fmt(DateTime? value) {
-    if (value == null) return 'Kein Datum';
+    if (value == null) return l10n.personEditor_noDate;
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(value.day)}.${two(value.month)}.${value.year} ${two(value.hour)}:${two(value.minute)}';
   }
@@ -554,7 +553,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
   @override
   Widget build(BuildContext context) {
     return EditorDialogShell(
-      title: widget.initial == null ? 'Neuen Termin anlegen' : 'Termin pflegen',
+      title: widget.initial == null ? l10n.t_neuen_termin_anlegen : l10n.t_termin_pflegen,
       saving: _saving || _geocoding,
       error: _error,
       onSave: _save,
@@ -563,12 +562,12 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
         FutureBuilder<List<Course>>(
           future: _coursesFuture,
           builder: (context, snapshot) {
-            final courses = snapshot.data ?? const <Course>[];
+            final courses = snapshot.data ?? <Course>[];
             final ids = courses.map((c) => c.id).toSet();
             final value = ids.contains(_courseId) ? _courseId : null;
             return DropdownButtonFormField<String>(
               value: value,
-              decoration: const InputDecoration(labelText: 'Kurs *'),
+              decoration: InputDecoration(labelText: l10n.t_kurs_2),
               items: [
                 for (final course in courses)
                   DropdownMenuItem(value: course.id, child: Text(course.name)),
@@ -576,18 +575,18 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
               onChanged: snapshot.connectionState == ConnectionState.done
                   ? (v) => setState(() => _courseId = v)
                   : null,
-              validator: (v) => (v == null || v.isEmpty) ? 'Kurs wählen' : null,
+              validator: (v) => (v == null || v.isEmpty) ? l10n.t_kurs_wahlen : null,
             );
           },
         ),
         TextFormField(
           controller: _title,
-          decoration: const InputDecoration(labelText: 'Titel *'),
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Titel ist erforderlich' : null,
+          decoration: InputDecoration(labelText: l10n.t_titel),
+          validator: (v) => (v == null || v.trim().isEmpty) ? l10n.t_titel_ist_erforderlich : null,
         ),
         TextFormField(
           controller: _description,
-          decoration: const InputDecoration(labelText: 'Beschreibung'),
+          decoration: InputDecoration(labelText: l10n.t_beschreibung),
           maxLines: 3,
         ),
         _buildThumbnail(context),
@@ -597,14 +596,14 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
             Expanded(
               child: TextFormField(
                 controller: _location,
-                decoration: const InputDecoration(labelText: 'Ort / Raum'),
+                decoration: InputDecoration(labelText: l10n.t_ort_raum),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: TextFormField(
                 controller: _maxParticipants,
-                decoration: const InputDecoration(labelText: 'Max. Teilnehmer'),
+                decoration: InputDecoration(labelText: l10n.t_max_teilnehmer),
                 keyboardType: TextInputType.number,
               ),
             ),
@@ -616,16 +615,16 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
               flex: 3,
               child: TextFormField(
                 controller: _street,
-                decoration: const InputDecoration(labelText: 'Straße'),
+                decoration: InputDecoration(labelText: l10n.t_strasse),
                 onChanged: _onAddressChanged,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               flex: 1,
               child: TextFormField(
                 controller: _houseNumber,
-                decoration: const InputDecoration(labelText: 'Hausnr.'),
+                decoration: InputDecoration(labelText: l10n.t_hausnr),
                 onChanged: _onAddressChanged,
               ),
             ),
@@ -637,34 +636,34 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
               width: 130,
               child: TextFormField(
                 controller: _postalCode,
-                decoration: const InputDecoration(labelText: 'PLZ'),
+                decoration: InputDecoration(labelText: 'PLZ'),
                 keyboardType: TextInputType.number,
                 onChanged: _onAddressChanged,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: TextFormField(
                 controller: _city,
-                decoration: const InputDecoration(labelText: 'Ort (optional)'),
+                decoration: InputDecoration(labelText: l10n.t_ort_optional),
                 onChanged: _onAddressChanged,
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: EdgeInsets.only(top: 4),
               child: TextButton.icon(
                 onPressed: _geocoding || _saving
                     ? null
                     : () => _lookupAddress(pick: false),
                 icon: _geocoding
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.location_searching_outlined, size: 18),
-                label: const Text('Standort'),
+                    : Icon(Icons.location_searching_outlined, size: 18),
+                label: Text(l10n.t_standort),
               ),
             ),
           ],
@@ -680,7 +679,7 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
                     ? Theme.of(context).colorScheme.error
                     : Theme.of(context).colorScheme.primary,
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Expanded(
                 child: Text(
                   _geocodeStatus!,
@@ -694,18 +693,18 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
             ],
           ),
         _DateTimeField(
-          label: 'Beginn *',
+          label: l10n.t_beginn,
           value: _fmt(_start),
           onTap: () => _pickDateTime(isStart: true),
         ),
         _DateTimeField(
-          label: 'Ende',
+          label: l10n.t_ende,
           value: _fmt(_end),
           onTap: () => _pickDateTime(isStart: false),
         ),
         DropdownButtonFormField<String>(
           value: _status,
-          decoration: const InputDecoration(labelText: 'Status'),
+          decoration: InputDecoration(labelText: l10n.t_status_2),
           items: [
             for (final status in _statuses)
               DropdownMenuItem(value: status, child: Text(_statusLabel(status))),
@@ -719,15 +718,15 @@ class _EventEditorDialogState extends State<_EventEditorDialog> {
   static String _statusLabel(String value) {
     switch (value) {
       case 'angemeldet':
-        return 'Angemeldet';
+        return l10n.statusRegistered;
       case 'stattfinden':
-        return 'Findet statt';
+        return l10n.t_findet_statt;
       case 'abgesagt':
-        return 'Abgesagt';
+        return l10n.statusCancelled;
       case 'abgeschlossen':
-        return 'Abgeschlossen';
+        return l10n.statusCompleted;
       default:
-        return 'Geplant';
+        return l10n.statusPlanned;
     }
   }
 }
@@ -747,8 +746,8 @@ class _DateTimeField extends StatelessWidget {
         decoration: InputDecoration(labelText: label),
         child: Row(
           children: [
-            const Icon(Icons.event_outlined, size: 18),
-            const SizedBox(width: 8),
+            Icon(Icons.event_outlined, size: 18),
+            SizedBox(width: 8),
             Text(value),
           ],
         ),
@@ -760,7 +759,7 @@ class _DateTimeField extends StatelessWidget {
 
 /// Ein noch nicht hochgeladenes Dokument inklusive Titel/Beschreibung.
 class _PendingDocument {
-  const _PendingDocument({
+  _PendingDocument({
     required this.file,
     required this.title,
     this.description,
@@ -806,7 +805,7 @@ class _DocumentDialogState extends State<_DocumentDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Dokument hinzufügen'),
+      title: Text(l10n.t_dokument_hinzufugen),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -816,17 +815,17 @@ class _DocumentDialogState extends State<_DocumentDialog> {
               '${widget.file.name} · ${widget.file.formattedSize}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             TextField(
               controller: _title,
-              decoration: const InputDecoration(labelText: 'Titel'),
+              decoration: InputDecoration(labelText: l10n.t_titel_2),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             TextField(
               controller: _description,
-              decoration: const InputDecoration(
-                labelText: 'Inhalt / Beschreibung',
-                hintText: 'Was steht in dem Dokument?',
+              decoration: InputDecoration(
+                labelText: l10n.t_inhalt_beschreibung,
+                hintText: l10n.t_was_steht_in_dem_dokument,
               ),
               maxLines: 3,
             ),
@@ -836,7 +835,7 @@ class _DocumentDialogState extends State<_DocumentDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Abbrechen'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: () {
@@ -851,7 +850,7 @@ class _DocumentDialogState extends State<_DocumentDialog> {
                   : _description.text.trim(),
             ));
           },
-          child: const Text('Hinzufügen'),
+          child: Text(l10n.add),
         ),
       ],
     );

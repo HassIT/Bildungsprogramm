@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 
 /// Einheitlicher Rahmen für eingebettete Inhalte (Materialien und Videos).
 ///
@@ -29,7 +30,7 @@ class ContentPanel extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: theme.colorScheme.surfaceContainerLowest,
-      padding: const EdgeInsets.fromLTRB(20, 12, 12, 20),
+      padding: EdgeInsets.fromLTRB(20, 12, 12, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -46,19 +47,19 @@ class ContentPanel extends StatelessWidget {
               ),
               if (onClose != null)
                 IconButton(
-                  tooltip: 'Schließen',
+                  tooltip: l10n.close,
                   visualDensity: VisualDensity.compact,
                   onPressed: onClose,
-                  icon: const Icon(Icons.close, size: 20),
+                  icon: Icon(Icons.close, size: 20),
                 ),
             ],
           ),
           if (meta.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: meta),
           ],
           if (description != null && description!.trim().isNotEmpty) ...[
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             Text(
               description!,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -67,9 +68,9 @@ class ContentPanel extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 16),
-          const Divider(height: 1),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
+          Divider(height: 1),
+          SizedBox(height: 16),
           if (sectionTitle != null) ...[
             Text(
               sectionTitle!,
@@ -78,7 +79,7 @@ class ContentPanel extends StatelessWidget {
                 color: theme.colorScheme.primary,
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
           ],
           child,
         ],

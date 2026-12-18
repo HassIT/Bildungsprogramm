@@ -21,6 +21,7 @@ import '../views/tree_view.dart';
 import '../views/youtube_channel_detail_view.dart';
 import '../views/youtube_channel_view.dart';
 import '../widgets/app_shell.dart';
+import '../l10n/l10n.dart';
 
 /// Erstellt den Router. Nicht angemeldete Benutzer werden auf die
 /// Login-Seite umgeleitet; angemeldete Benutzer können die App nutzen.
@@ -52,11 +53,6 @@ GoRouter createAppRouter(AuthProvider auth) {
         path: '/register',
         name: 'register',
         builder: (context, state) => const RegisterView(),
-      ),
-      GoRoute(
-        path: '/profile',
-        name: 'profile',
-        builder: (context, state) => const ProfileView(),
       ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
@@ -156,26 +152,34 @@ GoRouter createAppRouter(AuthProvider auth) {
               ),
             ],
           ),
+          GoRoute(
+            path: '/profile',
+            name: 'profile',
+            builder: (context, state) => const ProfileView(),
+          ),
         ],
       ),
     ],
-    errorBuilder: (context, state) => Scaffold(
-      appBar: AppBar(title: const Text('Seite nicht gefunden')),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.explore_off_outlined, size: 56),
-            const SizedBox(height: 16),
-            Text('Unbekannter Pfad: ${state.uri.path}'),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => context.go('/'),
-              child: const Text('Zur Startseite'),
-            ),
-          ],
+    errorBuilder: (context, state) {
+      final l = context.l10n;
+      return Scaffold(
+        appBar: AppBar(title: Text(l.pageNotFound)),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.explore_off_outlined, size: 56),
+              const SizedBox(height: 16),
+              Text(l.unknownPath('${state.uri.path}')),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => context.go('/'),
+                child: Text(l.toHome),
+              ),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../services/auth_provider.dart';
+import '../l10n/l10n.dart';
 
 /// Prüft, ob der angemeldete Benutzer die Rolle "admin" hat.
 bool isCurrentUserAdmin(BuildContext context) {
@@ -19,20 +20,21 @@ bool canManageCourse(BuildContext context, Course course) {
 
 /// Fragt eine Löschbestätigung ab.
 Future<bool> confirmDelete(BuildContext context, String label) async {
+  final l = context.l10n;
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Löschen bestätigen'),
-      content: Text('Soll „$label“ wirklich gelöscht werden?'),
+      title: Text(l.confirmDeleteTitle),
+      content: Text(l.confirmDeleteMessage('${label}')),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Abbrechen'),
+          child: Text(l.cancel),
         ),
         FilledButton.icon(
           onPressed: () => Navigator.of(dialogContext).pop(true),
           icon: const Icon(Icons.delete_outline),
-          label: const Text('Löschen'),
+          label: Text(l.delete),
         ),
       ],
     ),

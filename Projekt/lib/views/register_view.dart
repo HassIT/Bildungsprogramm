@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../services/auth_provider.dart';
 import '../services/auth_service.dart';
+import '../widgets/widgets.dart';
 
 class RegisterView extends StatefulWidget {
   const RegisterView({super.key});
@@ -74,14 +76,18 @@ class _RegisterViewState extends State<RegisterView> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Registrieren'),
+        title: Text(l.register_title),
         leading: IconButton(
-          tooltip: 'Zurück zur Anmeldung',
+          tooltip: l.register_backToLoginTooltip,
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/login'),
         ),
+        actions: const [
+          LanguageSelector(compact: true),
+        ],
       ),
       body: SafeArea(
         child: Center(
@@ -123,21 +129,21 @@ class _RegisterViewState extends State<RegisterView> {
                         ],
                         TextFormField(
                           controller: _emailCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'E-Mail',
-                            prefixIcon: Icon(Icons.email_outlined),
+                          decoration: InputDecoration(
+                            labelText: l.register_emailLabel,
+                            prefixIcon: const Icon(Icons.email_outlined),
                           ),
                           keyboardType: TextInputType.emailAddress,
                           autofillHints: const [AutofillHints.email],
                           validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Bitte E-Mail eingeben'
+                              ? l.register_emailRequired
                               : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _passwordCtrl,
                           decoration: InputDecoration(
-                            labelText: 'Passwort',
+                            labelText: l.register_passwordLabel,
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               icon: Icon(_obscurePassword
@@ -149,49 +155,62 @@ class _RegisterViewState extends State<RegisterView> {
                           ),
                           obscureText: _obscurePassword,
                           validator: (v) => (v == null || v.isEmpty)
-                              ? 'Bitte Passwort eingeben'
+                              ? l.register_passwordRequired
                               : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _firstNameCtrl,
-                          decoration: const InputDecoration(
-                              labelText: 'Vorname',
-                              prefixIcon: Icon(Icons.person_outline)),
+                          decoration: InputDecoration(
+                            labelText: l.register_firstName,
+                            prefixIcon: const Icon(Icons.person_outline),
+                          ),
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _lastNameCtrl,
-                          decoration: const InputDecoration(
-                              labelText: 'Nachname',
-                              prefixIcon: Icon(Icons.person_outline)),
+                          decoration: InputDecoration(
+                            labelText: l.register_lastName,
+                            prefixIcon: const Icon(Icons.person_outline),
+                          ),
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _phoneCtrl,
-                          decoration: const InputDecoration(
-                              labelText: 'Telefon',
-                              prefixIcon: Icon(Icons.phone_outlined)),
+                          decoration: InputDecoration(
+                            labelText: l.register_phone,
+                            prefixIcon: const Icon(Icons.phone_outlined),
+                          ),
                           keyboardType: TextInputType.phone,
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           value: _role,
-                          decoration: const InputDecoration(
-                              labelText: 'Rolle',
-                              prefixIcon: Icon(Icons.badge_outlined)),
-                          items: const [
+                          decoration: InputDecoration(
+                            labelText: l.register_role,
+                            prefixIcon: const Icon(Icons.badge_outlined),
+                          ),
+                          items: [
                             DropdownMenuItem(
-                                value: 'teilnehmer',
-                                child: Text('Teilnehmer*in')),
+                              value: 'teilnehmer',
+                              child: Text(l.register_roleParticipant),
+                            ),
                             DropdownMenuItem(
-                                value: 'eltern', child: Text('Elternteil')),
-                            DropdownMenuItem(value: 'kind', child: Text('Kind')),
+                              value: 'eltern',
+                              child: Text(l.register_roleParent),
+                            ),
                             DropdownMenuItem(
-                                value: 'lehrer', child: Text('Lehrer*in')),
+                              value: 'kind',
+                              child: Text(l.register_roleChild),
+                            ),
                             DropdownMenuItem(
-                                value: 'organisator',
-                                child: Text('Organisator*in')),
+                              value: 'lehrer',
+                              child: Text(l.register_roleTeacher),
+                            ),
+                            DropdownMenuItem(
+                              value: 'organisator',
+                              child: Text(l.register_roleOrganizer),
+                            ),
                           ],
                           onChanged: (v) =>
                               setState(() => _role = v ?? 'teilnehmer'),
@@ -209,7 +228,7 @@ class _RegisterViewState extends State<RegisterView> {
                                         strokeWidth: 2),
                                   )
                                 : const Icon(Icons.person_add_alt_1),
-                            label: const Text('Registrieren'),
+                            label: Text(l.register_submit),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -217,7 +236,7 @@ class _RegisterViewState extends State<RegisterView> {
                           onPressed: _loading
                               ? null
                               : () => context.go('/login'),
-                          child: const Text('Bereits registriert? Anmelden'),
+                          child: Text(l.register_haveAccount),
                         ),
                       ],
                     ),

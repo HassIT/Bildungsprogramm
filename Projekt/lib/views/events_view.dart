@@ -7,6 +7,8 @@ import '../services/auth_service.dart';
 import '../services/services.dart';
 import '../services/storage.dart';
 import '../widgets/widgets.dart';
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
 
 class EventsView extends StatefulWidget {
   const EventsView({super.key});
@@ -54,7 +56,7 @@ class _EventsViewState extends State<EventsView> {
         _locating = false;
         _locationLabel = usedSaved
             ? saved.address
-            : (lat != null && lng != null ? 'Aktuelle Position' : null);
+            : (lat != null && lng != null ? l10n.t_aktuelle_position : null);
       });
       if (_radiusKm != null && lat != null && lng != null) _reload();
     } catch (_) {
@@ -87,12 +89,13 @@ class _EventsViewState extends State<EventsView> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Veranstaltungen'),
+        title: Text(l10n.t_veranstaltungen),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _reload,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
         ],
       ),
@@ -102,26 +105,26 @@ class _EventsViewState extends State<EventsView> {
                 final saved = await showEventEditor(context);
                 if (saved == true) _reload();
               },
-              icon: const Icon(Icons.add),
-              label: const Text('Neuer Termin'),
+              icon: Icon(Icons.add),
+              label: Text(l10n.t_neuer_termin),
             )
           : null,
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: SizedBox(
               width: double.infinity,
               child: SegmentedButton<bool>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: true,
-                    label: Text('Kommende'),
+                    label: Text(l10n.t_kommende),
                     icon: Icon(Icons.upcoming_outlined),
                   ),
                   ButtonSegment(
                     value: false,
-                    label: Text('Alle'),
+                    label: Text(l10n.home_showAll),
                     icon: Icon(Icons.event_note_outlined),
                   ),
                 ],
@@ -146,13 +149,13 @@ class _EventsViewState extends State<EventsView> {
                         ? Icons.location_searching_outlined
                         : Icons.event_busy_outlined,
                     title: radiusActive
-                        ? 'Keine Termine im Umkreis von ${_radiusKm!.round()} km'
-                        : (_upcomingOnly ? 'Keine kommenden Termine' : 'Noch keine Termine'),
+                        ? l10n.t_keine_termine_im_umkreis_von_km('${_radiusKm!.round()}')
+                        : (_upcomingOnly ? l10n.t_keine_kommenden_termine : l10n.t_noch_keine_termine),
                     message: radiusActive
-                        ? 'Erweitere den Suchradius oder wähle „Alle Entfernungen“.'
+                        ? l10n.t_erweitere_den_suchradius_oder_wahle_alle_entfernungen
                         : (_upcomingOnly
-                            ? 'Sobald neue Veranstaltungen geplant sind, erscheinen sie hier.'
-                            : 'Es wurden noch keine Veranstaltungen angelegt.'),
+                            ? l10n.t_sobald_neue_veranstaltungen_geplant_sind_ersc
+                            : l10n.t_es_wurden_noch_keine_veranstaltungen_angelegt),
                   );
                 }
                 final located = events.where((event) => event.hasCoordinates);
@@ -170,7 +173,7 @@ class _EventsViewState extends State<EventsView> {
                       ),
                     Expanded(
                       child: ListView.builder(
-                        padding: const EdgeInsets.only(top: 4, bottom: 24),
+                        padding: EdgeInsets.only(top: 4, bottom: 24),
                         itemCount: events.length,
                         itemBuilder: (context, index) => EventCard(
                           event: events[index],
@@ -190,21 +193,23 @@ class _EventsViewState extends State<EventsView> {
 
   Widget _buildRadiusBar(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Icon(Icons.my_location_outlined, size: 16, color: theme.colorScheme.primary),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Expanded(
                 child: Text(
                   _locating
-                      ? 'Standort wird ermittelt …'
+                      ? l10n.t_standort_wird_ermittelt
                       : (_hasLocation
-                          ? 'Standort: ${_locationLabel ?? 'Aktuelle Position'}'
-                          : 'Kein Standort verfügbar – Radiusfilter nicht aktiv.'),
+                          ? l10n.events_location(
+                              _locationLabel ?? l10n.events_currentPosition,
+                            )
+                          : l10n.t_kein_standort_verfugbar_radiusfilter_nicht_aktiv),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -214,14 +219,14 @@ class _EventsViewState extends State<EventsView> {
               ),
               if (!_locating)
                 IconButton(
-                  tooltip: 'Standort neu ermitteln',
+                  tooltip: l10n.t_standort_neu_ermitteln,
                   visualDensity: VisualDensity.compact,
                   onPressed: _initLocation,
-                  icon: const Icon(Icons.refresh, size: 18),
+                  icon: Icon(Icons.refresh, size: 18),
                 ),
             ],
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: 2),
           SizedBox(
             height: 40,
             child: ListView.separated(
@@ -231,7 +236,7 @@ class _EventsViewState extends State<EventsView> {
               itemBuilder: (context, index) {
                 final option = _radiusOptions[index];
                 final label =
-                    option == null ? 'Alle Entfernungen' : '${option.round()} km';
+                    option == null ? l10n.t_alle_entfernungen : l10n.t_km('${option.round()}');
                 final enabled = option == null || _hasLocation;
                 return ChoiceChip(
                   label: Text(label),

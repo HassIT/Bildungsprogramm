@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../services/locale_provider.dart';
 import '../services/services.dart';
 import '../widgets/widgets.dart';
+import '../l10n/l10n.dart';
+import '../utils/video_language.dart';
 
 class TreeView extends StatefulWidget {
   const TreeView({super.key});
@@ -35,7 +38,7 @@ class _TreeViewState extends State<TreeView> {
     final query = _searchController.text.trim();
     if (query.isEmpty) {
       _isSearch = false;
-      return _TreeResults(await service.fetchRoots(), const []);
+      return _TreeResults(await service.fetchRoots(), []);
     }
     _isSearch = true;
     final nodes = await service.search(query);
@@ -52,19 +55,20 @@ class _TreeViewState extends State<TreeView> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Wissensbaum'),
+        title: Text(l10n.home_knowledgeTitle),
         actions: [
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _reload,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
+          const LanguageSelector(compact: true),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
               controller: _searchController,
               textInputAction: TextInputAction.search,
@@ -73,13 +77,13 @@ class _TreeViewState extends State<TreeView> {
                 if (value.isEmpty) _reload();
               },
               decoration: InputDecoration(
-                hintText: 'Im Wissensbaum suchen …',
-                prefixIcon: const Icon(Icons.search),
+                hintText: l10n.t_im_wissensbaum_suchen,
+                prefixIcon: Icon(Icons.search),
                 suffixIcon: _searchController.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Suche löschen',
-                        icon: const Icon(Icons.clear),
+                        tooltip: l10n.t_suche_loschen,
+                        icon: Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
                           _reload();
@@ -94,24 +98,29 @@ class _TreeViewState extends State<TreeView> {
               onRetry: _reload,
               builder: (context, results) {
                 final nodes = results.nodes;
-                final videos = results.videos;
+                final languageCode =
+                    context.watch<LocaleProvider>().locale.languageCode;
+                final videos = results.videos
+                    .where((video) =>
+                        videoMatchesLanguage(video.sprache, languageCode))
+                    .toList(growable: false);
                 if (nodes.isEmpty && videos.isEmpty) {
                   return EmptyState(
                     icon: Icons.account_tree_outlined,
-                    title: _isSearch ? 'Nichts gefunden' : 'Wissensbaum ist leer',
+                    title: _isSearch ? l10n.t_nichts_gefunden : l10n.t_wissensbaum_ist_leer,
                     message: _isSearch
-                        ? 'Versuche es mit einem anderen Suchbegriff.'
-                        : 'Es wurden noch keine Wissensknoten angelegt.',
+                        ? l10n.t_versuche_es_mit_einem_anderen_suchbegriff
+                        : l10n.t_es_wurden_noch_keine_wissensknoten_angelegt,
                   );
                 }
                 return ListView(
-                  padding: const EdgeInsets.only(bottom: 24),
+                  padding: EdgeInsets.only(bottom: 24),
                   children: [
                     if (!_isSearch)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
                         child: Container(
-                          padding: const EdgeInsets.all(16),
+                          padding: EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
                             borderRadius: BorderRadius.circular(16),
@@ -119,10 +128,10 @@ class _TreeViewState extends State<TreeView> {
                           child: Row(
                             children: [
                               Icon(Icons.lightbulb_outline, color: theme.colorScheme.primary),
-                              const SizedBox(width: 12),
+                              SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'Wähle einen Bereich und tauche Schritt für Schritt tiefer in das Thema ein.',
+                                  l10n.t_wahle_einen_bereich_und_tauche_schritt_fur_sc,
                                   style: theme.textTheme.bodyMedium,
                                 ),
                               ),
@@ -132,9 +141,9 @@ class _TreeViewState extends State<TreeView> {
                       ),
                     if (_isSearch)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                        padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
                         child: Text(
-                          '${nodes.length} Wissensknoten · ${videos.length} Videos',
+                          l10n.t_wissensknoten_videos('${nodes.length}', '${videos.length}'),
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -148,7 +157,7 @@ class _TreeViewState extends State<TreeView> {
                     ),
                     if (videos.isNotEmpty) ...[
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+                        padding: EdgeInsets.fromLTRB(20, 16, 20, 6),
                         child: Row(
                           children: [
                             Icon(
@@ -156,9 +165,9 @@ class _TreeViewState extends State<TreeView> {
                               size: 20,
                               color: theme.colorScheme.primary,
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Text(
-                              'Videos (${videos.length})',
+                              l10n.t_videos('${videos.length}'),
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
@@ -181,7 +190,7 @@ class _TreeViewState extends State<TreeView> {
 
 /// Ergebnis einer Wissensbaum-Suche: Knoten und passende Videos.
 class _TreeResults {
-  const _TreeResults(this.nodes, this.videos);
+  _TreeResults(this.nodes, this.videos);
 
   final List<KnowledgeNode> nodes;
   final List<YoutubeVideo> videos;

@@ -3,9 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../services/locale_provider.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
 import '../widgets/widgets.dart';
+import '../l10n/l10n.dart';
+import '../utils/video_language.dart';
 
 class TreeDetailView extends StatefulWidget {
   const TreeDetailView({super.key, required this.nodeId});
@@ -49,15 +52,15 @@ class _TreeDetailViewState extends State<TreeDetailView> {
         SnackBar(
           content: Text(
             result
-                ? '„${node.titel}“ als kapiert markiert.'
-                : 'Markierung für „${node.titel}“ entfernt.',
+                ? l10n.t_als_kapiert_markiert('${node.titel}')
+                : l10n.t_markierung_fur_entfernt('${node.titel}'),
           ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Markierung konnte nicht gespeichert werden: $e')),
+        SnackBar(content: Text(l10n.t_markierung_konnte_nicht_gespeichert_werden('${e}'))),
       );
     } finally {
       if (mounted) setState(() => _savingUnderstood = false);
@@ -68,13 +71,14 @@ class _TreeDetailViewState extends State<TreeDetailView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Wissensknoten'),
+        title: Text(l10n.home_statsTreeNodes),
         actions: [
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _reload,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
+          const LanguageSelector(compact: true),
         ],
       ),
       body: AsyncView<KnowledgeNode>(
@@ -82,12 +86,18 @@ class _TreeDetailViewState extends State<TreeDetailView> {
         onRetry: _reload,
         builder: (context, node) {
           final understood = _understoodOverride ?? node.understood;
+          final languageCode =
+              context.watch<LocaleProvider>().locale.languageCode;
+          final videos = node.videos
+              .where((video) =>
+                  videoMatchesLanguage(video.sprache, languageCode))
+              .toList(growable: false);
           return ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(bottom: 32),
           children: [
             if (node.ancestors.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -113,8 +123,8 @@ class _TreeDetailViewState extends State<TreeDetailView> {
             ),
             if (node.children.isNotEmpty)
               SectionHeader(
-                title: 'Unterthemen',
-                subtitle: '${node.children.length} Einträge',
+                title: l10n.t_unterthemen,
+                subtitle: l10n.t_eintrage('${node.children.length}'),
               ),
             ...node.children.map(
               (child) => TreeNodeCard(
@@ -122,22 +132,32 @@ class _TreeDetailViewState extends State<TreeDetailView> {
                 onTap: () => context.push('/tree/${child.id}'),
               ),
             ),
-            if (node.videos.isNotEmpty)
+            if (videos.isNotEmpty)
               SectionHeader(
-                title: 'Lehrvideos',
-                subtitle: '${node.videos.length} Empfehlungen',
+                title: l10n.home_statsVideos,
+                subtitle: l10n.t_empfehlungen('${videos.length}'),
               ),
-            ...node.videos.map((video) => VideoTile(video: video)),
+            ...videos.map((video) => VideoTile(video: video)),
+            if (videos.isEmpty && node.videos.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  l10n.videos_noneInLanguage,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
             if (node.notes.isNotEmpty)
               SectionHeader(
-                title: 'Community-Notizen',
-                subtitle: '${node.notes.length} Beiträge',
+                title: l10n.t_community_notizen,
+                subtitle: l10n.t_beitrage('${node.notes.length}'),
               ),
             ...node.notes.map((note) => NoteCard(note: note)),
-            if (node.children.isEmpty && node.videos.isEmpty && node.notes.isEmpty)
-              const Padding(
+            if (node.children.isEmpty && videos.isEmpty && node.notes.isEmpty)
+              Padding(
                 padding: EdgeInsets.all(24),
-                child: Text('Für diesen Knoten sind noch keine Inhalte hinterlegt.'),
+                child: Text(l10n.t_fur_diesen_knoten_sind_noch_keine_inhalte_hinterlegt),
               ),
           ],
         );
@@ -165,10 +185,10 @@ class _NodeHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final mime = node.mime;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -191,7 +211,7 @@ class _NodeHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  SizedBox(width: 14),
                   Expanded(
                     child: Text(
                       node.titel,
@@ -200,15 +220,15 @@ class _NodeHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   StatusChip(status: node.status),
                 ],
               ),
               if (node.beschreibung != null) ...[
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 Text(node.beschreibung!, style: theme.textTheme.bodyLarge),
               ],
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -225,7 +245,7 @@ class _NodeHeader extends StatelessWidget {
                     ),
                   InfoChip(
                     icon: Icons.layers_outlined,
-                    label: 'Detailgrad ${node.detailgrad}',
+                    label: l10n.t_detailgrad('${node.detailgrad}'),
                   ),
                   if (mime != null)
                     InfoChip(
@@ -233,12 +253,12 @@ class _NodeHeader extends StatelessWidget {
                       label: '${mime.medienkategorie} (${mime.dateiendung})',
                     ),
                   if (node.videoCount > 0)
-                    InfoChip(icon: Icons.play_circle_outline, label: '${node.videoCount} Videos'),
+                    InfoChip(icon: Icons.play_circle_outline, label: l10n.treeNodeCard_videos('${node.videoCount}')),
                   if (node.noteCount > 0)
-                    InfoChip(icon: Icons.forum_outlined, label: '${node.noteCount} Notizen'),
+                    InfoChip(icon: Icons.forum_outlined, label: l10n.treeNodeCard_notes('${node.noteCount}')),
                 ],
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               Row(
                 children: [
                   FilledButton.icon(
@@ -256,14 +276,14 @@ class _NodeHeader extends StatelessWidget {
                       size: 20,
                     ),
                     label: Text(
-                      understood ? 'Kapiert' : 'Als kapiert markieren',
+                      understood ? l10n.challenge_understood : l10n.t_als_kapiert_markieren,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   if (node.viewCount > 0)
                     Expanded(
                       child: Text(
-                        '${node.viewCount}-mal angesehen',
+                        l10n.t_mal_angesehen('${node.viewCount}'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -272,18 +292,18 @@ class _NodeHeader extends StatelessWidget {
                 ],
               ),
               if (node.voraussetzungId != null) ...[
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 Row(
                   children: [
                     Text(
-                      'Voraussetzung:',
+                      l10n.t_voraussetzung,
                       style: theme.textTheme.labelLarge?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     ActionChip(
-                      label: Text('Knoten ${node.voraussetzungId}'),
+                      label: Text(l10n.t_knoten('${node.voraussetzungId}')),
                       onPressed: () => context.push('/tree/${node.voraussetzungId}'),
                     ),
                   ],

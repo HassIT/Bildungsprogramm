@@ -6,6 +6,8 @@ import '../models/models.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
 import '../widgets/widgets.dart';
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
 
 class PersonDetailView extends StatefulWidget {
   const PersonDetailView({super.key, required this.personId});
@@ -36,12 +38,13 @@ class _PersonDetailViewState extends State<PersonDetailView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Person'),
+        title: Text(l10n.t_person),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _reload,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
         ],
       ),
@@ -49,7 +52,7 @@ class _PersonDetailViewState extends State<PersonDetailView> {
         future: _future,
         onRetry: _reload,
         builder: (context, person) => ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(bottom: 32),
           children: [
             _PersonHeader(person: person),
             if (isCurrentUserAdmin(context))
@@ -66,35 +69,35 @@ class _PersonDetailViewState extends State<PersonDetailView> {
               ),
             if (person.children.isNotEmpty)
               SectionHeader(
-                title: 'Kinder',
-                subtitle: '${person.children.length} Einträge',
+                title: l10n.t_kinder,
+                subtitle: l10n.t_eintrage('${person.children.length}'),
               ),
             ...person.children.map(
               (child) => _FamilyTile(member: child),
             ),
             if (person.parents.isNotEmpty)
               SectionHeader(
-                title: 'Eltern / Erziehungsberechtigte',
-                subtitle: '${person.parents.length} Einträge',
+                title: l10n.t_eltern_erziehungsberechtigte,
+                subtitle: l10n.t_eintrage('${person.parents.length}'),
               ),
             ...person.parents.map(
               (parent) => _FamilyTile(member: parent),
             ),
             SectionHeader(
-              title: 'Anmeldungen',
-              subtitle: '${person.registrations.length} Einträge',
+              title: l10n.t_anmeldungen,
+              subtitle: l10n.t_eintrage('${person.registrations.length}'),
             ),
             if (person.registrations.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Text('Diese Person hat sich noch für keine Veranstaltung angemeldet.'),
+                child: Text(l10n.t_diese_person_hat_sich_noch_fur_keine_veransta),
               )
             else
               ...person.registrations.map(
                 (registration) => Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                  margin: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                   child: ListTile(
-                    leading: const Icon(Icons.event_available_outlined),
+                    leading: Icon(Icons.event_available_outlined),
                     title: Text(registration.eventTitle),
                     subtitle: Text(Fmt.dateTime(registration.startTime)),
                     trailing: StatusChip(status: registration.status, compact: true),
@@ -122,7 +125,7 @@ class _PersonAdminBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Row(
         children: [
           FilledButton.tonalIcon(
@@ -130,10 +133,10 @@ class _PersonAdminBar extends StatelessWidget {
               final saved = await showPersonEditor(context, initial: person);
               if (saved == true) onChanged();
             },
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Pflegen'),
+            icon: Icon(Icons.edit_outlined),
+            label: Text(l10n.t_pflegen),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           OutlinedButton.icon(
             onPressed: () async {
               final service = context.read<PersonService>();
@@ -145,12 +148,12 @@ class _PersonAdminBar extends StatelessWidget {
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text('Löschen fehlgeschlagen: $e')));
+                      .showSnackBar(SnackBar(content: Text(l10n.t_loschen_fehlgeschlagen('${e}'))));
                 }
               }
             },
-            icon: const Icon(Icons.delete_outline),
-            label: const Text('Löschen'),
+            icon: Icon(Icons.delete_outline),
+            label: Text(l10n.delete),
           ),
         ],
       ),
@@ -167,10 +170,10 @@ class _PersonHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -184,7 +187,7 @@ class _PersonHeader extends StatelessWidget {
                       color: theme.colorScheme.onSecondaryContainer,
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  SizedBox(width: 16),
                   Expanded(
                     child: Text(
                       person.displayName,
@@ -196,7 +199,7 @@ class _PersonHeader extends StatelessWidget {
                   StatusChip(status: person.role),
                 ],
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -213,7 +216,7 @@ class _PersonHeader extends StatelessWidget {
                 ],
               ),
               if (person.notes != null) ...[
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Text(person.notes!, style: theme.textTheme.bodyMedium),
               ],
             ],
@@ -232,9 +235,9 @@ class _FamilyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       child: ListTile(
-        leading: const Icon(Icons.family_restroom),
+        leading: Icon(Icons.family_restroom),
         title: Text(member.displayName),
         subtitle: Text(
           [

@@ -106,6 +106,7 @@ class YouTubeChannelVideo {
     required this.url,
     this.aufrufe,
     this.veroeffentlicht,
+    this.sprache = 'de',
     this.analyseStatus = 'pending',
     this.assignedTreeId,
     this.assignedTreeTitel,
@@ -126,6 +127,7 @@ class YouTubeChannelVideo {
   final String url;
   final int? aufrufe;
   final DateTime? veroeffentlicht;
+  final String sprache;
   final String analyseStatus;
   final int? assignedTreeId;
   final String? assignedTreeTitel;
@@ -155,6 +157,7 @@ class YouTubeChannelVideo {
       url: readString(json['url']),
       aufrufe: readIntOrNull(json['aufrufe']),
       veroeffentlicht: readDate(json['veroeffentlicht']),
+      sprache: readString(json['sprache'], 'de'),
       analyseStatus: readString(json['analyseStatus'], 'pending'),
       assignedTreeId: readIntOrNull(json['assignedTreeId']),
       assignedTreeTitel: readStringOrNull(json['assignedTreeTitel']),

@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../widgets/widgets.dart';
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
 
 class PersonsView extends StatefulWidget {
   const PersonsView({super.key});
@@ -35,12 +37,13 @@ class _PersonsViewState extends State<PersonsView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Personen'),
+        title: Text(l10n.navPersons),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _reload,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
         ],
       ),
@@ -50,8 +53,8 @@ class _PersonsViewState extends State<PersonsView> {
                 final saved = await showPersonEditor(context);
                 if (saved == true) _reload();
               },
-              icon: const Icon(Icons.add),
-              label: const Text('Neue Person'),
+              icon: Icon(Icons.add),
+              label: Text(l10n.t_neue_person),
             )
           : null,
       body: Column(
@@ -60,17 +63,17 @@ class _PersonsViewState extends State<PersonsView> {
             height: 52,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               children: [
-                for (final entry in const {
-                  null: 'Alle',
-                  'eltern': 'Eltern',
-                  'kind': 'Kinder',
-                  'lehrer': 'Lehrer',
-                  'organisator': 'Organisatoren',
+                for (final entry in {
+                  null: l10n.home_showAll,
+                  'eltern': l10n.personEditor_roleParents,
+                  'kind': l10n.t_kinder,
+                  'lehrer': l10n.personEditor_roleTeacher,
+                  'organisator': l10n.t_organisatoren,
                 }.entries)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: EdgeInsets.only(right: 8),
                     child: FilterChip(
                       label: Text(entry.value),
                       selected: _role == entry.key,
@@ -89,14 +92,14 @@ class _PersonsViewState extends State<PersonsView> {
               onRetry: _reload,
               builder: (context, persons) {
                 if (persons.isEmpty) {
-                  return const EmptyState(
+                  return EmptyState(
                     icon: Icons.people_outline,
-                    title: 'Keine Personen gefunden',
-                    message: 'Für diese Auswahl liegen keine Einträge vor.',
+                    title: l10n.t_keine_personen_gefunden,
+                    message: l10n.t_fur_diese_auswahl_liegen_keine_eintrage_vor,
                   );
                 }
                 return ListView.builder(
-                  padding: const EdgeInsets.only(top: 4, bottom: 24),
+                  padding: EdgeInsets.only(top: 4, bottom: 24),
                   itemCount: persons.length,
                   itemBuilder: (context, index) {
                     final person = persons[index];

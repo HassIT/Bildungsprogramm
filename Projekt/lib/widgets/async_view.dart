@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_client.dart';
+import '../l10n/l10n.dart';
 
 /// Zeigt Lade-, Fehler- und Leer-Zustände für ein Future einheitlich an.
 class AsyncView<T> extends StatelessWidget {
@@ -35,10 +36,11 @@ class AsyncView<T> extends StatelessWidget {
           return ErrorView(error: snapshot.error, onRetry: onRetry);
         }
         if (!snapshot.hasData) {
-          return const EmptyState(
+          final l = context.l10n;
+          return EmptyState(
             icon: Icons.inbox_outlined,
-            title: 'Keine Daten',
-            message: 'Für diese Ansicht liegen noch keine Daten vor.',
+            title: l.noDataTitle,
+            message: l.noDataMessage,
           );
         }
         return builder(context, snapshot.data as T);
@@ -56,9 +58,10 @@ class ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final message = error is ApiException
         ? (error as ApiException).message
-        : 'Die Daten konnten nicht geladen werden.';
+        : l.loadDataError;
 
     return Center(
       child: Padding(
@@ -69,7 +72,7 @@ class ErrorView extends StatelessWidget {
             Icon(Icons.cloud_off_rounded, size: 56, color: theme.colorScheme.error),
             const SizedBox(height: 16),
             Text(
-              'Verbindung fehlgeschlagen',
+              l.connectionFailed,
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
@@ -86,7 +89,7 @@ class ErrorView extends StatelessWidget {
               FilledButton.tonalIcon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Erneut versuchen'),
+                label: Text(l.retry),
               ),
             ],
           ],

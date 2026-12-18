@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../widgets/widgets.dart';
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
 
 /// Lerngruppen: eigene Gruppen anlegen und Mitglieder per Barcode/E-Mail verwalten.
 class GroupsView extends StatefulWidget {
@@ -48,17 +50,18 @@ class _GroupsViewState extends State<GroupsView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lerngruppen'),
+        title: Text(l10n.navGroups),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Neue Lerngruppe',
+            tooltip: l10n.t_neue_lerngruppe,
             onPressed: _createGroup,
-            icon: const Icon(Icons.group_add_outlined),
+            icon: Icon(Icons.group_add_outlined),
           ),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _reload,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
         ],
       ),
@@ -69,25 +72,24 @@ class _GroupsViewState extends State<GroupsView> {
           if (groups.isEmpty) {
             return EmptyState(
               icon: Icons.groups_outlined,
-              title: 'Noch keine Lerngruppen',
-              message: 'Lege eine Lerngruppe an und füge Mitglieder per Barcode '
-                  'oder E-Mail hinzu.',
+              title: l10n.t_noch_keine_lerngruppen,
+              message: l10n.t_lege_eine_lerngruppe_an_und_fuge_mitglieder_p,
               action: FilledButton.icon(
                 onPressed: _createGroup,
-                icon: const Icon(Icons.group_add_outlined),
-                label: const Text('Lerngruppe anlegen'),
+                icon: Icon(Icons.group_add_outlined),
+                label: Text(l10n.t_lerngruppe_anlegen),
               ),
             );
           }
           return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 32),
             itemCount: groups.length,
             itemBuilder: (context, index) {
               final group = groups[index];
               return Card(
-                margin: const EdgeInsets.only(bottom: 12),
+                margin: EdgeInsets.only(bottom: 12),
                 child: ListTile(
-                  contentPadding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                  contentPadding: EdgeInsets.fromLTRB(16, 10, 12, 10),
                   leading: CircleAvatar(
                     child: Icon(
                       group.isOwner ? Icons.star_outline : Icons.groups_outlined,
@@ -95,7 +97,7 @@ class _GroupsViewState extends State<GroupsView> {
                   ),
                   title: Text(
                     group.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,15 +105,17 @@ class _GroupsViewState extends State<GroupsView> {
                       if (group.description != null &&
                           group.description!.trim().isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(top: 2),
+                          padding: EdgeInsets.only(top: 2),
                           child: Text(group.description!),
                         ),
-                      const SizedBox(height: 4),
-                      Text('${group.memberCount} Mitglieder'
-                          '${group.isOwner ? ' · von dir verwaltet' : ''}'),
+                      SizedBox(height: 4),
+                      Text(
+                        '${l10n.groups_memberCount('${group.memberCount}')}'
+                        '${group.isOwner ? l10n.groups_managedByYou : ''}',
+                      ),
                     ],
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: Icon(Icons.chevron_right),
                   onTap: () => _openGroup(group),
                 ),
               );
@@ -180,7 +184,7 @@ class _GroupEditorDialogState extends State<_GroupEditorDialog> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Speichern fehlgeschlagen: $e';
+        _error = l10n.t_speichern_fehlgeschlagen('${e}');
       });
     }
   }
@@ -188,7 +192,7 @@ class _GroupEditorDialogState extends State<_GroupEditorDialog> {
   @override
   Widget build(BuildContext context) {
     return EditorDialogShell(
-      title: widget.initial == null ? 'Lerngruppe anlegen' : 'Lerngruppe bearbeiten',
+      title: widget.initial == null ? l10n.t_lerngruppe_anlegen : l10n.t_lerngruppe_bearbeiten,
       formKey: _formKey,
       saving: _saving,
       error: _error,
@@ -197,14 +201,14 @@ class _GroupEditorDialogState extends State<_GroupEditorDialog> {
         TextFormField(
           controller: _name,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Name'),
+          decoration: InputDecoration(labelText: l10n.schoolYears_nameLabel),
           validator: (value) =>
-              value == null || value.trim().isEmpty ? 'Name ist erforderlich.' : null,
+              value == null || value.trim().isEmpty ? l10n.schoolYears_nameRequired : null,
         ),
         TextFormField(
           controller: _description,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Beschreibung (optional)'),
+          decoration: InputDecoration(labelText: l10n.t_beschreibung_optional),
         ),
       ],
     );
@@ -269,7 +273,7 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Mitglied konnte nicht hinzugefügt werden: $e';
+        _error = l10n.t_mitglied_konnte_nicht_hinzugefugt_werden('${e}');
       });
     }
   }
@@ -290,7 +294,7 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Mitglied konnte nicht entfernt werden: $e';
+        _error = l10n.t_mitglied_konnte_nicht_entfernt_werden('${e}');
       });
     }
   }
@@ -315,7 +319,7 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Löschen fehlgeschlagen: $e');
+      setState(() => _error = l10n.t_loschen_fehlgeschlagen('${e}'));
     }
   }
 
@@ -323,7 +327,7 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     return Dialog(
-      insetPadding: const EdgeInsets.all(16),
+      insetPadding: EdgeInsets.all(16),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 620,
@@ -333,20 +337,20 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
           future: _future,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Padding(
+              return Padding(
                 padding: EdgeInsets.all(40),
                 child: Center(child: CircularProgressIndicator()),
               );
             }
             if (snapshot.hasError || !snapshot.hasData) {
               return Padding(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Lerngruppe konnte nicht geladen werden.\n${snapshot.error ?? ''}'),
-                    const SizedBox(height: 12),
-                    FilledButton(onPressed: _reload, child: const Text('Erneut versuchen')),
+                    Text(l10n.groups_loadError('${snapshot.error ?? ''}')),
+                    SizedBox(height: 12),
+                    FilledButton(onPressed: _reload, child: Text(l10n.retry)),
                   ],
                 ),
               );
@@ -358,7 +362,7 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 8, 8),
+                  padding: EdgeInsets.fromLTRB(20, 16, 8, 8),
                   child: Row(
                     children: [
                       Expanded(
@@ -372,7 +376,7 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
                             if (group.description != null &&
                                 group.description!.trim().isNotEmpty)
                               Padding(
-                                padding: const EdgeInsets.only(top: 4),
+                                padding: EdgeInsets.only(top: 4),
                                 child: Text(
                                   group.description!,
                                   style: Theme.of(context).textTheme.bodySmall,
@@ -383,28 +387,28 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
                       ),
                       if (canRemoveOthers)
                         IconButton(
-                          tooltip: 'Lerngruppe bearbeiten',
+                          tooltip: l10n.t_lerngruppe_bearbeiten,
                           onPressed: () => _editGroup(group),
-                          icon: const Icon(Icons.edit_outlined),
+                          icon: Icon(Icons.edit_outlined),
                         ),
                       if (canRemoveOthers)
                         IconButton(
-                          tooltip: 'Lerngruppe löschen',
+                          tooltip: l10n.t_lerngruppe_loschen,
                           onPressed: () => _deleteGroup(group),
-                          icon: const Icon(Icons.delete_outline),
+                          icon: Icon(Icons.delete_outline),
                         ),
                       IconButton(
-                        tooltip: 'Schließen',
+                        tooltip: l10n.close,
                         onPressed: () => Navigator.of(context).pop(_changed),
-                        icon: const Icon(Icons.close),
+                        icon: Icon(Icons.close),
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1),
+                Divider(height: 1),
                 if (group.isOwner)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
                     child: Row(
                       children: [
                         Expanded(
@@ -413,38 +417,38 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
                             enabled: !_busy,
                             textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _addMember(),
-                            decoration: const InputDecoration(
-                              labelText: 'Mitglied hinzufügen',
-                              hintText: 'Barcode-Code oder E-Mail',
+                            decoration: InputDecoration(
+                              labelText: l10n.t_mitglied_hinzufugen,
+                              hintText: l10n.t_barcode_code_oder_e_mail,
                               prefixIcon: Icon(Icons.person_add_alt_outlined),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8),
                         FilledButton.icon(
                           onPressed: _busy ? null : _addMember,
-                          icon: const Icon(Icons.add),
-                          label: const Text('Hinzufügen'),
+                          icon: Icon(Icons.add),
+                          label: Text(l10n.add),
                         ),
                       ],
                     ),
                   ),
                 if (_error != null)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: EditorErrorBox(message: _error!),
                   ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                  padding: EdgeInsets.fromLTRB(20, 12, 20, 4),
                   child: Text(
-                    'Mitglieder (${group.members.length})',
+                    l10n.t_mitglieder('${group.members.length}'),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
                 Flexible(
                   child: ListView(
                     shrinkWrap: true,
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                    padding: EdgeInsets.fromLTRB(8, 0, 8, 12),
                     children: [
                       for (final member in group.members)
                         ListTile(
@@ -459,15 +463,15 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
                             if (member.barcodeCode != null) member.barcodeCode!,
                           ].join(' · ')),
                           trailing: member.isOwner
-                              ? const Tooltip(
-                                  message: 'Gruppenersteller',
+                              ? Tooltip(
+                                  message: l10n.t_gruppenersteller,
                                   child: Icon(Icons.star, size: 20),
                                 )
                               : (canRemoveOthers
                                   ? IconButton(
-                                      tooltip: 'Mitglied entfernen',
+                                      tooltip: l10n.t_mitglied_entfernen,
                                       onPressed: _busy ? null : () => _removeMember(member),
-                                      icon: const Icon(Icons.person_remove_outlined),
+                                      icon: Icon(Icons.person_remove_outlined),
                                     )
                                   : null),
                         ),

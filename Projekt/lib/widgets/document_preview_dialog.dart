@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import 'file_opener.dart';
@@ -47,6 +48,7 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final document = widget.document;
     final downloadUrl =
         context.read<EventService>().mediaUrl(document.filePath);
@@ -95,7 +97,7 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Schließen',
+                    tooltip: l.close,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
@@ -108,13 +110,13 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
                 future: _future,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(
+                    return Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          CircularProgressIndicator(),
-                          SizedBox(height: 12),
-                          Text('Vorschau wird vorbereitet …'),
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 12),
+                          Text(l.documentPreview_preparing),
                         ],
                       ),
                     );
@@ -122,8 +124,7 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
                   if (snapshot.hasError) {
                     return _Message(
                       icon: Icons.error_outline,
-                      message: 'Vorschau konnte nicht geladen werden.\n'
-                          '${snapshot.error}',
+                      message: l.documentPreview_loadError('${snapshot.error}'),
                       onRetry: _retry,
                     );
                   }
@@ -133,7 +134,7 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
                       padding: const EdgeInsets.all(20),
                       child: SelectableText(
                         (preview.text ?? '').trim().isEmpty
-                            ? 'Das Dokument enthält keinen lesbaren Text.'
+                            ? l.documentPreview_noText
                             : preview.text!,
                         style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
                       ),
@@ -144,9 +145,7 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
                   }
                   return _Message(
                     icon: Icons.insert_drive_file_outlined,
-                    message: preview.text ??
-                        'Für dieses Dokument ist keine Vorschau verfügbar. '
-                            'Bitte das Dokument herunterladen.',
+                    message: preview.text ?? l.documentPreview_unavailable,
                   );
                 },
               ),
@@ -172,7 +171,7 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Schließen'),
+                    child: Text(l.close),
                   ),
                   if (downloadUrl != null) ...[
                     const SizedBox(width: 8),
@@ -182,7 +181,7 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
                         fileName: document.fileName,
                       ),
                       icon: const Icon(Icons.download, size: 18),
-                      label: const Text('Herunterladen'),
+                      label: Text(l.documentPreview_download),
                     ),
                   ],
                 ],
@@ -203,6 +202,7 @@ class _PagesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final total = preview.pages.length;
     return ListView.separated(
       padding: const EdgeInsets.all(16),
@@ -213,8 +213,7 @@ class _PagesView extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              'Es werden die ersten $total Seiten angezeigt. '
-              'Das vollständige Dokument lässt sich herunterladen.',
+              l.documentPreview_pagesLimit('${total}'),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -245,7 +244,7 @@ class _PagesView extends StatelessWidget {
                     color: theme.colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text('Seite konnte nicht geladen werden.'),
+                  child: Text(l.documentPreview_pageFailed),
                 ),
               ),
             ),
@@ -253,7 +252,7 @@ class _PagesView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Seite ${index + 1} von $total',
+                  l.documentPreview_pageOf('${index + 1}', '${total}'),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -277,6 +276,7 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -295,7 +295,7 @@ class _Message extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Erneut versuchen'),
+                label: Text(l.retry),
               ),
             ],
           ],

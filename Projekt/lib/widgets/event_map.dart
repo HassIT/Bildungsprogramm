@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../config/map_config.dart';
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 
 /// Karte mit einem oder mehreren Veranstaltungsstandorten.
@@ -54,6 +55,7 @@ class _EventMapState extends State<EventMap> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final located = widget.located;
 
     if (located.isEmpty) {
@@ -68,7 +70,7 @@ class _EventMapState extends State<EventMap> {
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Text(
-              'Für diese Termine sind noch keine Koordinaten hinterlegt.',
+              l.eventMap_noCoordinates,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -136,7 +138,7 @@ class _EventMapState extends State<EventMap> {
               if (widget.showAttribution)
                 SimpleAttributionWidget(
                   source: Text(
-                    MapConfig.attribution,
+                    l10n.map_attribution,
                     style: theme.textTheme.labelSmall,
                   ),
                   backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.85),
@@ -151,7 +153,7 @@ class _EventMapState extends State<EventMap> {
                 _zoomButton(
                   theme,
                   icon: Icons.add,
-                  tooltip: 'Hineinzoomen',
+                  tooltip: l.eventMap_zoomIn,
                   onPressed: () => _controller.move(
                     _controller.camera.center,
                     (_controller.camera.zoom + 1).clamp(2, 19),
@@ -161,7 +163,7 @@ class _EventMapState extends State<EventMap> {
                 _zoomButton(
                   theme,
                   icon: Icons.remove,
-                  tooltip: 'Herauszoomen',
+                  tooltip: l.eventMap_zoomOut,
                   onPressed: () => _controller.move(
                     _controller.camera.center,
                     (_controller.camera.zoom - 1).clamp(2, 19),
@@ -241,6 +243,7 @@ class _SelectedEventBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -277,7 +280,7 @@ class _SelectedEventBadge extends StatelessWidget {
           if (onOpen != null)
             TextButton(
               onPressed: onOpen,
-              child: const Text('Details'),
+              child: Text(l.eventMap_details),
             ),
         ],
       ),

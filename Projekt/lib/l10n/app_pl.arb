@@ -1,0 +1,1506 @@
+{
+  "@@locale": "pl",
+  "appTitle": "Program edukacyjny",
+  "cancel": "Anuluj",
+  "save": "Zapisz",
+  "delete": "Usuń",
+  "remove": "Usuń",
+  "close": "Zamknij",
+  "back": "Powrót",
+  "refresh": "Aktualizacja",
+  "retry": "Spróbuj ponownie",
+  "loading": "Ładowanie...",
+  "yes": "Tak",
+  "no": "Nie",
+  "ok": "OK",
+  "edit": "Edytuj",
+  "add": "Dodaj",
+  "search": "Szukaj",
+  "language": "język",
+  "languageGerman": "Deutsch",
+  "languageEnglish": "English",
+  "confirmDeleteTitle": "Potwierdź usunięcie",
+  "confirmDeleteMessage": "Czy rzeczywiście należy usunąć „{label}”?",
+  "@confirmDeleteMessage": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "noDataTitle": "Brak danych",
+  "noDataMessage": "Dla tego widoku nie są jeszcze dostępne żadne dane.",
+  "connectionFailed": "Połączenie nie powiodło się",
+  "loadDataError": "Nie można załadować danych.",
+  "pageNotFound": "Nie znaleziono strony",
+  "unknownPath": "Nieznana ścieżka: {path}",
+  "@unknownPath": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "toHome": "Do strony głównej",
+  "navHome": "Zacznij",
+  "navCourses": "Kursy",
+  "navSchoolYears": "lata szkolne",
+  "navEvents": "Wydarzenia",
+  "navKnowledge": "Wiedza",
+  "navChallenge": "Wyzwanie wiedzy",
+  "navExplainerVideo": "Film wyjaśniający",
+  "navPersons": "ludzie",
+  "navGroups": "Grupy badawcze",
+  "navYouTubeChannel": "Kanał YouTube",
+  "navProfile": "Profil",
+  "statusActive": "Aktywny",
+  "statusPaused": "Wstrzymano",
+  "statusEnded": "Skończone",
+  "statusDraft": "Wersja robocza",
+  "statusPlanned": "Planowane",
+  "statusClosed": "Zamknięte",
+  "statusRegistered": "Zarejestrowany",
+  "statusConfirmed": "Potwierdzone",
+  "statusParticipated": "Brał udział",
+  "statusCancelledRegistration": "Wylogowałem się",
+  "statusWaitlist": "Lista oczekujących",
+  "statusCancelled": "Anulowano",
+  "statusCompleted": "Ukończono",
+  "statusCreated": "Utworzono",
+  "statusInReview": "W trakcie badania",
+  "statusReviewed": "Sprawdzone",
+  "statusBasic": "baza",
+  "statusAdvanced": "Zaawansowane",
+  "statusExpert": "Ekspert",
+  "statusCorrection": "Korekta",
+  "statusAddition": "Suplement",
+  "statusReviewNote": "Notatka testowa",
+  "statusPracticalTip": "Praktyczna wskazówka",
+  "challenge_title": "Wyzwanie wiedzy",
+  "challenge_groupLabel": "Grupa ucząca się dla wyzwania",
+  "challenge_personalOnly": "To tylko mój poziom wiedzy",
+  "challenge_groupOption": "{arg0} (członkowie {arg1})",
+  "@challenge_groupOption": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_toKnowledgeTree": "Do drzewa wiedzy",
+  "challenge_progress": "Pytanie {arg0} od {arg1}",
+  "@challenge_progress": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_understood": "Rozumiem",
+  "challenge_questionCounter": "Pytanie {arg0}/{arg1}",
+  "@challenge_questionCounter": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_viewResult": "Zobacz wynik",
+  "challenge_nextQuestion": "Następne pytanie",
+  "challenge_completedTitle": "Wyzwanie ukończone",
+  "challenge_resultSummary": "{arg0} z {arg1} Poprawne pytania · {arg2} %",
+  "@challenge_resultSummary": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      },
+      "arg2": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_restart": "Nowe wyzwanie",
+  "challenge_historyQuestion": "Pytanie {arg0} od {arg1}: {arg2}",
+  "@challenge_historyQuestion": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      },
+      "arg2": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_historyCorrect": "Odpowiedź była prawidłowa: {arg0}",
+  "@challenge_historyCorrect": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_historyWrong": "Twoja odpowiedź: {arg0}\nPoprawnie: {arg1}",
+  "@challenge_historyWrong": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_openNode": "Otwórz węzeł wiedzy",
+  "challenge_correct": "Jasne!",
+  "challenge_wrong": "Niestety błędne",
+  "challenge_correctWouldBe": "Prawidłowe byłoby {arg0}: {arg1}",
+  "@challenge_correctWouldBe": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_openNodeNamed": "Otwórz „{arg0}”.",
+  "@challenge_openNodeNamed": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_visitedNodes": "Odwiedzono węzeł {arg0}",
+  "@challenge_visitedNodes": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_understoodCount": "{arg0} to rozumie",
+  "@challenge_understoodCount": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_basisCount": "Baza {arg0}",
+  "@challenge_basisCount": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_advancedCount": "Zaawansowane {arg0}",
+  "@challenge_advancedCount": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_expertCount": "Ekspert {arg0}",
+  "@challenge_expertCount": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_unknownCount": "Bez stopnia {arg0}",
+  "@challenge_unknownCount": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "challenge_yourKnowledge": "Twój poziom wiedzy",
+  "challenge_points": "Punkty {arg0}",
+  "@challenge_points": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "home_upcomingTitle": "Kolejne terminy",
+  "home_upcomingSubtitle": "Przeżyjcie coś razem",
+  "home_showAll": "Wszystko",
+  "home_noUpcomingEvents": "Obecnie nie są planowane żadne najbliższe daty.",
+  "home_knowledgeTitle": "Drzewo wiedzy",
+  "home_knowledgeSubtitle": "Nauka, technologia i rzemiosło",
+  "home_explore": "Odkryj",
+  "home_treeEmpty": "Drzewo wiedzy jest aktualnie uzupełniane.",
+  "home_heroTitle": "Obraz mówi więcej niż 1000 słów",
+  "home_heroSubtitle": "Edukacja, którą rodzice i dzieci tworzą wspólnie.",
+  "home_statsCourses": "Kursy",
+  "home_statsUpcomingEvents": "Nadchodzące daty",
+  "home_statsTreeNodes": "Węzeł wiedzy",
+  "home_statsVideos": "Filmy instruktażowe",
+  "register_title": "Zarejestruj się",
+  "register_backToLoginTooltip": "Powrót do rejestracji",
+  "register_emailLabel": "E-mail",
+  "register_emailRequired": "Proszę wpisać e-mail",
+  "register_passwordLabel": "Hasło",
+  "register_passwordRequired": "Proszę wprowadzić hasło",
+  "register_firstName": "Imię",
+  "register_lastName": "Nazwisko",
+  "register_phone": "Telefon",
+  "register_role": "rola",
+  "register_roleParticipant": "uczestnik",
+  "register_roleChild": "dziecko",
+  "register_submit": "Zarejestruj się",
+  "register_haveAccount": "Już zarejestrowany? Zaloguj się",
+  "schoolYears_title": "lata szkolne",
+  "schoolYears_addContent": "Dodaj treść",
+  "schoolYears_emptyTitle": "Nie ma jeszcze lat szkolnych",
+  "schoolYears_createYear": "Utwórz rok szkolny",
+  "schoolYears_yearLabel": "rok szkolny",
+  "schoolYears_editYear": "Edytuj rok szkolny",
+  "schoolYears_deleteYear": "Usuń rok szkolny",
+  "schoolYears_filterAll": "Wszystko",
+  "schoolYears_filterDocuments": "Dokumenty",
+  "schoolYears_filterVideos": "filmy",
+  "schoolYears_filterTests": "Testy",
+  "schoolYears_filterOther": "Inne",
+  "schoolYears_subjectLabel": "przedział",
+  "schoolYears_allSubjects": "Wszystkie tematy",
+  "schoolYears_noYearSelectedTitle": "Nie wybrano roku szkolnego",
+  "schoolYears_noYearSelectedMessage": "Wybierz rok szkolny powyżej.",
+  "schoolYears_emptyItemsTitle": "Brak treści",
+  "schoolYears_emptyItemsFiltered": "Nie ma jeszcze żadnych wpisów dla tego filtra.",
+  "schoolYears_emptyItemsManage": "Twórz dokumenty, filmy lub testy na ten rok szkolny.",
+  "schoolYears_emptyItemsReadOnly": "Na ten rok szkolny nie utworzono jeszcze żadnych treści.",
+  "schoolYears_typeVideo": "Wideo",
+  "schoolYears_typeTest": "test",
+  "schoolYears_typeDocument": "dokument",
+  "schoolYears_typeOther": "Inne",
+  "schoolYears_questionCount": "{arg0} pytania",
+  "@schoolYears_questionCount": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "schoolYears_actions": "Działania",
+  "schoolYears_watchVideo": "Obejrzyj wideo",
+  "schoolYears_open": "Otwórz",
+  "schoolYears_openLink": "Otwórz łącze",
+  "schoolYears_startQuiz": "Rozpocznij quiz",
+  "schoolYears_createYearTitle": "Utwórz rok szkolny",
+  "schoolYears_editYearTitle": "Edytuj rok szkolny",
+  "schoolYears_nameRequired": "Imię i nazwisko jest wymagane.",
+  "schoolYears_startOptional": "Rozpocznij (opcjonalnie)",
+  "schoolYears_dateHint": "RRRR-MM-DD",
+  "schoolYears_endOptional": "Koniec (opcjonalnie)",
+  "schoolYears_activeYear": "Aktywny rok szkolny",
+  "courseCard_categoryPending": "{arg0} · do badania",
+  "@courseCard_categoryPending": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "courseCard_maxParticipants": "maks. {arg0}",
+  "@courseCard_maxParticipants": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "courseCard_ageRange": "{arg0}–{arg1} J.",
+  "@courseCard_ageRange": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "courseCard_eventCount": "Daty {arg0}",
+  "@courseCard_eventCount": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "documentPreview_preparing": "Podgląd w przygotowaniu...",
+  "documentPreview_loadError": "Nie można załadować podglądu.\n{arg0}",
+  "@documentPreview_loadError": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "documentPreview_noText": "Dokument nie zawiera czytelnego tekstu.",
+  "documentPreview_download": "Pobierz",
+  "documentPreview_pageFailed": "Nie udało się wczytać strony.",
+  "documentPreview_pageOf": "Strona {arg0} z {arg1}",
+  "@documentPreview_pageOf": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "eventCard_distance": "Usunięto {arg0}",
+  "@eventCard_distance": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "eventMap_noCoordinates": "Dla tych dat nie zapisano jeszcze żadnych współrzędnych.",
+  "eventMap_zoomIn": "Powiększ",
+  "eventMap_zoomOut": "Pomniejsz",
+  "eventMap_details": "Szczegóły",
+  "videoPlayer_loadError": "Nie można załadować klipu szkoleniowego.",
+  "videoPlayer_play": "Zagraj",
+  "videoPlayer_pause": "Przerwa",
+  "mediaTiles_views": "Widoki {arg0}",
+  "@mediaTiles_views": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaTiles_transcript": "Transkrypcja",
+  "personCard_children": "{arg0} dzieci",
+  "@personCard_children": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "personEditor_noDate": "Brak daty",
+  "personEditor_titleNew": "Utwórz nową osobę",
+  "personEditor_titleEdit": "dbać o osobę",
+  "personEditor_firstNameLabel": "Imię *",
+  "personEditor_firstNameRequired": "Imię jest wymagane",
+  "personEditor_lastNameLabel": "Nazwisko *",
+  "personEditor_lastNameRequired": "Nazwisko jest wymagane",
+  "personEditor_emailLabel": "E-mail",
+  "personEditor_phoneLabel": "Telefon",
+  "personEditor_roleLabel": "rola",
+  "personEditor_birthDateLabel": "Data urodzenia",
+  "personEditor_notesLabel": "Notatki",
+  "personEditor_roleParents": "rodzice",
+  "personEditor_roleChild": "dziecko",
+  "personEditor_roleTeacher": "nauczyciel",
+  "personEditor_roleOrganizer": "Organizator",
+  "personEditor_roleParticipant": "uczestnicy",
+  "structuredContent_empty": "Nie ma jeszcze dostępnego tekstu dla tej treści.",
+  "treeNodeCard_topics": "Tematy {arg0}",
+  "@treeNodeCard_topics": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "treeNodeCard_videos": "Filmy {arg0}",
+  "@treeNodeCard_videos": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "treeNodeCard_notes": "Notatki {arg0}",
+  "@treeNodeCard_notes": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "youtubeEmbed_webOnly": "Film można odtwarzać w aplikacji internetowej.",
+  "challenge_emptyTitle": "Żadne wyzwanie nie jest jeszcze dostępne",
+  "challenge_emptyMessage": "Najpierw odwiedź węzły wiedzy w drzewie wiedzy i zaznacz posty jako „rozumiem”. W tym miejscu zostaną wygenerowane pytania odpowiednie do Twojego poziomu wiedzy.",
+  "challenge_knowledgeExplanation": "Poziom wiedzy wzrasta wraz z dostępem do węzłów wiedzy – ważony według trudności (Podstawowy 1, Zaawansowany 2, Ekspert 3). Węzły oznaczone jako zrozumiałe liczą się dodatkowo.",
+  "login_title": "Zaloguj się",
+  "login_emailLabel": "E-mail",
+  "login_emailRequired": "Proszę wpisać e-mail",
+  "login_passwordLabel": "Hasło",
+  "login_passwordRequired": "Proszę wprowadzić hasło",
+  "login_submit": "Zaloguj się",
+  "login_noAccount": "Nie masz jeszcze konta? Zarejestruj się",
+  "register_roleParent": "rodzic",
+  "register_roleTeacher": "nauczyciel",
+  "register_roleOrganizer": "Organizator",
+  "schoolYears_emptyMessageManage": "Utwórz rok szkolny, aby uporządkować dokumenty, filmy i testy według tematów.",
+  "schoolYears_emptyMessageReadOnly": "Nie utworzono jeszcze żadnych lat szkolnych.",
+  "schoolYears_nameLabel": "imię",
+  "schoolYears_nameHint": "np. B.2026/27",
+  "documentPreview_unavailable": "Dla tego dokumentu nie jest dostępny podgląd. Proszę pobrać dokument.",
+  "documentPreview_pagesLimit": "Wyświetlone zostaną pierwsze strony {arg0}. Można pobrać cały dokument.",
+  "@documentPreview_pagesLimit": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaTiles_youtubeNote": "Graj bezpośrednio w aplikacji. Jeśli wideo się nie uruchamia, sprawdź połączenie internetowe telewizora.",
+  "t_kurs": "Kurs",
+  "t_termine": "Spotkania",
+  "t_noch_keine_termine_geplant": "Nie zaplanowano jeszcze żadnych spotkań",
+  "t_fur_diesen_kurs_sind_aktuell_keine_veranstalt": "Obecnie nie ma zapisanych żadnych wydarzeń dla tego kursu.",
+  "t_materialien": "Materiały",
+  "t_dateien_und_links": "Pliki i linki {arg0}",
+  "@t_dateien_und_links": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_fur_diesen_kurs_sind_noch_keine_materialien_hinterlegt": "Nie zapisano jeszcze żadnych materiałów dla tego kursu.",
+  "t_jahre": "{arg0}–{arg1} lata",
+  "@t_jahre": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "t_bewertungen": "{arg0} · Recenzje {arg1}",
+  "@t_bewertungen": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "t_pflegen": "Pielęgnuj",
+  "t_neuer_termin": "Nowe spotkanie",
+  "t_kategorie_prufen": "Sprawdź kategorię",
+  "t_kategorie_als_gepruft_markieren": "Oznaczyć kategorię „{arg0}” jako zaznaczoną?",
+  "@t_kategorie_als_gepruft_markieren": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_kategorie_als_gepruft_markiert": "Kategoria oznaczona jako sprawdzona.",
+  "t_prufung_fehlgeschlagen": "Kontrola nie powiodła się: {arg0}",
+  "@t_prufung_fehlgeschlagen": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_loschen_fehlgeschlagen": "Usunięcie nie powiodło się: {arg0}",
+  "@t_loschen_fehlgeschlagen": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_buchung_storniert": "Rezerwacja anulowana.",
+  "t_kurs_gebucht_viel_erfolg": "Zarezerwowałem kurs – powodzenia!",
+  "t_buchung_fehlgeschlagen": "Rezerwacja nie powiodła się: {arg0}",
+  "@t_buchung_fehlgeschlagen": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_buchung_stornieren": "Anuluj rezerwację",
+  "t_kurs_abgesagt": "Kurs odwołany",
+  "t_kurs_geschlossen": "Kurs zamknięty",
+  "t_kurs_buchen": "Zarezerwuj kurs",
+  "t_prasentation": "prezentacja",
+  "t_fur_dieses_material_ist_noch_kein_inhalt_hinterlegt": "Żadna treść dla tego materiału nie została jeszcze zapisana.",
+  "t_inhalt": "Treść",
+  "t_neuer_kurs": "Nowy kurs",
+  "t_kurse_durchsuchen": "Przeglądaj kursy...",
+  "t_suche_loschen": "Wyczyść wyszukiwanie",
+  "t_keine_kurse_gefunden": "Nie znaleziono kursów",
+  "t_passe_den_suchbegriff_oder_den_status_an": "Dostosuj wyszukiwane hasło lub status.",
+  "t_bilder_konnten_nicht_ausgewahlt_werden": "Nie można wybrać obrazów: {arg0}",
+  "@t_bilder_konnten_nicht_ausgewahlt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_video_konnte_nicht_ausgewahlt_werden": "Nie można wybrać wideo: {arg0}",
+  "@t_video_konnte_nicht_ausgewahlt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_bitte_beschreibe_den_inhalt_mit_mindestens_10_zeichen": "Opisz treść w co najmniej 10 znakach.",
+  "t_bitte_eine_videolange_zwischen_5_und_120_seku": "Podaj długość filmu od 5 do 120 sekund.",
+  "t_auftrag_konnte_nicht_angelegt_werden": "Nie można utworzyć zamówienia: {arg0}",
+  "@t_auftrag_konnte_nicht_angelegt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_erklar_video_ist_fertig": "Film wyjaśniający jest gotowy.",
+  "t_erklar_video_erstellen": "Utwórz film objaśniający",
+  "t_aus_deinem_prompt_optional_mit_referenzbilder": "Na podstawie Twojego podpowiedzi tworzony jest film objaśniający – opcjonalnie z obrazami referencyjnymi i wideo – renderowany za pomocą HyperFrames i ffmpeg.",
+  "t_fertige_erklar_videos": "Gotowe filmy objaśniające",
+  "t_videos_konnten_nicht_geladen_werden": "Nie można załadować filmów: {arg0}",
+  "@t_videos_konnten_nicht_geladen_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_noch_keine_erklar_videos_vorhanden_der_erste_": "Nie są jeszcze dostępne filmy objaśniające. Pierwsze zadanie pojawia się tutaj po renderowaniu.",
+  "t_neuen_auftrag_anlegen": "Utwórz nowe zamówienie",
+  "t_titel_optional": "Tytuł (opcjonalnie)",
+  "t_z_b_warum_gibt_es_jahreszeiten": "np. B. Dlaczego istnieją pory roku?",
+  "t_lange_des_videos_sekunden": "Długość filmu (sekundy)",
+  "t_zwischen_5_und_120_sekunden_leer_lassen_fur_a": "Od 5 do 120 sekund — pozostaw puste, aby ustawić długość automatyczną.",
+  "t_prompt_inhalt": "Podpowiedź / Treść",
+  "t_beschreibe_was_das_video_erklaren_soll_absatz": "Opisz, co film ma wyjaśnić. Akapity przyjmuje się jako rozdziały.",
+  "t_referenzbilder_optional": "Obrazy referencyjne (opcjonalnie)",
+  "t_bilder_hinzufugen": "Dodaj obrazy",
+  "t_referenzvideo_optional": "Film referencyjny (opcjonalnie)",
+  "t_video_auswahlen": "Wybierz wideo",
+  "t_video_entfernen": "Usuń wideo",
+  "t_wird_hochgeladen": "Przesyłanie...",
+  "t_video_erstellen": "Utwórz wideo",
+  "t_der_auftrag_lauft_asynchron_im_hintergrund_du": "Zadanie działa asynchronicznie w tle. Możesz opuścić witrynę i wrócić później.",
+  "t_auftrag_fehlgeschlagen": "Zamówienie nie powiodło się",
+  "t_erklar_video_fertig": "Film wyjaśniający gotowy",
+  "t_erklar_video_wird_erzeugt": "Utworzono film wyjaśniający",
+  "t_geplante_lange_sekunden": "Planowana długość: {arg0} sekund",
+  "@t_geplante_lange_sekunden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_mb": "{arg0} MB",
+  "@t_mb": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_prompt": "Podpowiedź",
+  "t_gesprochener_text_lokal_per_tts": "Tekst mówiony (lokalnie przez TTS)",
+  "t_veranstaltung": "wydarzenie",
+  "t_standort": "Lokalizacja",
+  "t_geolocation_und_anfahrt": "Geolokalizacja i wskazówki",
+  "t_adresse_des_termins": "Adres spotkania",
+  "t_beschreibung": "Opis",
+  "t_worum_geht_es": "O co chodzi?",
+  "t_dateien_zum_inhalt": "Pliki {arg0} dla treści",
+  "@t_dateien_zum_inhalt": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_teilnahme": "Udział",
+  "t_kapazitat_und_anmeldung": "Pojemność i rejestracja",
+  "t_zum_kurs": "Na kurs",
+  "t_dokument_ansehen": "Zobacz dokument",
+  "t_fur_diesen_termin_ist_kein_standort_hinterlegt": "Dla tego wydarzenia nie zapisano lokalizacji.",
+  "t_raum_treffpunkt": "Pokój/miejsce spotkań",
+  "t_adresse": "Adres",
+  "t_geolocation_breite_lange": "Geolokalizacja (szerokość, długość geograficzna)",
+  "t_die_karte_zeigt_den_hinterlegten_standort_des_termins": "Mapa pokazuje zapisaną lokalizację spotkania.",
+  "t_von_platzen_belegt": "{arg0} zajęte przez miejsca {arg1}",
+  "@t_von_platzen_belegt": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "t_termin_ist_ausgebucht_du_stehst_auf_der_warteliste": "Wizyta jest zajęta - znajdujesz się na liście oczekujących.",
+  "t_anmeldung_erfolgreich_viel_spass_bei": "Rejestracja przebiegła pomyślnie – baw się dobrze z „{arg0}”!",
+  "@t_anmeldung_erfolgreich_viel_spass_bei": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_anmeldung_fehlgeschlagen": "Logowanie nie powiodło się: {arg0}",
+  "@t_anmeldung_fehlgeschlagen": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_anmeldung_zuruckgezogen": "Rejestracja wycofana.",
+  "t_abmeldung_fehlgeschlagen": "Wylogowanie nie powiodło się: {arg0}",
+  "@t_abmeldung_fehlgeschlagen": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_du_bist_angemeldet": "Jesteś zalogowany",
+  "t_noch_nicht_angemeldet": "Jeszcze nie zarejestrowany",
+  "t_deine_anmeldung_ist_gespeichert": "Twoja rejestracja została zapisana.",
+  "t_mit_einem_klick_fur_diesen_termin_anmelden": "Zarejestruj się na to spotkanie jednym kliknięciem.",
+  "t_fur_diesen_termin_ist_keine_anmeldung_moglich": "Na to wydarzenie nie jest możliwa rejestracja.",
+  "t_status_konnte_nicht_geladen_werden": "Nie udało się załadować statusu: {arg0}",
+  "@t_status_konnte_nicht_geladen_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_von_warteliste_abmelden": "Wypisz się z listy oczekujących",
+  "t_anmeldung_zuruckziehen": "Wycofaj rejestrację",
+  "t_anmeldung_nicht_moglich": "Rejestracja nie jest możliwa",
+  "t_auf_warteliste_setzen": "Zapisz się na listę oczekujących",
+  "t_jetzt_anmelden": "Zarejestruj się teraz",
+  "t_status": "Stan: {arg0}",
+  "@t_status": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_aktuelle_position": "Aktualna pozycja",
+  "t_veranstaltungen": "Wydarzenia",
+  "t_kommende": "Nadchodzi",
+  "t_keine_termine_im_umkreis_von_km": "Brak wizyt w promieniu {arg0} km",
+  "@t_keine_termine_im_umkreis_von_km": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_keine_kommenden_termine": "Brak nadchodzących dat",
+  "t_noch_keine_termine": "Nie ma jeszcze żadnych terminów",
+  "t_erweitere_den_suchradius_oder_wahle_alle_entfernungen": "Rozwiń promień wyszukiwania lub wybierz „Wszystkie odległości”.",
+  "t_sobald_neue_veranstaltungen_geplant_sind_ersc": "Gdy tylko zostaną zaplanowane nowe wydarzenia, pojawią się one tutaj.",
+  "t_es_wurden_noch_keine_veranstaltungen_angelegt": "Nie utworzono jeszcze żadnych wydarzeń.",
+  "t_standort_wird_ermittelt": "Trwa ustalanie lokalizacji...",
+  "t_kein_standort_verfugbar_radiusfilter_nicht_aktiv": "Brak dostępnej lokalizacji - filtr promienia nie jest aktywny.",
+  "t_standort_neu_ermitteln": "Ponownie określ lokalizację",
+  "t_alle_entfernungen": "Wszystkie dystanse",
+  "t_km": "{arg0} km",
+  "@t_km": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_neue_lerngruppe": "Nowa grupa badawcza",
+  "t_noch_keine_lerngruppen": "Nie ma jeszcze grup badawczych",
+  "t_lege_eine_lerngruppe_an_und_fuge_mitglieder_p": "Utwórz grupę analityczną i dodaj członków za pomocą kodu kreskowego lub e-maila.",
+  "t_lerngruppe_anlegen": "Utwórz grupę edukacyjną",
+  "t_speichern_fehlgeschlagen": "Zapis nie powiódł się: {arg0}",
+  "@t_speichern_fehlgeschlagen": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_lerngruppe_bearbeiten": "Edytuj grupę badawczą",
+  "t_beschreibung_optional": "Opis (opcjonalnie)",
+  "t_mitglied_konnte_nicht_hinzugefugt_werden": "Nie udało się dodać członka: {arg0}",
+  "@t_mitglied_konnte_nicht_hinzugefugt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_mitglied_konnte_nicht_entfernt_werden": "Nie udało się usunąć członka: {arg0}",
+  "@t_mitglied_konnte_nicht_entfernt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_lerngruppe_loschen": "Usuń grupę badawczą",
+  "t_mitglied_hinzufugen": "Dodaj członka",
+  "t_barcode_code_oder_e_mail": "Kod kreskowy lub e-mail",
+  "t_mitglieder": "Członkowie ({arg0})",
+  "@t_mitglieder": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_gruppenersteller": "Twórca grupy",
+  "t_mitglied_entfernen": "Usuń członka",
+  "t_person": "osoba",
+  "t_kinder": "Dzieci",
+  "t_eintrage": "Wpisy {arg0}",
+  "@t_eintrage": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_eltern_erziehungsberechtigte": "Rodzice/Opiekunowie",
+  "t_anmeldungen": "Rejestracje",
+  "t_diese_person_hat_sich_noch_fur_keine_veransta": "Ta osoba nie zarejestrowała się jeszcze na wydarzenie.",
+  "t_neue_person": "Nowa osoba",
+  "t_organisatoren": "Organizatorzy",
+  "t_keine_personen_gefunden": "Nie znaleziono żadnych osób",
+  "t_fur_diese_auswahl_liegen_keine_eintrage_vor": "Brak wpisów dla tego wyboru.",
+  "t_konnte_profil_nicht_laden": "Nie można załadować profilu: {arg0}",
+  "@t_konnte_profil_nicht_laden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_profilbild_konnte_nicht_ausgewahlt_werden": "Nie można wybrać zdjęcia profilowego: {arg0}",
+  "@t_profilbild_konnte_nicht_ausgewahlt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_profilbild_gespeichert": "Zdjęcie profilowe zostało zapisane",
+  "t_profilbild_konnte_nicht_gespeichert_werden": "Nie można zapisać zdjęcia profilowego: {arg0}",
+  "@t_profilbild_konnte_nicht_gespeichert_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_profilbild_entfernt": "Zdjęcie profilowe usunięte",
+  "t_profilbild_konnte_nicht_entfernt_werden": "Nie można usunąć zdjęcia profilowego: {arg0}",
+  "@t_profilbild_konnte_nicht_entfernt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_bitte_mindestens_3_zeichen_eingeben": "Proszę wpisać co najmniej 3 znaki.",
+  "t_adresse_wird_gesucht": "Szukam adresu...",
+  "t_keine_adresse_gefunden_bitte_schreibweise_prufen": "Nie znaleziono adresu. Sprawdź pisownię.",
+  "t_adresse_auswahlen": "Wybierz adres",
+  "t_adressauswahl_abgebrochen": "Wybór adresu anulowany.",
+  "t_standardadresse_gespeichert": "Domyślny adres został zapisany.",
+  "t_adresse_konnte_nicht_ermittelt_werden": "Nie udało się ustalić adresu: {arg0}",
+  "@t_adresse_konnte_nicht_ermittelt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_standardadresse_geloscht": "Domyślny adres został usunięty.",
+  "t_standardadresse_ubersteuert_die_automatische_": "Adres standardowy zastępuje automatyczne pozycjonowanie.",
+  "t_standardadresse_dient_nur_als_fallback": "Adres domyślny służy jedynie jako adres zastępczy.",
+  "t_profil_gespeichert": "Profil został zapisany",
+  "t_profilbild_wahlen": "Wybierz zdjęcie profilowe",
+  "t_profilbild_andern": "Zmień zdjęcie profilowe",
+  "t_standardadresse_nur_dieses_gerat": "Adres domyślny (tylko to urządzenie)",
+  "t_wird_bei_anmeldung_und_registrierung_erfasst_": "Zbierane podczas logowania i rejestracji. Zawsze służy jako rezerwa, jeśli nie można określić aktualnej pozycji.",
+  "t_adresse_suchen": "Wyszukaj adres",
+  "t_strasse_hausnummer_plz_ort": "Ulica, numer domu, kod pocztowy, miasto",
+  "t_gespeicherte_standardadresse": "Zapisano adres domyślny",
+  "t_automatische_standortermittlung_ubersteuern": "Zastąp automatyczne określanie lokalizacji",
+  "t_es_wird_immer_die_standardadresse_verwendet": "Zawsze używany jest adres domyślny.",
+  "t_standardadresse_nur_als_fallback_verwenden": "Używaj adresu domyślnego tylko jako adresu zastępczego.",
+  "t_standardadresse_loschen": "Usuń adres domyślny",
+  "t_mein_profil": "Mój profil",
+  "t_profil_speichern": "Zapisz profil",
+  "t_abmelden": "Wyloguj się",
+  "t_geolocation_sessions": "Sesje geolokalizacyjne",
+  "t_bei_der_anmeldung_und_registrierung_wird_die_": "Podczas logowania i rejestracji rejestrowana i zapisywana jest aktualna pozycja lub domyślny adres tego urządzenia.",
+  "t_stornierung_fehlgeschlagen": "Anulowanie nie powiodło się: {arg0}",
+  "@t_stornierung_fehlgeschlagen": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_meine_buchungen": "Moje rezerwacje",
+  "t_buchungen_konnten_nicht_geladen_werden": "Nie można wczytać rezerwacji: {arg0}",
+  "@t_buchungen_konnten_nicht_geladen_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_du_hast_noch_keinen_kurs_gebucht": "Nie zarezerwowałeś jeszcze kursu.",
+  "t_gebucht_am": "Zarezerwowano na {arg0}",
+  "@t_gebucht_am": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_stornieren": "Anuluj",
+  "t_als_kapiert_markiert": "„{arg0}” oznaczone jako zrozumiałe.",
+  "@t_als_kapiert_markiert": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_markierung_fur_entfernt": "Usunięto flagę dla „{arg0}”.",
+  "@t_markierung_fur_entfernt": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_markierung_konnte_nicht_gespeichert_werden": "Nie można zapisać znacznika: {arg0}",
+  "@t_markierung_konnte_nicht_gespeichert_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_unterthemen": "Podtematy",
+  "t_empfehlungen": "Zalecenia {arg0}",
+  "@t_empfehlungen": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_community_notizen": "Notatki społeczności",
+  "t_beitrage": "Stanowiska {arg0}",
+  "@t_beitrage": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_fur_diesen_knoten_sind_noch_keine_inhalte_hinterlegt": "Dla tego węzła nie zapisano jeszcze żadnej treści.",
+  "t_detailgrad": "Poziom szczegółowości {arg0}",
+  "@t_detailgrad": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_als_kapiert_markieren": "Oznacz jako zrozumiałe",
+  "t_mal_angesehen": "Oglądane razy {arg0}",
+  "@t_mal_angesehen": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_voraussetzung": "Wymóg:",
+  "t_knoten": "Węzeł {arg0}",
+  "@t_knoten": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_im_wissensbaum_suchen": "Szukaj w drzewie wiedzy...",
+  "t_nichts_gefunden": "Nic nie znaleziono",
+  "t_wissensbaum_ist_leer": "Drzewo wiedzy jest puste",
+  "t_versuche_es_mit_einem_anderen_suchbegriff": "Wypróbuj inne wyszukiwane hasło.",
+  "t_es_wurden_noch_keine_wissensknoten_angelegt": "Nie utworzono jeszcze żadnych węzłów wiedzy.",
+  "t_wahle_einen_bereich_und_tauche_schritt_fur_sc": "Wybierz obszar i krok po kroku zgłębiaj temat.",
+  "t_wissensknoten_videos": "Węzeł wiedzy {arg0} · Filmy {arg1}",
+  "@t_wissensknoten_videos": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "t_videos": "Filmy ({arg0})",
+  "@t_videos": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_kanal_details": "Szczegóły kanału",
+  "t_fehler": "Błąd: {arg0}",
+  "@t_fehler": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_erneut_laden": "Załaduj ponownie",
+  "t_kanal_nicht_gefunden": "Nie znaleziono kanału",
+  "t_im_wissensbaum": "{arg0} w drzewie wiedzy",
+  "@t_im_wissensbaum": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_zur_prufung": "{arg0} do testów",
+  "@t_zur_prufung": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_import_lauft": "Import w toku...",
+  "t_noch_keine_videos": "Nie ma jeszcze filmów",
+  "t_fur_diesen_kanal_wurden_keine_videos_gefunden": "Nie znaleziono filmów dla tego kanału.",
+  "t_der_import_lauft_noch": "Import nadal trwa.",
+  "t_importiert": "Importowany {arg0}%",
+  "@t_importiert": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_analyse": "Analiza {arg0}%",
+  "@t_analyse": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_fertig": "Gotowe",
+  "t_fehler_2": "Błąd",
+  "t_in_der_warteschlange": "W kolejce",
+  "t_ausstehend": "Oczekujące",
+  "t_knoten_2": "Węzeł #{arg0}",
+  "@t_knoten_2": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_zur_prufung_2": "Do testowania",
+  "t_vorschlag": "Sugestia: {arg0}",
+  "@t_vorschlag": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_wartet_auf_analyse": "Oczekiwanie na analizę",
+  "t_nicht_zugeordnet": "Nie przydzielono",
+  "t_import_wurde_gestartet": "Import został rozpoczęty.",
+  "t_youtube_kanal_url_oder_kanal_id_eingeben": "Wpisz adres URL lub identyfikator kanału YouTube...",
+  "t_import": "Importuj",
+  "t_noch_keine_kanale_importiert": "Nie zaimportowano jeszcze żadnych kanałów",
+  "t_gib_oben_eine_youtube_kanal_url_ein_um_zu_starten": "Aby rozpocząć, wpisz powyżej adres URL kanału YouTube.",
+  "t_kanale_werden_automatisch_analysiert_und_die_": "Kanały są automatycznie analizowane, a filmy przypisywane do odpowiednich obszarów wiedzy.",
+  "t_analyse_lauft": "Analiza w toku",
+  "t_kategorie_konnte_nicht_gepruft_werden": "Nie można było sprawdzić kategorii: {arg0}",
+  "@t_kategorie_konnte_nicht_gepruft_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_kategorie_wird_gepruft": "Kategoria jest sprawdzana...",
+  "t_neue_kategorie_wird_beim_speichern_zur_prufun": "Nowa kategoria – po zapisaniu zostanie oznaczona do sprawdzenia. Wszystkie inne informacje są rejestrowane.",
+  "t_kategorie_vorhanden_gepruft": "Kategoria istnieje (zaznaczona).",
+  "t_kategorie_vorhanden_wurde_aber_abgelehnt": "Kategoria istnieje, ale została odrzucona.",
+  "t_kategorie_existiert_bereits_und_ist_noch_zur_": "Kategoria już istnieje i nadal jest oznaczona do sprawdzenia.",
+  "t_neuen_kurs_anlegen": "Utwórz nowy kurs",
+  "t_kurs_pflegen": "Utrzymaj kurs",
+  "t_name": "Imię *",
+  "t_name_ist_erforderlich": "Imię i nazwisko jest wymagane",
+  "t_kategorie": "Kategoria",
+  "t_zur_prufung_3": "{arg0} (do testów)",
+  "@t_zur_prufung_3": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_neue_kategorie": "Nowa kategoria...",
+  "t_diese_kategorie_ist_noch_zur_prufung_markiert": "Ta kategoria jest nadal oznaczona do sprawdzenia.",
+  "t_neue_kategorie_2": "Nowa kategoria *",
+  "t_name_der_neuen_kategorie": "Nazwa nowej kategorii",
+  "t_kategoriename_ist_erforderlich": "Nazwa kategorii jest wymagana",
+  "t_zielgruppe": "Grupa docelowa",
+  "t_max_teilnehmer": "Maks. uczestnicy",
+  "t_min_alter": "Min. wiek",
+  "t_max_alter": "Maksymalny wiek",
+  "t_status_2": "stan",
+  "t_geschlossen_max_teilnehmer_erreicht": "Zamknięte (osiągnięto maksymalną liczbę uczestników)",
+  "t_bitte_zuerst_strasse_und_plz_eingeben": "Najpierw wprowadź ulicę i kod pocztowy.",
+  "t_keine_adresse_gefunden_bitte_strasse_hausnumm": "Nie znaleziono adresu. Sprawdź ulicę, numer domu i kod pocztowy.",
+  "t_standort_ermittelt": "Lokalizacja ustalona ({arg0}, {arg1})",
+  "@t_standort_ermittelt": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "t_standort_konnte_nicht_ermittelt_werden": "Nie można określić lokalizacji: {arg0}",
+  "@t_standort_konnte_nicht_ermittelt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_bild_konnte_nicht_ausgewahlt_werden": "Nie można wybrać obrazu: {arg0}",
+  "@t_bild_konnte_nicht_ausgewahlt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_dokument_konnte_nicht_ausgewahlt_werden": "Nie można wybrać dokumentu: {arg0}",
+  "@t_dokument_konnte_nicht_ausgewahlt_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "t_kein_thumbnail_ausgewahlt": "Nie wybrano miniatury",
+  "t_thumbnail": "Miniatury",
+  "t_bild_auswahlen": "Wybierz obraz",
+  "t_bild_ersetzen": "Zamień obraz",
+  "t_dokument_entfernen": "Usuń dokument",
+  "t_dokumente_zum_inhalt": "Dokumenty treści",
+  "t_noch_keine_dokumente_hinterlegt": "Nie złożono jeszcze żadnych dokumentów.",
+  "t_dokument_hinzufugen": "Dodaj dokument",
+  "t_bitte_einen_kurs_auswahlen": "Proszę wybrać kurs.",
+  "t_bitte_einen_startzeitpunkt_wahlen": "Proszę wybrać godzinę rozpoczęcia.",
+  "t_adresse_konnte_nicht_gefunden_werden_bitte_st": "Nie udało się znaleźć adresu. Sprawdź ulicę, numer domu i kod pocztowy.",
+  "t_neuen_termin_anlegen": "Utwórz nowe spotkanie",
+  "t_termin_pflegen": "Utrzymaj spotkanie",
+  "t_kurs_2": "Kurs *",
+  "t_kurs_wahlen": "Wybierz kurs",
+  "t_titel": "Tytuł *",
+  "t_titel_ist_erforderlich": "Tytuł jest wymagany",
+  "t_ort_raum": "Miejsce/przestrzeń",
+  "t_strasse": "ulica",
+  "t_hausnr": "Numer domu",
+  "t_ort_optional": "Lokalizacja (opcjonalnie)",
+  "t_beginn": "Rozpocznij *",
+  "t_ende": "koniec",
+  "t_findet_statt": "Odbywa się",
+  "t_titel_2": "Tytuł",
+  "t_inhalt_beschreibung": "Treść/Opis",
+  "t_was_steht_in_dem_dokument": "Co mówi dokument?",
+  "challenge_answerError": "Nie można było sprawdzić odpowiedzi: {arg0}",
+  "@challenge_answerError": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "deputyProfile_loadError": "Nie można załadować kodu kreskowego/zamiennika: {arg0}",
+  "@deputyProfile_loadError": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "deputyProfile_enabledSnack": "Aktywowano kontrolę zastępczą.",
+  "deputyProfile_disabledSnack": "Kontrola zastępcza dezaktywowana.",
+  "deputyProfile_saveError": "Nie można zapisać ustawienia: {arg0}",
+  "@deputyProfile_saveError": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "deputyProfile_imageSelectError": "Nie można wybrać obrazu: {arg0}",
+  "@deputyProfile_imageSelectError": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "deputyProfile_addedSnack": "{arg0} jest teraz zapisany jako zastępca ({arg1}).",
+  "@deputyProfile_addedSnack": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "deputyProfile_addError": "Nie udało się dodać delegata: {arg0}",
+  "@deputyProfile_addError": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "deputyProfile_removedSnack": "{arg0} został usunięty ze stanowiska zastępcy.",
+  "@deputyProfile_removedSnack": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "deputyProfile_removeError": "Nie można usunąć delegata: {arg0}",
+  "@deputyProfile_removeError": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "schoolYears_loadYearsError": "Nie można wczytać lat szkolnych: {arg0}",
+  "@schoolYears_loadYearsError": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "schoolYears_loadItemsError": "Nie można załadować treści: {arg0}",
+  "@schoolYears_loadItemsError": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "schoolYears_deleteYearLabel": "Rok szkolny „{arg0}” obejmujący całą treść",
+  "@schoolYears_deleteYearLabel": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "schoolYears_deleteFailed": "Usunięcie nie powiodło się: {arg0}",
+  "@schoolYears_deleteFailed": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "schoolYears_videoLinkHint": "Link do filmu: {arg0}\n\nOtwórz link w nowej karcie, jeśli powtórka nie zostaje osadzona.",
+  "@schoolYears_videoLinkHint": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "schoolYears_openVideo": "Otwórz wideo",
+  "schoolYears_pickFileFailed": "Nie można wybrać pliku: {arg0}",
+  "@schoolYears_pickFileFailed": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "schoolYears_dateFormatError": "Proszę wpisać w formacie RRRR-MM-DD.",
+  "schoolYears_saveFailed": "Zapis nie powiódł się: {arg0}",
+  "@schoolYears_saveFailed": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "r_buchung_stornieren": "Anulować rezerwację?",
+  "r_soll_fur_als_stellvertreter_storniert_werden": "Czy należy anulować „{arg0}” na rzecz {arg1} w zastępstwie?",
+  "@r_soll_fur_als_stellvertreter_storniert_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "r_buchung_fur_wurde_storniert": "Rezerwacja na {arg0} została anulowana.",
+  "@r_buchung_fur_wurde_storniert": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "r_mein_barcode_stellvertreter": "Mój kod kreskowy i przedstawiciel",
+  "r_dieser_code_ist_eindeutig_fur_dein_profil_and": "Ten kod jest unikalny dla Twojego profilu. Inne osoby mogą przesłać zdjęcie tego kodu QR, aby dodać Cię jako pełnomocnika.",
+  "r_stellvertreter_regelung_aktiv": "Kontrola zastępcza aktywna",
+  "r_hinterlegte_stellvertreter_durfen_meine_termi": "Deponowani przedstawiciele mogą anulować moją wizytę i rezerwację kursu.",
+  "r_meine_stellvertreter": "Moi przedstawiciele",
+  "r_foto_des_barcodes_hochladen": "Prześlij zdjęcie kodu kreskowego",
+  "r_code_eingeben": "Wpisz kod",
+  "r_noch_keine_stellvertreter_hinterlegt": "Nie zarejestrowano jeszcze żadnego posła.",
+  "r_stellvertreter_entfernen": "Usuń zastępcę",
+  "r_ich_bin_stellvertreter_fur": "Jestem przedstawicielem ds",
+  "r_du_bist_derzeit_fur_niemanden_als_stellvertre": "Obecnie nie jesteś zarejestrowany jako niczyj przedstawiciel.",
+  "r_stornierbare_buchungen": "Rezerwacje możliwe do anulowania",
+  "r_termin_fur": "Spotkanie dla {arg0}",
+  "@r_termin_fur": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "r_kurs_fur": "Kurs na {arg0}",
+  "@r_kurs_fur": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "r_stellvertreter_hinzufugen": "Dodaj zastępcę",
+  "r_barcode_foto": "Zdjęcie kodu kreskowego: {arg0}",
+  "@r_barcode_foto": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "r_barcode_code": "Kod kreskowy",
+  "r_z_b_bdp_a1b2_c3d4": "np. BDP-A1B2-C3D4",
+  "r_gultigkeit": "Ważność",
+  "r_alle_termine_oder_nur_ein_bestimmter_termin": "Wszystkie spotkania lub tylko konkretne spotkanie",
+  "r_alle_termine": "Wszystkie daty",
+  "r_bitte_den_barcode_code_eingeben": "Proszę wprowadzić kod kreskowy.",
+  "r_bitte_ein_fach_auswahlen": "Proszę wybrać temat.",
+  "r_fur_ein_dokument_wird_eine_datei_benotigt": "Do dokumentu wymagany jest plik.",
+  "r_fur_ein_video_wird_eine_datei_oder_eine_video": "Film wymaga pliku lub adresu URL filmu.",
+  "r_ein_test_benotigt_eine_testdatei_quizfragen_oder_beides": "Test wymaga pliku testowego, pytań quizowych lub obu.",
+  "r_jede_quizfrage_benotigt_einen_text": "Każde pytanie quizu wymaga tekstu.",
+  "r_jede_quizfrage_benotigt_mindestens_zwei_antwo": "Każde pytanie quizu wymaga co najmniej dwóch odpowiedzi i jednej prawidłowej odpowiedzi.",
+  "r_inhalt_bearbeiten": "Edytuj treść",
+  "r_art_des_inhalts": "Rodzaj treści",
+  "r_titel_ist_erforderlich": "Tytuł jest wymagany.",
+  "r_video_url_optional": "Adres URL filmu (opcjonalnie)",
+  "r_quizfragen_optional_mit_testdatei_kombinierbar": "Pytania quizowe (opcjonalne, można połączyć z plikiem testowym)",
+  "r_frage": "Pytanie",
+  "r_noch_keine_quizfragen_ein_test_kann_nur_als_d": "Nie ma jeszcze pytań quizowych. Test można utworzyć tylko jako plik, tylko jako quiz lub jako jedno i drugie.",
+  "r_videodatei": "Plik wideo",
+  "r_testdatei": "Plik testowy",
+  "r_datei": "plik",
+  "r_ausgewahlt_kb": "Wybrane: {arg0} ({arg1} KB)",
+  "@r_ausgewahlt_kb": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "r_keine_datei_ausgewahlt_alternativ_video_url_angeben": "Nie wybrano pliku (alternatywnie podaj adres URL filmu).",
+  "r_keine_datei_ausgewahlt": "Nie wybrano pliku.",
+  "r_datei_wahlen": "Wybierz plik",
+  "r_datei_andern": "Zmień plik",
+  "r_auswahl_verwerfen": "Odrzuć wybór",
+  "r_vorhandene_datei_entfernen": "Usuń istniejący plik",
+  "r_entfernen_ruckgangig": "Cofnij usunięcie",
+  "r_frage_2": "Pytanie {arg0}",
+  "@r_frage_2": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "r_frage_entfernen": "Usuń pytanie",
+  "r_erklarung_optional": "Wyjaśnienie (opcjonalnie)",
+  "r_als_richtige_antwort_markieren": "Oznacz jako poprawną odpowiedź",
+  "r_antwort_entfernen": "Usuń odpowiedź",
+  "r_antwort_hinzufugen": "Dodaj odpowiedź",
+  "r_fur_diese_datei_ist_keine_vorschau_verfugbar_": "Dla tego pliku nie jest dostępny podgląd. Proszę pobrać.",
+  "r_bitte_alle_fragen_beantworten": "Proszę odpowiedzieć na wszystkie pytania.",
+  "r_quiz_konnte_nicht_ausgewertet_werden": "Nie można ocenić quizu: {arg0}",
+  "@r_quiz_konnte_nicht_ausgewertet_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "r_quiz_konnte_nicht_geladen_werden": "Nie udało się wczytać quizu.\n{arg0}",
+  "@r_quiz_konnte_nicht_geladen_werden": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "r_frage_3": "Pytanie {arg0}: {arg1}",
+  "@r_frage_3": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "r_quiz_abgeben": "Prześlij quiz",
+  "r_von_richtig": "{arg0} z {arg1} poprawne · {arg2} %",
+  "@r_von_richtig": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      },
+      "arg2": {
+        "type": "String"
+      }
+    }
+  },
+  "r_richtig": "Poprawnie: {arg0}",
+  "@r_richtig": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "r_nochmal": "Znowu",
+  "profile_languageTitle": "Język",
+  "profile_languageHint": "Wybierz język interfejsu aplikacji.",
+  "profile_languageLabel": "Język aplikacji",
+  "courseDetail_bookingSingle": "{arg0} rezerwacja",
+  "courseDetail_bookingPlural": "{arg0} rezerwacje",
+  "groups_memberCount": "{arg0} członków",
+  "groups_managedByYou": " · zarządzane przez Ciebie",
+  "groups_loadError": "Nie udało się wczytać grupy uczącej.\n{arg0}",
+  "compassNorth": "N",
+  "compassSouth": "S",
+  "compassEast": "E",
+  "compassWest": "W",
+  "videoTask_queued": "W kolejce",
+  "events_location": "Lokalizacja: {arg0}",
+  "events_currentPosition": "Aktualna pozycja",
+  "schoolYears_fileAvailable": "Istniejący: {arg0}",
+  "schoolYears_fileFallback": "Plik",
+  "schoolYears_answerLabel": "Odpowiedź {arg0}",
+  "schoolYears_answerCorrectSuffix": " (poprawna)",
+  "deputyProfile_ruleActive": "Reguła aktywna",
+  "deputyProfile_ruleInactive": "Reguła wyłączona",
+  "challenge_levelNeu": "Brak wiedzy",
+  "challenge_levelBasis": "Wiedza podstawowa",
+  "challenge_levelAdvanced": "Zaawansowany",
+  "challenge_levelExpert": "Ekspert",
+  "deputyScope_onlyEvent": "Tylko jedno wydarzenie",
+  "deputyScope_onlyEventNamed": "Tylko „{arg0}”",
+  "api_unexpectedResponse": "Nieoczekiwana odpowiedź API.",
+  "api_timeout": "Przekroczono limit czasu połączenia z API.",
+  "api_unreachable": "API jest nieosiągalne. Czy backend działa?",
+  "api_httpError": "Błąd API (HTTP {arg0}).",
+  "api_networkError": "Nieznany błąd sieci.",
+  "auth_notLoggedIn": "Nie zalogowano.",
+  "map_attribution": "© Współtwórcy OpenStreetMap",
+  "videos_noneInLanguage": "Brak filmów w wybranym języku."
+}

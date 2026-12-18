@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
 import 'status_chip.dart';
@@ -19,6 +20,7 @@ class TreeNodeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     return Card(
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -79,16 +81,25 @@ class TreeNodeCard extends StatelessWidget {
                   if (node.schwierigkeit != null)
                     InfoChip(
                       icon: Icons.signal_cellular_alt,
-                      label: _difficulty(node.schwierigkeit!),
+                      label: Fmt.statusLabel(node.schwierigkeit!),
                     ),
                   if (node.lernzeitMin != null)
                     InfoChip(icon: Icons.schedule, label: Fmt.duration(node.lernzeitMin)),
                   if (node.childCount > 0)
-                    InfoChip(icon: Icons.account_tree_outlined, label: '${node.childCount} Themen'),
+                    InfoChip(
+                      icon: Icons.account_tree_outlined,
+                      label: l.treeNodeCard_topics('${node.childCount}'),
+                    ),
                   if (node.videoCount > 0)
-                    InfoChip(icon: Icons.play_circle_outline, label: '${node.videoCount} Videos'),
+                    InfoChip(
+                      icon: Icons.play_circle_outline,
+                      label: l.treeNodeCard_videos('${node.videoCount}'),
+                    ),
                   if (node.noteCount > 0)
-                    InfoChip(icon: Icons.forum_outlined, label: '${node.noteCount} Notizen'),
+                    InfoChip(
+                      icon: Icons.forum_outlined,
+                      label: l.treeNodeCard_notes('${node.noteCount}'),
+                    ),
                 ],
               ),
             ],
@@ -96,18 +107,5 @@ class TreeNodeCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  static String _difficulty(String value) {
-    switch (value) {
-      case 'basis':
-        return 'Basis';
-      case 'fortgeschritten':
-        return 'Fortgeschritten';
-      case 'experte':
-        return 'Experte';
-      default:
-        return value;
-    }
   }
 }

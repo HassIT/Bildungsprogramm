@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../widgets/async_view.dart' show EmptyState;
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
 
 /// YouTube-Kanal Ansicht: Kanal importieren, Import-Status verfolgen,
 /// analysierte Videos ansehen.
@@ -72,7 +74,7 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
       (channel) => !channel.isDone && !channel.isFailed,
     );
     if (!active) return;
-    _poller = Timer(const Duration(seconds: 3), () {
+    _poller = Timer(Duration(seconds: 3), () {
       if (!mounted) return;
       _loadChannels(silent: true);
     });
@@ -88,14 +90,14 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
       _urlController.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Import wurde gestartet.')),
+          SnackBar(content: Text(l10n.t_import_wurde_gestartet)),
         );
       }
       await _loadChannels();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Fehler: $e')),
+          SnackBar(content: Text(l10n.t_fehler('${e}'))),
         );
       }
     } finally {
@@ -108,39 +110,40 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('YouTube-Kanal'),
+        title: Text(l10n.navYouTubeChannel),
         actions: [
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: () => _loadChannels(),
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
+          const LanguageSelector(compact: true),
         ],
       ),
       body: Column(
         children: [
           // URL-Eingabe
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16),
             child: TextField(
               controller: _urlController,
               focusNode: _focusNode,
               textInputAction: TextInputAction.go,
               onSubmitted: (_) => _importChannel(),
               decoration: InputDecoration(
-                hintText: 'YouTube-Kanal-URL oder Kanal-ID eingeben …',
-                prefixIcon: const Icon(Icons.video_library_outlined),
+                hintText: l10n.t_youtube_kanal_url_oder_kanal_id_eingeben,
+                prefixIcon: Icon(Icons.video_library_outlined),
                 suffixIcon: Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: EdgeInsets.only(right: 8),
                   child: FilledButton(
                     onPressed: _submitting ? null : _importChannel,
                     child: _submitting
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Import'),
+                        : Text(l10n.t_import),
                   ),
                 ),
                 border: OutlineInputBorder(
@@ -151,7 +154,7 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
           ),
           if (_error != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 _error!,
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -162,18 +165,18 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
           // Kanal-Liste
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? Center(child: CircularProgressIndicator())
                 : _channels.isEmpty
                     ? EmptyState(
                         icon: Icons.video_library_outlined,
-                        title: 'Noch keine Kanäle importiert',
-                        message: 'Gib oben eine YouTube-Kanal-URL ein, um zu starten.',
+                        title: l10n.t_noch_keine_kanale_importiert,
+                        message: l10n.t_gib_oben_eine_youtube_kanal_url_ein_um_zu_starten,
                       )
                     : ListView(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.all(16),
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(16),
+                            padding: EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               color: theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
                               borderRadius: BorderRadius.circular(16),
@@ -181,17 +184,17 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
                             child: Row(
                               children: [
                                 Icon(Icons.info_outline, color: theme.colorScheme.primary),
-                                const SizedBox(width: 12),
+                                SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
-                                    'Kanäle werden automatisch analysiert und die Videos den passenden Wissensgebieten zugeordnet.',
+                                    l10n.t_kanale_werden_automatisch_analysiert_und_die_,
                                     style: theme.textTheme.bodyMedium,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          SizedBox(height: 16),
                           ..._channels.map((channel) => _ChannelCard(
                             channel: channel,
                             onTap: () => context.push('/youtube-channel/${channel.id}'),
@@ -223,12 +226,12 @@ class _ChannelCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(16),
           child: Row(
             children: [
               // Kanal-Banner oder Icon
               _channelAvatar(channel, context),
-              const SizedBox(width: 16),
+              SizedBox(width: 16),
               // Kanal-Info
               Expanded(
                 child: Column(
@@ -242,13 +245,13 @@ class _ChannelCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     Row(
                       children: [
                         _statusChip(context, channel),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8),
                         Text(
-                          '${channel.videoCount} Videos',
+                          l10n.treeNodeCard_videos('${channel.videoCount}'),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -257,7 +260,7 @@ class _ChannelCard extends StatelessWidget {
                     ),
                     if (channel.nachricht != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 4),
+                        padding: EdgeInsets.only(top: 4),
                         child: Text(
                           channel.nachricht!,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -266,7 +269,7 @@ class _ChannelCard extends StatelessWidget {
                         ),
                       ),
                     if (!channel.isDone && !channel.isFailed) ...[
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6),
                       LinearProgressIndicator(
                         value: channel.fortschritt / 100,
                         minHeight: 4,
@@ -276,7 +279,7 @@ class _ChannelCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: Colors.grey),
+              Icon(Icons.chevron_right, color: Colors.grey),
             ],
           ),
         ),
@@ -320,27 +323,27 @@ class _ChannelCard extends StatelessWidget {
     switch (channel.status) {
       case 'importing':
         icon = Icons.sync;
-        label = 'Importiert ${channel.fortschritt}%';
+        label = l10n.t_importiert('${channel.fortschritt}');
         color = Theme.of(context).colorScheme.primary;
         break;
       case 'analysing':
         icon = Icons.analytics;
-        label = 'Analyse läuft';
+        label = l10n.t_analyse_lauft;
         color = Theme.of(context).colorScheme.primary;
         break;
       case 'done':
         icon = Icons.check_circle;
-        label = 'Fertig';
+        label = l10n.t_fertig;
         color = Theme.of(context).colorScheme.tertiary;
         break;
       case 'failed':
         icon = Icons.error;
-        label = 'Fehler';
+        label = l10n.t_fehler_2;
         color = Theme.of(context).colorScheme.error;
         break;
       default:
         icon = Icons.hourglass_empty;
-        label = 'In der Warteschlange';
+        label = l10n.t_in_der_warteschlange;
         color = Theme.of(context).colorScheme.onSurfaceVariant;
     }
 

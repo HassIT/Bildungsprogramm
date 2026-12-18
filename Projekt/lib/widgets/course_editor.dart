@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
 import 'editor_shell.dart';
+import '../l10n/l10n.dart';
 
 /// Öffnet den Kurs-Editor. Liefert `true`, wenn gespeichert wurde.
 Future<bool?> showCourseEditor(BuildContext context, {Course? initial}) {
@@ -140,7 +141,7 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
       _categoryCheckError = null;
     });
     // Kurz warten, damit nicht bei jedem Tastendruck eine Anfrage läuft.
-    _checkDebounce = Timer(const Duration(milliseconds: 450), () {
+    _checkDebounce = Timer(Duration(milliseconds: 450), () {
       if (!mounted || _selectedCategory != _newCategoryValue) return;
       _checkCategory(query);
     });
@@ -168,7 +169,7 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
       setState(() {
         _checkingCategory = false;
         _categoryCheck = null;
-        _categoryCheckError = 'Kategorie konnte nicht geprüft werden: $e';
+        _categoryCheckError = l10n.t_kategorie_konnte_nicht_gepruft_werden('${e}');
       });
     }
   }
@@ -217,12 +218,12 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
     final theme = Theme.of(context);
     Widget line(IconData icon, Color color, String text) {
       return Padding(
-        padding: const EdgeInsets.only(top: 6),
+        padding: EdgeInsets.only(top: 6),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, size: 16, color: color),
-            const SizedBox(width: 6),
+            SizedBox(width: 6),
             Expanded(
               child: Text(
                 text,
@@ -236,17 +237,17 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
 
     if (_checkingCategory) {
       return Padding(
-        padding: const EdgeInsets.only(top: 6),
+        padding: EdgeInsets.only(top: 6),
         child: Row(
           children: [
-            const SizedBox(
+            SizedBox(
               width: 14,
               height: 14,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             Text(
-              'Kategorie wird geprüft …',
+              l10n.t_kategorie_wird_gepruft,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -264,8 +265,7 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
         return line(
           Icons.pending_actions_outlined,
           Colors.orange.shade800,
-          'Neue Kategorie – wird beim Speichern zur Prüfung markiert. '
-              'Alle anderen Angaben werden erfasst.',
+          l10n.t_neue_kategorie_wird_beim_speichern_zur_prufun,
         );
       }
       switch (check.status) {
@@ -273,23 +273,23 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
           return line(
             Icons.check_circle_outline,
             theme.colorScheme.primary,
-            'Kategorie vorhanden (geprüft).',
+            l10n.t_kategorie_vorhanden_gepruft,
           );
         case 'abgelehnt':
           return line(
             Icons.error_outline,
             theme.colorScheme.error,
-            'Kategorie vorhanden, wurde aber abgelehnt.',
+            l10n.t_kategorie_vorhanden_wurde_aber_abgelehnt,
           );
         default:
           return line(
             Icons.pending_actions_outlined,
             Colors.orange.shade800,
-            'Kategorie existiert bereits und ist noch zur Prüfung markiert.',
+            l10n.t_kategorie_existiert_bereits_und_ist_noch_zur_,
           );
       }
     }
-    return const SizedBox.shrink();
+    return SizedBox.shrink();
   }
 
   @override
@@ -300,7 +300,7 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
     final existingCategory = _selectedExistingCategory;
 
     return EditorDialogShell(
-      title: widget.initial == null ? 'Neuen Kurs anlegen' : 'Kurs pflegen',
+      title: widget.initial == null ? l10n.t_neuen_kurs_anlegen : l10n.t_kurs_pflegen,
       saving: _saving,
       error: _error,
       onSave: _save,
@@ -308,30 +308,30 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
       children: [
         TextFormField(
           controller: _name,
-          decoration: const InputDecoration(labelText: 'Name *'),
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Name ist erforderlich' : null,
+          decoration: InputDecoration(labelText: l10n.t_name),
+          validator: (v) => (v == null || v.trim().isEmpty) ? l10n.t_name_ist_erforderlich : null,
         ),
         TextFormField(
           controller: _description,
-          decoration: const InputDecoration(labelText: 'Beschreibung'),
+          decoration: InputDecoration(labelText: l10n.t_beschreibung),
           maxLines: 3,
         ),
         DropdownButtonFormField<String>(
           value: _selectedCategory,
-          decoration: const InputDecoration(labelText: 'Kategorie'),
+          decoration: InputDecoration(labelText: l10n.t_kategorie),
           items: [
             for (final category in categories)
               DropdownMenuItem(
                 value: category.name,
                 child: Text(
                   category.isPending
-                      ? '${Fmt.capitalize(category.name)} (zur Prüfung)'
+                      ? l10n.t_zur_prufung_3('${Fmt.capitalize(category.name)}')
                       : Fmt.capitalize(category.name),
                 ),
               ),
-            const DropdownMenuItem(
+            DropdownMenuItem(
               value: _newCategoryValue,
-              child: Text('Neue Kategorie …'),
+              child: Text(l10n.t_neue_kategorie),
             ),
           ],
           onChanged: _onCategorySelected,
@@ -343,10 +343,10 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(Icons.pending_actions_outlined, size: 16, color: Colors.orange.shade800),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Diese Kategorie ist noch zur Prüfung markiert.',
+                  l10n.t_diese_kategorie_ist_noch_zur_prufung_markiert,
                   style: theme.textTheme.bodySmall?.copyWith(color: Colors.orange.shade800),
                 ),
               ),
@@ -355,12 +355,12 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
         if (isNewCategory) ...[
           TextFormField(
             controller: _newCategory,
-            decoration: const InputDecoration(
-              labelText: 'Neue Kategorie *',
-              hintText: 'Name der neuen Kategorie',
+            decoration: InputDecoration(
+              labelText: l10n.t_neue_kategorie_2,
+              hintText: l10n.t_name_der_neuen_kategorie,
             ),
             validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Kategoriename ist erforderlich' : null,
+                (v == null || v.trim().isEmpty) ? l10n.t_kategoriename_ist_erforderlich : null,
             onChanged: _onNewCategoryChanged,
           ),
           _categoryStatusWidget(context),
@@ -371,14 +371,14 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
               flex: 2,
               child: TextFormField(
                 controller: _targetGroup,
-                decoration: const InputDecoration(labelText: 'Zielgruppe'),
+                decoration: InputDecoration(labelText: l10n.t_zielgruppe),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: TextFormField(
                 controller: _maxParticipants,
-                decoration: const InputDecoration(labelText: 'Max. Teilnehmer'),
+                decoration: InputDecoration(labelText: l10n.t_max_teilnehmer),
                 keyboardType: TextInputType.number,
               ),
             ),
@@ -389,15 +389,15 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
             Expanded(
               child: TextFormField(
                 controller: _minAge,
-                decoration: const InputDecoration(labelText: 'Min. Alter'),
+                decoration: InputDecoration(labelText: l10n.t_min_alter),
                 keyboardType: TextInputType.number,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: TextFormField(
                 controller: _maxAge,
-                decoration: const InputDecoration(labelText: 'Max. Alter'),
+                decoration: InputDecoration(labelText: l10n.t_max_alter),
                 keyboardType: TextInputType.number,
               ),
             ),
@@ -406,23 +406,23 @@ class _CourseEditorDialogState extends State<_CourseEditorDialog> {
         DropdownButtonFormField<String>(
           value: _status,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Status'),
-          items: const [
+          decoration: InputDecoration(labelText: l10n.t_status_2),
+          items: [
             DropdownMenuItem(
               value: 'geplant',
-              child: Text('Geplant', overflow: TextOverflow.ellipsis),
+              child: Text(l10n.statusPlanned, overflow: TextOverflow.ellipsis),
             ),
             DropdownMenuItem(
               value: 'geschlossen',
               enabled: false,
               child: Text(
-                'Geschlossen (max. Teilnehmer erreicht)',
+                l10n.t_geschlossen_max_teilnehmer_erreicht,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             DropdownMenuItem(
               value: 'abgesagt',
-              child: Text('Abgesagt', overflow: TextOverflow.ellipsis),
+              child: Text(l10n.statusCancelled, overflow: TextOverflow.ellipsis),
             ),
           ],
           onChanged: (value) => setState(() => _status = value ?? _status),

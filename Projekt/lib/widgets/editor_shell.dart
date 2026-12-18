@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 /// Gemeinsames Dialog-Gerüst für Admin-Editoren (Kurse, Events, Personen).
 class EditorDialogShell extends StatelessWidget {
   const EditorDialogShell({
@@ -21,6 +23,7 @@ class EditorDialogShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Dialog(
       insetPadding: const EdgeInsets.all(16),
       child: ConstrainedBox(
@@ -49,7 +52,7 @@ class EditorDialogShell extends StatelessWidget {
                   children: [
                     TextButton(
                       onPressed: saving ? null : () => Navigator.of(context).pop(false),
-                      child: const Text('Abbrechen'),
+                      child: Text(l.cancel),
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
@@ -61,7 +64,7 @@ class EditorDialogShell extends StatelessWidget {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.save),
-                      label: const Text('Speichern'),
+                      label: Text(l.save),
                     ),
                   ],
                 ),

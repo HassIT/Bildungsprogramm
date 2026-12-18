@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../l10n/l10n.dart';
+
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.child});
 
@@ -21,18 +23,35 @@ class AppShell extends StatelessWidget {
   ];
 
   static const _destinations = [
-    (icon: Icons.dashboard_outlined, selected: Icons.dashboard, label: 'Start'),
-    (icon: Icons.school_outlined, selected: Icons.school, label: 'Kurse'),
-    (icon: Icons.calendar_month_outlined, selected: Icons.calendar_month, label: 'Schuljahre'),
-    (icon: Icons.event_outlined, selected: Icons.event, label: 'Events'),
-    (icon: Icons.account_tree_outlined, selected: Icons.account_tree, label: 'Wissen'),
-    (icon: Icons.quiz_outlined, selected: Icons.quiz, label: 'Wissen-Challenge'),
-    (icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome, label: 'Erklärvideo'),
-    (icon: Icons.people_outline, selected: Icons.people, label: 'Personen'),
-    (icon: Icons.groups_outlined, selected: Icons.groups, label: 'Lerngruppen'),
-    (icon: Icons.video_library_outlined, selected: Icons.video_library, label: 'YouTube-Kanal'),
-    (icon: Icons.person_outline, selected: Icons.person, label: 'Profil'),
+    (icon: Icons.dashboard_outlined, selected: Icons.dashboard),
+    (icon: Icons.school_outlined, selected: Icons.school),
+    (icon: Icons.calendar_month_outlined, selected: Icons.calendar_month),
+    (icon: Icons.event_outlined, selected: Icons.event),
+    (icon: Icons.account_tree_outlined, selected: Icons.account_tree),
+    (icon: Icons.quiz_outlined, selected: Icons.quiz),
+    (icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome),
+    (icon: Icons.people_outline, selected: Icons.people),
+    (icon: Icons.groups_outlined, selected: Icons.groups),
+    (icon: Icons.video_library_outlined, selected: Icons.video_library),
+    (icon: Icons.person_outline, selected: Icons.person),
   ];
+
+  List<String> _labels(BuildContext context) {
+    final l = context.l10n;
+    return [
+      l.navHome,
+      l.navCourses,
+      l.navSchoolYears,
+      l.navEvents,
+      l.navKnowledge,
+      l.navChallenge,
+      l.navExplainerVideo,
+      l.navPersons,
+      l.navGroups,
+      l.navYouTubeChannel,
+      l.navProfile,
+    ];
+  }
 
   int _indexFor(String location) {
     if (location.startsWith('/courses')) return 1;
@@ -55,6 +74,7 @@ class AppShell extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final useRail = width >= 900;
     final extendedRail = width >= 1280;
+    final labels = _labels(context);
 
     if (useRail) {
       return Scaffold(
@@ -76,11 +96,11 @@ class AppShell extends StatelessWidget {
                 ),
               ),
               destinations: [
-                for (final destination in _destinations)
+                for (var i = 0; i < _destinations.length; i++)
                   NavigationRailDestination(
-                    icon: Icon(destination.icon),
-                    selectedIcon: Icon(destination.selected),
-                    label: Text(destination.label),
+                    icon: Icon(_destinations[i].icon),
+                    selectedIcon: Icon(_destinations[i].selected),
+                    label: Text(labels[i]),
                   ),
               ],
             ),
@@ -97,11 +117,11 @@ class AppShell extends StatelessWidget {
         selectedIndex: index,
         onDestinationSelected: (i) => context.go(_paths[i]),
         destinations: [
-          for (final destination in _destinations)
+          for (var i = 0; i < _destinations.length; i++)
             NavigationDestination(
-              icon: Icon(destination.icon),
-              selectedIcon: Icon(destination.selected),
-              label: destination.label,
+              icon: Icon(_destinations[i].icon),
+              selectedIcon: Icon(_destinations[i].selected),
+              label: labels[i],
             ),
         ],
       ),

@@ -1,15 +1,69 @@
 import 'package:intl/intl.dart';
 
-/// Einheitliche Formatierung für Datum, Zeit und Zahlen.
+import '../l10n/generated/app_localizations.dart';
+import '../l10n/generated/app_localizations_de.dart';
+import '../l10n/generated/app_localizations_en.dart';
+import '../l10n/generated/app_localizations_es.dart';
+import '../l10n/generated/app_localizations_pl.dart';
+import '../l10n/generated/app_localizations_fr.dart';
+
+/// Einheitliche Formatierung für Datum, Zeit und Zahlen. Die Sprache folgt
+/// [Intl.defaultLocale], das beim Umschalten der App-Sprache gesetzt wird.
 class Fmt {
   const Fmt._();
 
-  static final DateFormat _date = DateFormat('dd.MM.yyyy', 'de_DE');
-  static final DateFormat _time = DateFormat('HH:mm', 'de_DE');
-  static final DateFormat _dateTime = DateFormat('EEE, dd.MM.yyyy · HH:mm', 'de_DE');
-  static final NumberFormat _number = NumberFormat.decimalPattern('de_DE');
+  static String get _locale =>
+      (Intl.defaultLocale ?? 'de_DE').toLowerCase();
+
+  static bool get _isEnglish => _locale.startsWith('en');
+  static bool get _isGerman => _locale.startsWith('de');
+
+  static String get _intlLocale {
+    if (_locale.startsWith('en')) return 'en_US';
+    if (_locale.startsWith('es')) return 'es_ES';
+    if (_locale.startsWith('pl')) return 'pl_PL';
+    if (_locale.startsWith('fr')) return 'fr_FR';
+    return 'de_DE';
+  }
+
+  static AppLocalizations get _l10n {
+    if (_locale.startsWith('en')) return AppLocalizationsEn();
+    if (_locale.startsWith('es')) return AppLocalizationsEs();
+    if (_locale.startsWith('pl')) return AppLocalizationsPl();
+    if (_locale.startsWith('fr')) return AppLocalizationsFr();
+    return AppLocalizationsDe();
+  }
+
+  static String get _datePattern {
+    if (_locale.startsWith('en')) return 'MM/dd/yyyy';
+    if (_locale.startsWith('es') || _locale.startsWith('fr')) {
+      return 'dd/MM/yyyy';
+    }
+    return 'dd.MM.yyyy';
+  }
+
+  static DateFormat get _date => DateFormat(_datePattern, _intlLocale);
+
+  static DateFormat get _time =>
+      DateFormat('HH:mm', _intlLocale);
+
+  static DateFormat get _dateTime => DateFormat(
+        _isEnglish
+            ? 'EEE, MMM d, yyyy · h:mm a'
+            : (_locale.startsWith('es') || _locale.startsWith('fr'))
+                ? 'EEE dd/MM/yyyy · HH:mm'
+                : 'EEE, dd.MM.yyyy · HH:mm',
+        _intlLocale,
+      );
+
+  static NumberFormat get _number =>
+      NumberFormat.decimalPattern(_intlLocale);
 
   static String date(DateTime? value) => value == null ? '–' : _date.format(value);
+
+  static String monthShort(DateTime? value) => value == null
+      ? ''
+      : DateFormat('MMM', _intlLocale).format(value);
 
   static String time(DateTime? value) => value == null ? '–' : _time.format(value);
 
@@ -21,14 +75,41 @@ class Fmt {
 
   static String duration(int? minutes) {
     if (minutes == null || minutes <= 0) return '–';
-    if (minutes < 60) return '$minutes Min.';
+    if (_isGerman) {
+      if (minutes < 60) return '$minutes Min.';
+      final hours = minutes ~/ 60;
+      final rest = minutes % 60;
+      return rest == 0 ? '$hours Std.' : '$hours Std. $rest Min.';
+    }
+    if (_locale.startsWith('es')) {
+      if (minutes < 60) return '$minutes min';
+      final hours = minutes ~/ 60;
+      final rest = minutes % 60;
+      return rest == 0 ? '$hours h' : '$hours h $rest min';
+    }
+    if (_locale.startsWith('fr')) {
+      if (minutes < 60) return '$minutes min';
+      final hours = minutes ~/ 60;
+      final rest = minutes % 60;
+      return rest == 0 ? '$hours h' : '$hours h $rest min';
+    }
+    if (_locale.startsWith('pl')) {
+      if (minutes < 60) return '$minutes min';
+      final hours = minutes ~/ 60;
+      final rest = minutes % 60;
+      return rest == 0 ? '$hours godz.' : '$hours godz. $rest min';
+    }
+    if (minutes < 60) return '$minutes min';
     final hours = minutes ~/ 60;
     final rest = minutes % 60;
-    return rest == 0 ? '$hours Std.' : '$hours Std. $rest Min.';
+    return rest == 0 ? '$hours h' : '$hours h $rest min';
   }
 
-  static String rating(double? value) =>
-      value == null ? '–' : value.toStringAsFixed(1).replaceAll('.', ',');
+  static String rating(double? value) {
+    if (value == null) return '–';
+    final fixed = value.toStringAsFixed(1);
+    return _isEnglish ? fixed : fixed.replaceAll('.', ',');
+  }
 
   static String age(DateTime? birthday, {DateTime? today}) {
     if (birthday == null) return '–';
@@ -37,7 +118,12 @@ class Fmt {
     final hadBirthday = now.month > birthday.month ||
         (now.month == birthday.month && now.day >= birthday.day);
     if (!hadBirthday) years -= 1;
-    return years < 0 ? '–' : '$years J.';
+    if (years < 0) return '–';
+    if (_locale.startsWith('en')) return '$years yrs';
+    if (_locale.startsWith('es')) return '$years a';
+    if (_locale.startsWith('pl')) return '$years l.';
+    if (_locale.startsWith('fr')) return '$years ans';
+    return '$years J.';
   }
 
   static String capitalize(String value) {
@@ -46,53 +132,54 @@ class Fmt {
   }
 
   static String statusLabel(String status) {
+    final l = _l10n;
     switch (status) {
       case 'aktiv':
-        return 'Aktiv';
+        return l.statusActive;
       case 'pausiert':
-        return 'Pausiert';
+        return l.statusPaused;
       case 'beendet':
-        return 'Beendet';
+        return l.statusEnded;
       case 'entwurf':
-        return 'Entwurf';
+        return l.statusDraft;
       case 'geplant':
-        return 'Geplant';
+        return l.statusPlanned;
       case 'geschlossen':
-        return 'Geschlossen';
+        return l.statusClosed;
       case 'angemeldet':
-        return 'Angemeldet';
+        return l.statusRegistered;
       case 'bestaetigt':
-        return 'Bestätigt';
+        return l.statusConfirmed;
       case 'teilgenommen':
-        return 'Teilgenommen';
+        return l.statusParticipated;
       case 'abgemeldet':
-        return 'Abgemeldet';
+        return l.statusCancelledRegistration;
       case 'warteliste':
-        return 'Warteliste';
+        return l.statusWaitlist;
       case 'abgesagt':
-        return 'Abgesagt';
+        return l.statusCancelled;
       case 'abgeschlossen':
-        return 'Abgeschlossen';
+        return l.statusCompleted;
       case 'angelegt':
-        return 'Angelegt';
+        return l.statusCreated;
       case 'in_pruefung':
-        return 'In Prüfung';
+        return l.statusInReview;
       case 'geprueft':
-        return 'Geprüft';
+        return l.statusReviewed;
       case 'basis':
-        return 'Basis';
+        return l.statusBasic;
       case 'fortgeschritten':
-        return 'Fortgeschritten';
+        return l.statusAdvanced;
       case 'experte':
-        return 'Experte';
+        return l.statusExpert;
       case 'korrektur':
-        return 'Korrektur';
+        return l.statusCorrection;
       case 'ergaenzung':
-        return 'Ergänzung';
+        return l.statusAddition;
       case 'pruefhinweis':
-        return 'Prüfhinweis';
+        return l.statusReviewNote;
       case 'praxistipp':
-        return 'Praxistipp';
+        return l.statusPracticalTip;
       default:
         return capitalize(status);
     }

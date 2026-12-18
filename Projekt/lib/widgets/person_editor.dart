@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import 'editor_shell.dart';
@@ -103,16 +104,19 @@ class _PersonEditorDialogState extends State<_PersonEditorDialog> {
     }
   }
 
-  String _fmt(DateTime? value) {
-    if (value == null) return 'Kein Datum';
+  String _fmt(AppLocalizations l, DateTime? value) {
+    if (value == null) return l.personEditor_noDate;
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(value.day)}.${two(value.month)}.${value.year}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return EditorDialogShell(
-      title: widget.initial == null ? 'Neue Person anlegen' : 'Person pflegen',
+      title: widget.initial == null
+          ? l.personEditor_titleNew
+          : l.personEditor_titleEdit,
       saving: _saving,
       error: _error,
       onSave: _save,
@@ -123,73 +127,83 @@ class _PersonEditorDialogState extends State<_PersonEditorDialog> {
             Expanded(
               child: TextFormField(
                 controller: _firstName,
-                decoration: const InputDecoration(labelText: 'Vorname *'),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Vorname ist erforderlich' : null,
+                decoration: InputDecoration(
+                  labelText: l.personEditor_firstNameLabel,
+                ),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? l.personEditor_firstNameRequired
+                    : null,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: TextFormField(
                 controller: _lastName,
-                decoration: const InputDecoration(labelText: 'Nachname *'),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Nachname ist erforderlich' : null,
+                decoration: InputDecoration(
+                  labelText: l.personEditor_lastNameLabel,
+                ),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? l.personEditor_lastNameRequired
+                    : null,
               ),
             ),
           ],
         ),
         TextFormField(
           controller: _email,
-          decoration: const InputDecoration(labelText: 'E-Mail'),
+          decoration: InputDecoration(labelText: l.personEditor_emailLabel),
           keyboardType: TextInputType.emailAddress,
         ),
         TextFormField(
           controller: _phone,
-          decoration: const InputDecoration(labelText: 'Telefon'),
+          decoration: InputDecoration(labelText: l.personEditor_phoneLabel),
           keyboardType: TextInputType.phone,
         ),
         DropdownButtonFormField<String>(
           value: _role,
-          decoration: const InputDecoration(labelText: 'Rolle'),
+          decoration: InputDecoration(labelText: l.personEditor_roleLabel),
           items: [
             for (final role in _roles)
-              DropdownMenuItem(value: role, child: Text(_roleLabel(role))),
+              DropdownMenuItem(value: role, child: Text(_roleLabel(l, role))),
           ],
           onChanged: (value) => setState(() => _role = value ?? _role),
         ),
         InkWell(
           onTap: _pickDate,
           child: InputDecorator(
-            decoration: const InputDecoration(labelText: 'Geburtsdatum'),
+            decoration: InputDecoration(
+              labelText: l.personEditor_birthDateLabel,
+            ),
             child: Row(
               children: [
                 const Icon(Icons.cake_outlined, size: 18),
                 const SizedBox(width: 8),
-                Text(_fmt(_dateOfBirth)),
+                Text(_fmt(l, _dateOfBirth)),
               ],
             ),
           ),
         ),
         TextFormField(
           controller: _notes,
-          decoration: const InputDecoration(labelText: 'Notizen'),
+          decoration: InputDecoration(labelText: l.personEditor_notesLabel),
           maxLines: 3,
         ),
       ],
     );
   }
 
-  static String _roleLabel(String role) {
+  static String _roleLabel(AppLocalizations l, String role) {
     switch (role) {
       case 'eltern':
-        return 'Eltern';
+        return l.personEditor_roleParents;
       case 'kind':
-        return 'Kind';
+        return l.personEditor_roleChild;
       case 'lehrer':
-        return 'Lehrer';
+        return l.personEditor_roleTeacher;
       case 'organisator':
-        return 'Organisator';
+        return l.personEditor_roleOrganizer;
       default:
-        return 'Teilnehmer';
+        return l.personEditor_roleParticipant;
     }
   }
 }

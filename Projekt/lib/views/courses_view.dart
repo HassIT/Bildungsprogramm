@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../widgets/widgets.dart';
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
 
 class CoursesView extends StatefulWidget {
   const CoursesView({super.key});
@@ -51,12 +53,13 @@ class _CoursesViewState extends State<CoursesView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Kurse'),
+        title: Text(l10n.navCourses),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _reload,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
         ],
       ),
@@ -65,25 +68,25 @@ class _CoursesViewState extends State<CoursesView> {
           final saved = await showCourseEditor(context);
           if (saved == true) _reload();
         },
-        icon: const Icon(Icons.add),
-        label: const Text('Neuer Kurs'),
+        icon: Icon(Icons.add),
+        label: Text(l10n.t_neuer_kurs),
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
               controller: _searchController,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _reload(),
               decoration: InputDecoration(
-                hintText: 'Kurse durchsuchen …',
-                prefixIcon: const Icon(Icons.search),
+                hintText: l10n.t_kurse_durchsuchen,
+                prefixIcon: Icon(Icons.search),
                 suffixIcon: _searchController.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Suche löschen',
-                        icon: const Icon(Icons.clear),
+                        tooltip: l10n.t_suche_loschen,
+                        icon: Icon(Icons.clear),
                         onPressed: () {
                           _searchController.clear();
                           _reload();
@@ -96,20 +99,20 @@ class _CoursesViewState extends State<CoursesView> {
             height: 44,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: 16),
               children: [
                 _FilterChip(
-                  label: 'Alle',
+                  label: l10n.home_showAll,
                   selected: _status == null,
                   onSelected: () {
                     setState(() => _status = null);
                     _reload();
                   },
                 ),
-                for (final entry in const {
-                  'geplant': 'Geplant',
-                  'geschlossen': 'Geschlossen',
-                  'abgesagt': 'Abgesagt',
+                for (final entry in {
+                  'geplant': l10n.statusPlanned,
+                  'geschlossen': l10n.statusClosed,
+                  'abgesagt': l10n.statusCancelled,
                 }.entries)
                   _FilterChip(
                     label: entry.value,
@@ -128,14 +131,14 @@ class _CoursesViewState extends State<CoursesView> {
               onRetry: _reload,
               builder: (context, courses) {
                 if (courses.isEmpty) {
-                  return const EmptyState(
+                  return EmptyState(
                     icon: Icons.school_outlined,
-                    title: 'Keine Kurse gefunden',
-                    message: 'Passe den Suchbegriff oder den Status an.',
+                    title: l10n.t_keine_kurse_gefunden,
+                    message: l10n.t_passe_den_suchbegriff_oder_den_status_an,
                   );
                 }
                 return ListView.builder(
-                  padding: const EdgeInsets.only(top: 8, bottom: 24),
+                  padding: EdgeInsets.only(top: 8, bottom: 24),
                   itemCount: courses.length,
                   itemBuilder: (context, index) {
                     final course = courses[index];
@@ -168,7 +171,7 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: EdgeInsets.only(right: 8),
       child: FilterChip(
         label: Text(label),
         selected: selected,

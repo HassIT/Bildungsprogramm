@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
@@ -15,6 +16,24 @@ class DeputyProfileCard extends StatefulWidget {
 }
 
 class _DeputyProfileCardState extends State<DeputyProfileCard> {
+  String _deputyScopeLabel(Deputy deputy) {
+    if (!deputy.isEventScoped) return l10n.r_alle_termine;
+    final title = deputy.eventTitle;
+    return title == null
+        ? l10n.deputyScope_onlyEvent
+        : l10n.deputyScope_onlyEventNamed(title);
+  }
+
+  String _representedScopeLabel(RepresentedPerson person) {
+    if (person.scope != 'event' || person.eventId == null) {
+      return l10n.r_alle_termine;
+    }
+    final title = person.eventTitle;
+    return title == null
+        ? l10n.deputyScope_onlyEvent
+        : l10n.deputyScope_onlyEventNamed(title);
+  }
+
   DeputyOverview? _overview;
   bool _loading = true;
   bool _busy = false;
@@ -44,7 +63,7 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Barcode/Stellvertreter konnten nicht geladen werden: $e';
+        _error = context.l10n.deputyProfile_loadError('$e');
         _loading = false;
       });
     }
@@ -63,10 +82,10 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
       await context.read<DeputyService>().setEnabled(enabled);
       await _load(silent: true);
       _snack(enabled
-          ? 'Stellvertreter-Regelung aktiviert.'
-          : 'Stellvertreter-Regelung deaktiviert.');
+          ? context.l10n.deputyProfile_enabledSnack
+          : context.l10n.deputyProfile_disabledSnack);
     } catch (e) {
-      _snack('Einstellung konnte nicht gespeichert werden: $e');
+      _snack(context.l10n.deputyProfile_saveError('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -78,7 +97,7 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
     try {
       file = await pickImage();
     } catch (e) {
-      _snack('Bild konnte nicht ausgewählt werden: $e');
+      _snack(context.l10n.deputyProfile_imageSelectError('$e'));
       return;
     }
     if (!mounted || file == null) return;
@@ -95,10 +114,9 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
           .read<DeputyService>()
           .addByBarcodePhoto(file, eventId: request.eventId);
       await _load(silent: true);
-      _snack('${deputy.displayName} ist jetzt als Stellvertreter hinterlegt '
-          '(${deputy.scopeLabel}).');
+      _snack(context.l10n.deputyProfile_addedSnack('${deputy.displayName}', _deputyScopeLabel(deputy)));
     } catch (e) {
-      _snack('Stellvertreter konnte nicht hinzugefügt werden: $e');
+      _snack(context.l10n.deputyProfile_addError('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -118,10 +136,9 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
           .read<DeputyService>()
           .addByCode(request.code ?? '', eventId: request.eventId);
       await _load(silent: true);
-      _snack('${deputy.displayName} ist jetzt als Stellvertreter hinterlegt '
-          '(${deputy.scopeLabel}).');
+      _snack(context.l10n.deputyProfile_addedSnack('${deputy.displayName}', _deputyScopeLabel(deputy)));
     } catch (e) {
-      _snack('Stellvertreter konnte nicht hinzugefügt werden: $e');
+      _snack(context.l10n.deputyProfile_addError('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -133,9 +150,9 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
     try {
       await context.read<DeputyService>().remove(deputy.id);
       await _load(silent: true);
-      _snack('${deputy.displayName} wurde als Stellvertreter entfernt.');
+      _snack(context.l10n.deputyProfile_removedSnack('${deputy.displayName}'));
     } catch (e) {
-      _snack('Stellvertreter konnte nicht entfernt werden: $e');
+      _snack(context.l10n.deputyProfile_removeError('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -150,18 +167,18 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Buchung stornieren?'),
+        title: Text(l10n.r_buchung_stornieren),
         content: Text(
-          'Soll „$title“ für $representedName als Stellvertreter storniert werden?',
+          l10n.r_soll_fur_als_stellvertreter_storniert_werden('${title}', '${representedName}'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Abbrechen'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Stornieren'),
+            child: Text(l10n.t_stornieren),
           ),
         ],
       ),
@@ -172,9 +189,9 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
     try {
       await cancel();
       await _load(silent: true);
-      _snack('Buchung für $representedName wurde storniert.');
+      _snack(l10n.r_buchung_fur_wurde_storniert('${representedName}'));
     } catch (e) {
-      _snack('Stornierung fehlgeschlagen: $e');
+      _snack(l10n.t_stornierung_fehlgeschlagen('${e}'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -185,30 +202,30 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.qr_code_2, size: 20),
-                const SizedBox(width: 8),
-                const Expanded(
+                Icon(Icons.qr_code_2, size: 20),
+                SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    'Mein Barcode & Stellvertreter',
+                    l10n.r_mein_barcode_stellvertreter,
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Aktualisieren',
+                  tooltip: l10n.refresh,
                   onPressed: _loading || _busy ? null : _load,
-                  icon: const Icon(Icons.refresh, size: 20),
+                  icon: Icon(Icons.refresh, size: 20),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             if (_loading)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(16),
                 child: Center(child: CircularProgressIndicator()),
               )
@@ -217,11 +234,11 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(_error!),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: _load,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Erneut versuchen'),
+                    icon: Icon(Icons.refresh),
+                    label: Text(l10n.retry),
                   ),
                 ],
               )
@@ -248,7 +265,7 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
         if (overview.barcodeCode.isNotEmpty) ...[
           Center(
             child: Container(
-              padding: const EdgeInsets.all(10),
+              padding: EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
@@ -269,7 +286,7 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Center(
             child: SelectableText(
               overview.barcodeCode,
@@ -279,53 +296,52 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
               ),
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Center(
             child: Text(
-              'Dieser Code ist eindeutig für dein Profil. Andere können ein Foto '
-              'dieses QR-Codes hochladen, um dich als Stellvertreter hinzuzufügen.',
+              l10n.r_dieser_code_ist_eindeutig_fur_dein_profil_and,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          const Divider(),
+          SizedBox(height: 8),
+          Divider(),
         ],
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Stellvertreter-Regelung aktiv'),
-          subtitle: const Text(
-            'Hinterlegte Stellvertreter dürfen meine Termin- und Kursbuchungen stornieren.',
+          title: Text(l10n.r_stellvertreter_regelung_aktiv),
+          subtitle: Text(
+            l10n.r_hinterlegte_stellvertreter_durfen_meine_termi,
           ),
           value: overview.deputiesEnabled,
           onChanged: _busy ? null : _toggleEnabled,
         ),
-        const Divider(),
-        Text('Meine Stellvertreter', style: theme.textTheme.titleSmall),
-        const SizedBox(height: 4),
+        Divider(),
+        Text(l10n.r_meine_stellvertreter, style: theme.textTheme.titleSmall),
+        SizedBox(height: 4),
         Wrap(
           spacing: 8,
           runSpacing: 4,
           children: [
             OutlinedButton.icon(
               onPressed: _busy ? null : _addByPhoto,
-              icon: const Icon(Icons.photo_camera_outlined, size: 18),
-              label: const Text('Foto des Barcodes hochladen'),
+              icon: Icon(Icons.photo_camera_outlined, size: 18),
+              label: Text(l10n.r_foto_des_barcodes_hochladen),
             ),
             TextButton.icon(
               onPressed: _busy ? null : _addByCode,
-              icon: const Icon(Icons.keyboard_outlined, size: 18),
-              label: const Text('Code eingeben'),
+              icon: Icon(Icons.keyboard_outlined, size: 18),
+              label: Text(l10n.r_code_eingeben),
             ),
           ],
         ),
         if (overview.deputies.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: 6),
             child: Text(
-              'Noch keine Stellvertreter hinterlegt.',
+              l10n.r_noch_keine_stellvertreter_hinterlegt,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -335,28 +351,28 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
           for (final deputy in overview.deputies)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.how_to_reg_outlined),
+              leading: Icon(Icons.how_to_reg_outlined),
               title: Text(deputy.displayName),
               subtitle: Text(
                 [
-                  deputy.scopeLabel,
+                  _deputyScopeLabel(deputy),
                   if (deputy.barcodeCode != null) deputy.barcodeCode!,
                 ].join(' · '),
               ),
               trailing: IconButton(
-                tooltip: 'Stellvertreter entfernen',
+                tooltip: l10n.r_stellvertreter_entfernen,
                 onPressed: _busy ? null : () => _removeDeputy(deputy),
-                icon: const Icon(Icons.delete_outline),
+                icon: Icon(Icons.delete_outline),
               ),
             ),
-        const Divider(),
-        Text('Ich bin Stellvertreter für', style: theme.textTheme.titleSmall),
-        const SizedBox(height: 4),
+        Divider(),
+        Text(l10n.r_ich_bin_stellvertreter_fur, style: theme.textTheme.titleSmall),
+        SizedBox(height: 4),
         if (overview.represented.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: 6),
             child: Text(
-              'Du bist derzeit für niemanden als Stellvertreter hinterlegt.',
+              l10n.r_du_bist_derzeit_fur_niemanden_als_stellvertre,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -366,25 +382,25 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
           for (final person in overview.represented)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.people_outline),
+              leading: Icon(Icons.people_outline),
               title: Text(person.displayName),
               subtitle: Text(
-                '${person.scopeLabel} · '
-                '${person.enabled ? 'Regelung aktiv' : 'Regelung deaktiviert'}',
+                '${_representedScopeLabel(person)} · '
+                '${person.enabled ? l10n.deputyProfile_ruleActive : l10n.deputyProfile_ruleInactive}',
               ),
             ),
         if (hasBookings) ...[
-          const Divider(),
-          Text('Stornierbare Buchungen', style: theme.textTheme.titleSmall),
-          const SizedBox(height: 4),
+          Divider(),
+          Text(l10n.r_stornierbare_buchungen, style: theme.textTheme.titleSmall),
+          SizedBox(height: 4),
           for (final booking in overview.eventBookings)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_outlined),
+              leading: Icon(Icons.event_outlined),
               title: Text(booking.eventTitle),
               subtitle: Text(
                 [
-                  'Termin für ${booking.representedName}',
+                  l10n.r_termin_fur('${booking.representedName}'),
                   if (booking.startTime != null) Fmt.date(booking.startTime!),
                 ].join(' · '),
               ),
@@ -401,16 +417,16 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
                                 booking.eventId,
                               ),
                         ),
-                icon: const Icon(Icons.event_busy, size: 18),
-                label: const Text('Stornieren'),
+                icon: Icon(Icons.event_busy, size: 18),
+                label: Text(l10n.t_stornieren),
               ),
             ),
           for (final booking in overview.courseBookings)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.school_outlined),
+              leading: Icon(Icons.school_outlined),
               title: Text(booking.courseName),
-              subtitle: Text('Kurs für ${booking.representedName}'),
+              subtitle: Text(l10n.r_kurs_fur('${booking.representedName}')),
               trailing: TextButton.icon(
                 onPressed: _busy
                     ? null
@@ -424,8 +440,8 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
                                 booking.courseId,
                               ),
                         ),
-                icon: const Icon(Icons.cancel_outlined, size: 18),
-                label: const Text('Stornieren'),
+                icon: Icon(Icons.cancel_outlined, size: 18),
+                label: Text(l10n.t_stornieren),
               ),
             ),
         ],
@@ -435,7 +451,7 @@ class _DeputyProfileCardState extends State<DeputyProfileCard> {
 }
 
 class _DeputyRequest {
-  const _DeputyRequest({this.code, this.eventId});
+  _DeputyRequest({this.code, this.eventId});
 
   final String? code;
   final String? eventId;
@@ -475,7 +491,7 @@ class _AddDeputyDialogState extends State<_AddDeputyDialog> {
     final theme = Theme.of(context);
     final file = widget.file;
     return AlertDialog(
-      title: const Text('Stellvertreter hinzufügen'),
+      title: Text(l10n.r_stellvertreter_hinzufugen),
       content: SizedBox(
         width: 460,
         child: SingleChildScrollView(
@@ -485,34 +501,34 @@ class _AddDeputyDialogState extends State<_AddDeputyDialog> {
             children: [
               if (file != null)
                 Text(
-                  'Barcode-Foto: ${file.name}',
+                  l10n.r_barcode_foto('${file.name}'),
                   style: theme.textTheme.bodySmall,
                 )
               else
                 TextField(
                   controller: _codeCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Barcode-Code',
-                    hintText: 'z. B. BDP-A1B2-C3D4',
+                  decoration: InputDecoration(
+                    labelText: l10n.r_barcode_code,
+                    hintText: l10n.r_z_b_bdp_a1b2_c3d4,
                   ),
                   textCapitalization: TextCapitalization.characters,
                 ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               FutureBuilder<List<CourseEvent>>(
                 future: _eventsFuture,
                 builder: (context, snapshot) {
-                  final events = snapshot.data ?? const <CourseEvent>[];
+                  final events = snapshot.data ?? <CourseEvent>[];
                   return DropdownButtonFormField<String>(
                     initialValue: _eventId ?? '',
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Gültigkeit',
-                      helperText: 'Alle Termine oder nur ein bestimmter Termin',
+                    decoration: InputDecoration(
+                      labelText: l10n.r_gultigkeit,
+                      helperText: l10n.r_alle_termine_oder_nur_ein_bestimmter_termin,
                     ),
                     items: [
-                      const DropdownMenuItem<String>(
+                      DropdownMenuItem<String>(
                         value: '',
-                        child: Text('Alle Termine'),
+                        child: Text(l10n.r_alle_termine),
                       ),
                       for (final event in events)
                         DropdownMenuItem<String>(
@@ -530,7 +546,7 @@ class _AddDeputyDialogState extends State<_AddDeputyDialog> {
                 },
               ),
               if (_error != null) ...[
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 Text(
                   _error!,
                   style: TextStyle(color: theme.colorScheme.error),
@@ -543,12 +559,12 @@ class _AddDeputyDialogState extends State<_AddDeputyDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Abbrechen'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: () {
             if (file == null && _codeCtrl.text.trim().isEmpty) {
-              setState(() => _error = 'Bitte den Barcode-Code eingeben.');
+              setState(() => _error = l10n.r_bitte_den_barcode_code_eingeben);
               return;
             }
             Navigator.of(context).pop(_DeputyRequest(
@@ -556,7 +572,7 @@ class _AddDeputyDialogState extends State<_AddDeputyDialog> {
               eventId: _eventId,
             ));
           },
-          child: const Text('Hinzufügen'),
+          child: Text(l10n.add),
         ),
       ],
     );

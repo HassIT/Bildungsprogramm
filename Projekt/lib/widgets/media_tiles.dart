@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
@@ -53,6 +54,7 @@ class _VideoTileState extends State<VideoTile> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final video = widget.video;
 
     return Card(
@@ -93,7 +95,7 @@ class _VideoTileState extends State<VideoTile> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          _videoSubtitle(video),
+                          _videoSubtitle(video, l),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -138,7 +140,7 @@ class _VideoTileState extends State<VideoTile> {
                     if (detail.aufrufe != null)
                       InfoChip(
                         icon: Icons.visibility_outlined,
-                        label: '${Fmt.number(detail.aufrufe)} Aufrufe',
+                        label: l.mediaTiles_views('${Fmt.number(detail.aufrufe)}'),
                       ),
                     if (detail.veroeffentlicht != null)
                       InfoChip(
@@ -164,7 +166,7 @@ class _VideoTileState extends State<VideoTile> {
                       ],
                       if (transcript.isNotEmpty) ...[
                         Text(
-                          'Transkript',
+                          l.mediaTiles_transcript,
                           style: theme.textTheme.labelLarge?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: theme.colorScheme.primary,
@@ -190,9 +192,9 @@ bool _isYouTube(String url) {
   return lower.contains('youtube.com') || lower.contains('youtu.be');
 }
 
-String _videoSubtitle(YoutubeVideo video) {
+String _videoSubtitle(YoutubeVideo video, AppLocalizations l) {
   final parts = <String>[
-    if (video.aufrufe != null) '${Fmt.number(video.aufrufe)} Aufrufe',
+    if (video.aufrufe != null) l.mediaTiles_views('${Fmt.number(video.aufrufe)}'),
     if (video.veroeffentlicht != null) Fmt.date(video.veroeffentlicht),
   ];
   if (parts.isNotEmpty) return parts.join(' · ');
@@ -278,6 +280,7 @@ class _YouTubeWatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -298,8 +301,7 @@ class _YouTubeWatch extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Wiedergabe direkt in der App. Falls das Video nicht startet, '
-          'prüfe die Internetverbindung des Fernsehers.',
+          l.mediaTiles_youtubeNote,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

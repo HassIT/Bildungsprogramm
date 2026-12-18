@@ -8,6 +8,11 @@ import '../services/services.dart';
 import '../utils/utils.dart';
 import '../widgets/inline_video_player.dart';
 import '../widgets/media_picker.dart';
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
+
+String _videoTitle(Erklaervideo video) =>
+    video.titel == 'Erklärvideo' ? l10n.navExplainerVideo : video.titel;
 
 class ErklaervideoView extends StatefulWidget {
   const ErklaervideoView({super.key});
@@ -62,7 +67,7 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
       if (!mounted || files.isEmpty) return;
       setState(() => _images.addAll(files));
     } catch (error) {
-      _showError('Bilder konnten nicht ausgewählt werden: $error');
+      _showError(l10n.t_bilder_konnten_nicht_ausgewahlt_werden('${error}'));
     }
   }
 
@@ -72,21 +77,21 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
       if (!mounted || file == null) return;
       setState(() => _video = file);
     } catch (error) {
-      _showError('Video konnte nicht ausgewählt werden: $error');
+      _showError(l10n.t_video_konnte_nicht_ausgewahlt_werden('${error}'));
     }
   }
 
   Future<void> _submit() async {
     final prompt = _promptController.text.trim();
     if (prompt.length < 10) {
-      _showError('Bitte beschreibe den Inhalt mit mindestens 10 Zeichen.');
+      _showError(l10n.t_bitte_beschreibe_den_inhalt_mit_mindestens_10_zeichen);
       return;
     }
 
     final dauerText = _dauerController.text.trim();
     final dauer = dauerText.isEmpty ? null : int.tryParse(dauerText);
     if (dauerText.isNotEmpty && (dauer == null || dauer < 5 || dauer > 120)) {
-      _showError('Bitte eine Videolänge zwischen 5 und 120 Sekunden angeben.');
+      _showError(l10n.t_bitte_eine_videolange_zwischen_5_und_120_seku);
       return;
     }
 
@@ -108,13 +113,13 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      _showError('Auftrag konnte nicht angelegt werden: $error');
+      _showError(l10n.t_auftrag_konnte_nicht_angelegt_werden('${error}'));
     }
   }
 
   void _startPolling() {
     _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) => _poll());
+    _pollTimer = Timer.periodic(Duration(seconds: 2), (_) => _poll());
   }
 
   Future<void> _poll() async {
@@ -130,7 +135,7 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
         _refreshVideos();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Erklär-Video ist fertig.')),
+            SnackBar(content: Text(l10n.t_erklar_video_ist_fertig)),
           );
         }
       } else if (updated.isFailed) {
@@ -147,53 +152,53 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Erklär-Video erstellen'),
+        title: Text(l10n.t_erklar_video_erstellen),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _refreshVideos,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
         ],
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: BoxConstraints(maxWidth: 1100),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
               Text(
-                'Aus deinem Prompt – optional mit Referenzbildern und -video – '
-                'entsteht ein Erklärvideo, gerendert mit HyperFrames und ffmpeg.',
+                l10n.t_aus_deinem_prompt_optional_mit_referenzbilder,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               _buildForm(theme),
               if (_task != null) ...[
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
                 _ProgressCard(task: _task!, onRetry: _poll),
               ],
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
               Row(
                 children: [
                   Icon(Icons.movie_outlined, color: theme.colorScheme.primary),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Text(
-                    'Fertige Erklär-Videos',
+                    l10n.t_fertige_erklar_videos,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               FutureBuilder<List<Erklaervideo>>(
                 future: _videosFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Padding(
+                    return Padding(
                       padding: EdgeInsets.all(28),
                       child: Center(child: CircularProgressIndicator()),
                     );
@@ -201,14 +206,14 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
                   if (snapshot.hasError) {
                     return _InfoBox(
                       icon: Icons.error_outline,
-                      text: 'Videos konnten nicht geladen werden: ${snapshot.error}',
+                      text: l10n.t_videos_konnten_nicht_geladen_werden('${snapshot.error}'),
                     );
                   }
-                  final videos = snapshot.data ?? const <Erklaervideo>[];
+                  final videos = snapshot.data ?? <Erklaervideo>[];
                   if (videos.isEmpty) {
-                    return const _InfoBox(
+                    return _InfoBox(
                       icon: Icons.video_library_outlined,
-                      text: 'Noch keine Erklär-Videos vorhanden. Der erste Auftrag erscheint hier nach dem Rendern.',
+                      text: l10n.t_noch_keine_erklar_videos_vorhanden_der_erste_,
                     );
                   }
                   return Column(
@@ -234,61 +239,60 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Neuen Auftrag anlegen',
+              l10n.t_neuen_auftrag_anlegen,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             TextField(
               controller: _titelController,
               enabled: !busy,
-              decoration: const InputDecoration(
-                labelText: 'Titel (optional)',
-                hintText: 'z. B. Warum gibt es Jahreszeiten?',
+              decoration: InputDecoration(
+                labelText: l10n.t_titel_optional,
+                hintText: l10n.t_z_b_warum_gibt_es_jahreszeiten,
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             TextField(
               controller: _dauerController,
               enabled: !busy,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Länge des Videos (Sekunden)',
+              decoration: InputDecoration(
+                labelText: l10n.t_lange_des_videos_sekunden,
                 hintText: 'z. B. 30',
-                helperText: 'Zwischen 5 und 120 Sekunden – leer lassen für automatische Länge.',
+                helperText: l10n.t_zwischen_5_und_120_sekunden_leer_lassen_fur_a,
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             TextField(
               controller: _promptController,
               enabled: !busy,
               minLines: 4,
               maxLines: 8,
               maxLength: 8000,
-              decoration: const InputDecoration(
-                labelText: 'Prompt / Inhalt',
-                hintText: 'Beschreibe, was das Video erklären soll. '
-                    'Absätze werden als Kapitel übernommen.',
+              decoration: InputDecoration(
+                labelText: l10n.t_prompt_inhalt,
+                hintText: l10n.t_beschreibe_was_das_video_erklaren_soll_absatz,
                 border: OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             Text(
-              'Referenzbilder (optional)',
+              l10n.t_referenzbilder_optional,
               style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -296,8 +300,8 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
               children: [
                 OutlinedButton.icon(
                   onPressed: busy ? null : _addImages,
-                  icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
-                  label: const Text('Bilder hinzufügen'),
+                  icon: Icon(Icons.add_photo_alternate_outlined, size: 18),
+                  label: Text(l10n.t_bilder_hinzufugen),
                 ),
                 for (var i = 0; i < _images.length; i++)
                   _ImagePreview(
@@ -308,14 +312,14 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
                   ),
               ],
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             Text(
-              'Referenzvideo (optional)',
+              l10n.t_referenzvideo_optional,
               style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -323,8 +327,8 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
               children: [
                 OutlinedButton.icon(
                   onPressed: busy ? null : _addVideo,
-                  icon: const Icon(Icons.video_file_outlined, size: 18),
-                  label: const Text('Video auswählen'),
+                  icon: Icon(Icons.video_file_outlined, size: 18),
+                  label: Text(l10n.t_video_auswahlen),
                 ),
                 if (_video != null)
                   SizedBox(
@@ -339,11 +343,11 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
                           )
                         else
                           InputChip(
-                            avatar: const Icon(Icons.movie_outlined, size: 16),
+                            avatar: Icon(Icons.movie_outlined, size: 16),
                             label: Text(_video!.name),
                           ),
                         Padding(
-                          padding: const EdgeInsets.only(top: 4),
+                          padding: EdgeInsets.only(top: 4),
                           child: Row(
                             children: [
                               Expanded(
@@ -356,12 +360,12 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'Video entfernen',
+                                tooltip: l10n.t_video_entfernen,
                                 visualDensity: VisualDensity.compact,
                                 onPressed: busy
                                     ? null
                                     : () => setState(() => _video = null),
-                                icon: const Icon(Icons.close, size: 18),
+                                icon: Icon(Icons.close, size: 18),
                               ),
                             ],
                           ),
@@ -371,25 +375,24 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
                   ),
               ],
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: 18),
             Row(
               children: [
                 FilledButton.icon(
                   onPressed: busy ? null : _submit,
                   icon: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.auto_awesome, size: 18),
-                  label: Text(_submitting ? 'Wird hochgeladen …' : 'Video erstellen'),
+                      : Icon(Icons.auto_awesome, size: 18),
+                  label: Text(_submitting ? l10n.t_wird_hochgeladen : l10n.t_video_erstellen),
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Der Auftrag läuft asynchron im Hintergrund. '
-                    'Du kannst die Seite verlassen und später wiederkommen.',
+                    l10n.t_der_auftrag_lauft_asynchron_im_hintergrund_du,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -424,7 +427,7 @@ class _ProgressCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -438,14 +441,14 @@ class _ProgressCard extends StatelessWidget {
                           : Icons.sync,
                   color: color,
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     failed
-                        ? 'Auftrag fehlgeschlagen'
+                        ? l10n.t_auftrag_fehlgeschlagen
                         : done
-                            ? 'Erklär-Video fertig'
-                            : 'Erklär-Video wird erzeugt',
+                            ? l10n.t_erklar_video_fertig
+                            : l10n.t_erklar_video_wird_erzeugt,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -453,13 +456,13 @@ class _ProgressCard extends StatelessWidget {
                 ),
                 if (!failed && !done)
                   IconButton(
-                    tooltip: 'Aktualisieren',
+                    tooltip: l10n.refresh,
                     onPressed: onRetry,
-                    icon: const Icon(Icons.refresh),
+                    icon: Icon(Icons.refresh),
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
               child: LinearProgressIndicator(
@@ -469,24 +472,24 @@ class _ProgressCard extends StatelessWidget {
                 color: color,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(
-              '${task.fortschritt}% · ${task.nachricht ?? 'In Warteschlange'}',
+              '${task.fortschritt}% · ${task.nachricht ?? l10n.videoTask_queued}',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: failed ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
               ),
             ),
             if (task.dauerSekunden != null) ...[
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Text(
-                'Geplante Länge: ${task.dauerSekunden} Sekunden',
+                l10n.t_geplante_lange_sekunden('${task.dauerSekunden}'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
             if (failed && task.fehler != null && task.fehler!.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                 task.fehler!,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -524,7 +527,7 @@ class _ErklaervideoCardState extends State<_ErklaervideoCard> {
 
   String _size(int? bytes) {
     if (bytes == null || bytes <= 0) return '';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    return l10n.t_mb('${(bytes / (1024 * 1024)).toStringAsFixed(1)}');
   }
 
   @override
@@ -539,14 +542,14 @@ class _ErklaervideoCardState extends State<_ErklaervideoCard> {
     ].join(' · ');
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: EdgeInsets.only(bottom: 10),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           InkWell(
             onTap: () => setState(() => _expanded = !_expanded),
             child: Padding(
-              padding: const EdgeInsets.all(10),
+              padding: EdgeInsets.all(10),
               child: Row(
                 children: [
                   ClipRRect(
@@ -563,20 +566,20 @@ class _ErklaervideoCardState extends State<_ErklaervideoCard> {
                           : _thumbFallback(theme),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          video.titel,
+                          _videoTitle(video),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         Text(
                           meta,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -595,25 +598,25 @@ class _ErklaervideoCardState extends State<_ErklaervideoCard> {
             ),
           ),
           if (_expanded) ...[
-            const Divider(height: 1),
+            Divider(height: 1),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   InlineVideoPlayer(
                     url: widget.service.videoUrl(video),
-                    title: video.titel,
+                    title: _videoTitle(video),
                   ),
                   if (video.prompt != null && video.prompt!.isNotEmpty) ...[
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     Text(
-                      'Prompt',
+                      l10n.t_prompt,
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     Text(
                       video.prompt!,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -622,14 +625,14 @@ class _ErklaervideoCardState extends State<_ErklaervideoCard> {
                     ),
                   ],
                   if (video.sprachtext != null && video.sprachtext!.isNotEmpty) ...[
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14),
                     Text(
-                      'Gesprochener Text (lokal per TTS)',
+                      l10n.t_gesprochener_text_lokal_per_tts,
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     Text(
                       video.sprachtext!,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -685,7 +688,7 @@ class _ImagePreview extends StatelessWidget {
                     width: 150,
                     height: 94,
                     color: theme.colorScheme.surfaceContainerHighest,
-                    child: const Icon(Icons.broken_image_outlined),
+                    child: Icon(Icons.broken_image_outlined),
                   ),
                 ),
               ),
@@ -694,11 +697,11 @@ class _ImagePreview extends StatelessWidget {
                 right: 2,
                 child: Material(
                   color: Colors.black54,
-                  shape: const CircleBorder(),
+                  shape: CircleBorder(),
                   child: InkWell(
-                    customBorder: const CircleBorder(),
+                    customBorder: CircleBorder(),
                     onTap: onRemove,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(4),
                       child: Icon(Icons.close, size: 16, color: Colors.white),
                     ),
@@ -707,7 +710,7 @@ class _ImagePreview extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Text(
             file.name,
             maxLines: 1,
@@ -739,7 +742,7 @@ class _InfoBox extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(14),
@@ -747,7 +750,7 @@ class _InfoBox extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, color: theme.colorScheme.primary),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
         ],
       ),

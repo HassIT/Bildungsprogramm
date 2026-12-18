@@ -7,6 +7,8 @@ import '../services/services.dart';
 import '../utils/utils.dart';
 import '../widgets/document_preview_dialog.dart';
 import '../widgets/widgets.dart';
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
 
 class EventDetailView extends StatefulWidget {
   const EventDetailView({super.key, required this.eventId});
@@ -37,12 +39,13 @@ class _EventDetailViewState extends State<EventDetailView> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Veranstaltung'),
+        title: Text(l10n.t_veranstaltung),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l10n.refresh,
             onPressed: _reload,
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh),
           ),
         ],
       ),
@@ -50,7 +53,7 @@ class _EventDetailViewState extends State<EventDetailView> {
         future: _future,
         onRetry: _reload,
         builder: (context, event) => ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+          padding: EdgeInsets.only(bottom: 32),
           children: [
             _EventHeader(event: event),
             if (event.thumbnailPath != null)
@@ -68,10 +71,10 @@ class _EventDetailViewState extends State<EventDetailView> {
                 },
               ),
             SectionHeader(
-              title: 'Standort',
+              title: l10n.t_standort,
               subtitle: event.hasCoordinates
-                  ? 'Geolocation und Anfahrt'
-                  : 'Adresse des Termins',
+                  ? l10n.t_geolocation_und_anfahrt
+                  : l10n.t_adresse_des_termins,
             ),
             LayoutBuilder(
               builder: (context, constraints) {
@@ -95,12 +98,12 @@ class _EventDetailViewState extends State<EventDetailView> {
             _LocationCard(event: event),
             if (event.description != null &&
                 event.description!.trim().isNotEmpty) ...[
-              const SectionHeader(
-                title: 'Beschreibung',
-                subtitle: 'Worum geht es?',
+              SectionHeader(
+                title: l10n.t_beschreibung,
+                subtitle: l10n.t_worum_geht_es,
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                padding: EdgeInsets.fromLTRB(20, 0, 20, 4),
                 child: Text(
                   event.description!,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -111,24 +114,24 @@ class _EventDetailViewState extends State<EventDetailView> {
             ],
             if (event.documents.isNotEmpty) ...[
               SectionHeader(
-                title: 'Dokumente',
-                subtitle: '${event.documents.length} Dateien zum Inhalt',
+                title: l10n.schoolYears_filterDocuments,
+                subtitle: l10n.t_dateien_zum_inhalt('${event.documents.length}'),
               ),
               ...event.documents.map((document) => _DocumentCard(eventId: event.id, document: document)),
             ],
-            const SectionHeader(
-              title: 'Teilnahme',
-              subtitle: 'Kapazität und Anmeldung',
+            SectionHeader(
+              title: l10n.t_teilnahme,
+              subtitle: l10n.t_kapazitat_und_anmeldung,
             ),
             _ParticipationCard(event: event),
             _EventBookingCard(event: event, onChanged: _reload),
             if (event.courseId.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
                 child: OutlinedButton.icon(
                   onPressed: () => context.push('/courses/${event.courseId}'),
-                  icon: const Icon(Icons.school_outlined),
-                  label: const Text('Zum Kurs'),
+                  icon: Icon(Icons.school_outlined),
+                  label: Text(l10n.t_zum_kurs),
                 ),
               ),
           ],
@@ -152,7 +155,7 @@ class _EventAdminBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Row(
         children: [
           FilledButton.tonalIcon(
@@ -160,10 +163,10 @@ class _EventAdminBar extends StatelessWidget {
               final saved = await showEventEditor(context, initial: event);
               if (saved == true) onChanged();
             },
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Pflegen'),
+            icon: Icon(Icons.edit_outlined),
+            label: Text(l10n.t_pflegen),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           OutlinedButton.icon(
             onPressed: () async {
               final service = context.read<EventService>();
@@ -175,12 +178,12 @@ class _EventAdminBar extends StatelessWidget {
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text('Löschen fehlgeschlagen: $e')));
+                      .showSnackBar(SnackBar(content: Text(l10n.t_loschen_fehlgeschlagen('${e}'))));
                 }
               }
             },
-            icon: const Icon(Icons.delete_outline),
-            label: const Text('Löschen'),
+            icon: Icon(Icons.delete_outline),
+            label: Text(l10n.delete),
           ),
         ],
       ),
@@ -203,8 +206,8 @@ class _EventHeader extends StatelessWidget {
         : '${Fmt.time(start)} – ${Fmt.time(event.endTime)}';
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      padding: const EdgeInsets.all(18),
+      margin: EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: theme.colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(20),
@@ -219,18 +222,18 @@ class _EventHeader extends StatelessWidget {
                 size: 16,
                 color: theme.colorScheme.onPrimaryContainer,
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Text(
                 '$day · $timeRange',
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: theme.colorScheme.onPrimaryContainer,
                 ),
               ),
-              const Spacer(),
+              Spacer(),
               StatusChip(status: event.status, compact: true),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Text(
             event.title,
             style: theme.textTheme.headlineSmall?.copyWith(
@@ -239,7 +242,7 @@ class _EventHeader extends StatelessWidget {
             ),
           ),
           if (event.courseName != null) ...[
-            const SizedBox(height: 6),
+            SizedBox(height: 6),
             Text(
               event.courseName!,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -263,12 +266,12 @@ class _EventThumbnail extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final url = context.read<EventService>().mediaUrl(event.thumbnailPath);
-    if (url == null) return const SizedBox.shrink();
+    if (url == null) return SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          constraints: BoxConstraints(maxWidth: 760),
           child: AspectRatio(
             aspectRatio: 4 / 3,
             child: ClipRRect(
@@ -331,7 +334,7 @@ class _DocumentCard extends StatelessWidget {
         );
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       child: ListTile(
         onTap: openPreview,
         leading: Icon(_icon, color: theme.colorScheme.primary),
@@ -341,11 +344,11 @@ class _DocumentCard extends StatelessWidget {
           children: [
             if (document.description != null &&
                 document.description!.trim().isNotEmpty) ...[
-              const SizedBox(height: 2),
+              SizedBox(height: 2),
               Text(document.description!),
             ],
             if (details.isNotEmpty) ...[
-              const SizedBox(height: 4),
+              SizedBox(height: 4),
               Text(
                 details,
                 style: theme.textTheme.labelSmall?.copyWith(
@@ -356,9 +359,9 @@ class _DocumentCard extends StatelessWidget {
           ],
         ),
         trailing: IconButton(
-          tooltip: 'Dokument ansehen',
+          tooltip: l10n.t_dokument_ansehen,
           onPressed: openPreview,
-          icon: const Icon(Icons.visibility_outlined),
+          icon: Icon(Icons.visibility_outlined),
         ),
       ),
     );
@@ -374,8 +377,10 @@ class _LocationCard extends StatelessWidget {
     if (!event.hasCoordinates) return null;
     final lat = event.latitude!;
     final lng = event.longitude!;
-    final latLabel = '${lat.abs().toStringAsFixed(6)}° ${lat >= 0 ? 'N' : 'S'}';
-    final lngLabel = '${lng.abs().toStringAsFixed(6)}° ${lng >= 0 ? 'O' : 'W'}';
+    final latLabel =
+        '${lat.abs().toStringAsFixed(6)}° ${lat >= 0 ? l10n.compassNorth : l10n.compassSouth}';
+    final lngLabel =
+        '${lng.abs().toStringAsFixed(6)}° ${lng >= 0 ? l10n.compassEast : l10n.compassWest}';
     return '$latLabel, $lngLabel';
   }
 
@@ -387,16 +392,16 @@ class _LocationCard extends StatelessWidget {
     final coordinates = _coordinates;
 
     if (location == null && address == null && coordinates == null) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
-        child: Text('Für diesen Termin ist kein Standort hinterlegt.'),
+        child: Text(l10n.t_fur_diesen_termin_ist_kein_standort_hinterlegt),
       );
     }
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      margin: EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -404,25 +409,25 @@ class _LocationCard extends StatelessWidget {
               _Line(
                 icon: Icons.meeting_room_outlined,
                 title: location,
-                subtitle: 'Raum / Treffpunkt',
+                subtitle: l10n.t_raum_treffpunkt,
               ),
             if (address != null)
               _Line(
                 icon: Icons.map_outlined,
                 title: address,
-                subtitle: 'Adresse',
+                subtitle: l10n.t_adresse,
               ),
             if (coordinates != null)
               _Line(
                 icon: Icons.my_location,
                 title: coordinates,
-                subtitle: 'Geolocation (Breite, Länge)',
+                subtitle: l10n.t_geolocation_breite_lange,
               ),
             if (event.hasCoordinates && (location != null || address != null))
-              const SizedBox(height: 2),
+              SizedBox(height: 2),
             if (event.hasCoordinates)
               Text(
-                'Die Karte zeigt den hinterlegten Standort des Termins.',
+                l10n.t_die_karte_zeigt_den_hinterlegten_standort_des_termins,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -449,12 +454,12 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 18, color: theme.colorScheme.primary),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -492,9 +497,9 @@ class _ParticipationCard extends StatelessWidget {
     final end = event.endTime;
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      margin: EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -506,10 +511,10 @@ class _ParticipationCard extends StatelessWidget {
             _Line(
               icon: Icons.groups_outlined,
               title:
-                  '${event.registeredCount} von ${event.maxParticipants} Plätzen belegt',
-              subtitle: 'Teilnahme',
+                  l10n.t_von_platzen_belegt('${event.registeredCount}', '${event.maxParticipants}'),
+              subtitle: l10n.t_teilnahme,
             ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
@@ -595,8 +600,8 @@ class _EventBookingCardState extends State<_EventBookingCard> {
         SnackBar(
           content: Text(
             waitlisted
-                ? 'Termin ist ausgebucht – du stehst auf der Warteliste.'
-                : 'Anmeldung erfolgreich – viel Spaß bei „${widget.event.title}“!',
+                ? l10n.t_termin_ist_ausgebucht_du_stehst_auf_der_warteliste
+                : l10n.t_anmeldung_erfolgreich_viel_spass_bei('${widget.event.title}'),
           ),
         ),
       );
@@ -604,7 +609,7 @@ class _EventBookingCardState extends State<_EventBookingCard> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Anmeldung fehlgeschlagen: $e')),
+          SnackBar(content: Text(l10n.t_anmeldung_fehlgeschlagen('${e}'))),
         );
       }
     } finally {
@@ -622,13 +627,13 @@ class _EventBookingCardState extends State<_EventBookingCard> {
         _state = EventBookingState(eventId: widget.event.id);
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Anmeldung zurückgezogen.')),
+        SnackBar(content: Text(l10n.t_anmeldung_zuruckgezogen)),
       );
       widget.onChanged();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Abmeldung fehlgeschlagen: $e')),
+          SnackBar(content: Text(l10n.t_abmeldung_fehlgeschlagen('${e}'))),
         );
       }
     } finally {
@@ -639,13 +644,13 @@ class _EventBookingCardState extends State<_EventBookingCard> {
   String _statusLabel(String? status) {
     switch (status) {
       case 'bestaetigt':
-        return 'Bestätigt';
+        return l10n.statusConfirmed;
       case 'teilgenommen':
-        return 'Teilgenommen';
+        return l10n.statusParticipated;
       case 'warteliste':
-        return 'Warteliste';
+        return l10n.statusWaitlist;
       default:
-        return 'Angemeldet';
+        return l10n.statusRegistered;
     }
   }
 
@@ -655,9 +660,9 @@ class _EventBookingCardState extends State<_EventBookingCard> {
     final registered = _state?.registered ?? false;
 
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      margin: EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -669,22 +674,22 @@ class _EventBookingCardState extends State<_EventBookingCard> {
                       : Icons.event_available_outlined,
                   color: theme.colorScheme.primary,
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        registered ? 'Du bist angemeldet' : 'Noch nicht angemeldet',
+                        registered ? l10n.t_du_bist_angemeldet : l10n.t_noch_nicht_angemeldet,
                         style: theme.textTheme.titleMedium,
                       ),
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2),
                       Text(
                         registered
-                            ? 'Deine Anmeldung ist gespeichert.'
+                            ? l10n.t_deine_anmeldung_ist_gespeichert
                             : _bookable
-                                ? 'Mit einem Klick für diesen Termin anmelden.'
-                                : 'Für diesen Termin ist keine Anmeldung möglich.',
+                                ? l10n.t_mit_einem_klick_fur_diesen_termin_anmelden
+                                : l10n.t_fur_diesen_termin_ist_keine_anmeldung_moglich,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -697,19 +702,19 @@ class _EventBookingCardState extends State<_EventBookingCard> {
               ],
             ),
             if (_error != null) ...[
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               Text(
-                'Status konnte nicht geladen werden: $_error',
+                l10n.t_status_konnte_nicht_geladen_werden('${_error}'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.error,
                 ),
               ),
             ],
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
               child: _loading
-                  ? const OutlinedButton(
+                  ? OutlinedButton(
                       onPressed: null,
                       child: SizedBox(
                         width: 18,
@@ -721,43 +726,43 @@ class _EventBookingCardState extends State<_EventBookingCard> {
                       ? OutlinedButton.icon(
                           onPressed: _busy ? null : _cancel,
                           icon: _busy
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(strokeWidth: 2),
                                 )
-                              : const Icon(Icons.event_busy_outlined),
+                              : Icon(Icons.event_busy_outlined),
                           label: Text(
                             _state?.isWaitlisted == true
-                                ? 'Von Warteliste abmelden'
-                                : 'Anmeldung zurückziehen',
+                                ? l10n.t_von_warteliste_abmelden
+                                : l10n.t_anmeldung_zuruckziehen,
                           ),
                         )
                       : FilledButton.icon(
                           onPressed: _busy || !_bookable ? null : _book,
                           icon: _busy
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(strokeWidth: 2),
                                 )
-                              : const Icon(Icons.event_available_outlined),
+                              : Icon(Icons.event_available_outlined),
                           label: Text(
                             !_bookable
-                                ? 'Anmeldung nicht möglich'
+                                ? l10n.t_anmeldung_nicht_moglich
                                 : widget.event.registeredCount >=
                                             widget.event.maxParticipants &&
                                         widget.event.maxParticipants > 0
-                                    ? 'Auf Warteliste setzen'
-                                    : 'Jetzt anmelden',
+                                    ? l10n.t_auf_warteliste_setzen
+                                    : l10n.t_jetzt_anmelden,
                           ),
                         ),
             ),
             if (registered && _state?.status != null)
               Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: EdgeInsets.only(top: 8),
                 child: Text(
-                  'Status: ${_statusLabel(_state!.status)}',
+                  l10n.t_status('${_statusLabel(_state!.status)}'),
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 /// Stellt standardisierte Inhalte einheitlich dar.
 ///
 /// Unterstützt eine bewusst kleine Auswahl an Auszeichnungen:
@@ -13,10 +15,11 @@ class StructuredContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final blocks = _parse(text, theme);
     if (blocks.isEmpty) {
       return Text(
-        'Für diesen Inhalt liegt noch kein Text vor.',
+        l.structuredContent_empty,
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
         ),

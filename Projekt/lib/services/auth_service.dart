@@ -4,6 +4,7 @@ import '../models/auth_user.dart';
 import '../models/erklaervideo.dart';
 import 'api_client.dart';
 import 'storage.dart';
+import '../l10n/l10n.dart';
 
 /// Service für Auth-Operationen: Login, Register, Logout, Profile, Geolocation.
 class AuthService {
@@ -176,7 +177,7 @@ class AuthService {
   /// Aktuelle Benutzerdaten holen.
   Future<AuthUser> me() async {
     final token = await Storage.getToken();
-    if (token == null) throw const AuthException('Nicht angemeldet.');
+    if (token == null) throw AuthException(l10n.auth_notLoggedIn);
 
     final data = await _client.getObject('/api/auth/me');
 

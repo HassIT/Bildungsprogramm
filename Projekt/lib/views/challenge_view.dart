@@ -2,12 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/l10n.dart';
+import '../widgets/language_selector.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
 import '../widgets/widgets.dart';
 
 /// Wissen-Challenge: Wissenstand anzeigen und Fragen zu besuchten Knoten lösen.
+String _knowledgeLabel(AppLocalizations l, KnowledgeLevel knowledge) {
+switch (knowledge.level) {
+  case 'neu':
+    return l.challenge_levelNeu;
+  case 'basis':
+    return l.challenge_levelBasis;
+  case 'fortgeschritten':
+    return l.challenge_levelAdvanced;
+  case 'experte':
+    return l.challenge_levelExpert;
+  default:
+    return knowledge.label;
+}
+}
+
+
 class ChallengeView extends StatefulWidget {
   const ChallengeView({super.key});
 
@@ -40,12 +58,14 @@ class _ChallengeViewState extends State<ChallengeView> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Wissen-Challenge'),
+        title: Text(l.challenge_title),
         actions: [
+          const LanguageSelector(compact: true),
           IconButton(
-            tooltip: 'Aktualisieren',
+            tooltip: l.refresh,
             onPressed: _reload,
             icon: const Icon(Icons.refresh),
           ),
@@ -56,6 +76,7 @@ class _ChallengeViewState extends State<ChallengeView> {
           FutureBuilder<List<LearningGroup>>(
             future: _groupsFuture,
             builder: (context, snapshot) {
+              final l = context.l10n;
               final groups = snapshot.data ?? const <LearningGroup>[];
               if (groups.isEmpty) return const SizedBox.shrink();
               return Padding(
@@ -69,19 +90,19 @@ class _ChallengeViewState extends State<ChallengeView> {
                         key: ValueKey('challenge-group-$_groupId'),
                         initialValue: _groupId,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Lerngruppe für die Challenge',
+                        decoration: InputDecoration(
+                          labelText: l.challenge_groupLabel,
                         ),
                         items: [
-                          const DropdownMenuItem<String?>(
+                          DropdownMenuItem<String?>(
                             value: null,
-                            child: Text('Nur mein Wissenstand'),
+                            child: Text(l.challenge_personalOnly),
                           ),
                           for (final group in groups)
                             DropdownMenuItem<String?>(
                               value: group.id,
                               child: Text(
-                                '${group.name} (${group.memberCount} Mitglieder)',
+                                l.challenge_groupOption('${group.name}', '${group.memberCount}'),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -180,7 +201,7 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
       if (!mounted) return;
       setState(() {
         _answering = false;
-        _error = 'Antwort konnte nicht geprüft werden: $e';
+        _error = context.l10n.challenge_answerError('$e');
       });
     }
   }
@@ -200,6 +221,7 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final overview = widget.overview;
     if (overview.isEmpty) {
       return ListView(
@@ -209,14 +231,12 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
           const SizedBox(height: 16),
           EmptyState(
             icon: Icons.quiz_outlined,
-            title: 'Noch keine Challenge verfügbar',
-            message: 'Besuche zuerst Wissensknoten im Wissensbaum und hake '
-                'Beiträge als „kapiert“ ab. Danach werden hier passende '
-                'Fragen für deinen Wissenstand erzeugt.',
+            title: l.challenge_emptyTitle,
+            message: l.challenge_emptyMessage,
             action: FilledButton.icon(
               onPressed: () => context.go('/tree'),
               icon: const Icon(Icons.account_tree_outlined),
-              label: const Text('Zum Wissensbaum'),
+              label: Text(l.challenge_toKnowledgeTree),
             ),
           ),
         ],
@@ -236,7 +256,7 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
       children: [
         _KnowledgeCard(
           knowledge: overview.knowledge,
-          progressLabel: 'Frage ${_index + 1} von $total',
+          progressLabel: l.challenge_progress('${_index + 1}', '${total}'),
           progress: total == 0 ? 0 : _index / total,
         ),
         const SizedBox(height: 16),
@@ -255,14 +275,14 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
                       ),
                     if (question.understood) ...[
                       const SizedBox(width: 8),
-                      const InfoChip(
+                      InfoChip(
                         icon: Icons.check_circle_outline,
-                        label: 'Kapiert',
+                        label: l.challenge_understood,
                       ),
                     ],
                     const Spacer(),
                     Text(
-                      'Frage ${_index + 1}/$total',
+                      l.challenge_questionCounter('${_index + 1}', '${total}'),
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                   ],
@@ -299,8 +319,8 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
                       ),
                       label: Text(
                         _index == total - 1
-                            ? 'Ergebnis ansehen'
-                            : 'Nächste Frage',
+                            ? l.challenge_viewResult
+                            : l.challenge_nextQuestion,
                       ),
                     ),
                   ),
@@ -402,6 +422,7 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
 
   Widget _buildResult(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final questions = widget.overview.questions;
     final total = questions.length;
     final percent = total == 0 ? 0 : (_correctCount * 100 / total).round();
@@ -425,14 +446,14 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Challenge abgeschlossen',
+                  l.challenge_completedTitle,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '$_correctCount von $total Fragen richtig · $percent %',
+                  l.challenge_resultSummary('${_correctCount}', '${total}', '${percent}'),
                   style: theme.textTheme.bodyLarge,
                 ),
                 const SizedBox(height: 16),
@@ -450,12 +471,12 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
                     FilledButton.icon(
                       onPressed: widget.onRestart,
                       icon: const Icon(Icons.replay),
-                      label: const Text('Neue Challenge'),
+                      label: Text(l.challenge_restart),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => context.go('/tree'),
                       icon: const Icon(Icons.account_tree_outlined),
-                      label: const Text('Zum Wissensbaum'),
+                      label: Text(l.challenge_toKnowledgeTree),
                     ),
                   ],
                 ),
@@ -476,6 +497,7 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
     _AnsweredItem item,
     int total,
   ) {
+    final l = context.l10n;
     final answer = item.answer;
     final correctText = _optionText(item.question, answer.correctOptionId);
     return Card(
@@ -497,7 +519,7 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Frage ${index + 1} von $total: ${item.question.prompt}',
+                    l.challenge_historyQuestion('${index + 1}', '${total}', '${item.question.prompt}'),
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
@@ -506,8 +528,8 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
             const SizedBox(height: 8),
             Text(
               answer.correct
-                  ? 'Richtig beantwortet: ${item.selectedText}'
-                  : 'Deine Antwort: ${item.selectedText}\nRichtig: $correctText',
+                  ? l.challenge_historyCorrect('${item.selectedText}')
+                  : l.challenge_historyWrong('${item.selectedText}', '${correctText}'),
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 6),
@@ -523,7 +545,7 @@ class _ChallengeSessionState extends State<_ChallengeSession> {
               child: TextButton.icon(
                 onPressed: () => context.push('/tree/${answer.nodeId}'),
                 icon: const Icon(Icons.open_in_new, size: 18),
-                label: const Text('Wissensknoten öffnen'),
+                label: Text(l.challenge_openNode),
               ),
             ),
           ],
@@ -556,6 +578,7 @@ class _FeedbackBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final correct = answer.correct;
     final color = correct ? Colors.green.shade700 : theme.colorScheme.error;
     return Container(
@@ -576,7 +599,7 @@ class _FeedbackBox extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  correct ? 'Richtig!' : 'Leider falsch',
+                  correct ? l.challenge_correct : l.challenge_wrong,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: color,
                     fontWeight: FontWeight.w700,
@@ -588,8 +611,7 @@ class _FeedbackBox extends StatelessWidget {
           if (!correct) ...[
             const SizedBox(height: 8),
             Text(
-              'Richtig wäre ${answer.correctOptionId}: '
-              '${_optionText(answer.correctOptionId)}',
+              l.challenge_correctWouldBe('${answer.correctOptionId}', '${_optionText(answer.correctOptionId)}'),
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -603,7 +625,7 @@ class _FeedbackBox extends StatelessWidget {
             child: TextButton.icon(
               onPressed: () => context.push('/tree/${answer.nodeId}'),
               icon: const Icon(Icons.open_in_new, size: 18),
-              label: Text('„${answer.nodeTitle}“ öffnen'),
+              label: Text(l.challenge_openNodeNamed('${answer.nodeTitle}')),
             ),
           ),
         ],
@@ -636,31 +658,38 @@ class _KnowledgeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final counts = knowledge.difficultyCounts;
     final unknown = counts['unbekannt'] ?? 0;
     final chips = <Widget>[
       InfoChip(
         icon: Icons.account_tree_outlined,
-        label: '${knowledge.visitedCount} Knoten besucht',
+        label: l.challenge_visitedNodes('${knowledge.visitedCount}'),
       ),
       InfoChip(
         icon: Icons.check_circle_outline,
-        label: '${knowledge.understoodCount} kapiert',
+        label: l.challenge_understoodCount('${knowledge.understoodCount}'),
       ),
       if ((counts['basis'] ?? 0) > 0)
-        InfoChip(icon: Icons.signal_cellular_alt, label: 'Basis ${counts['basis']}'),
+        InfoChip(
+          icon: Icons.signal_cellular_alt,
+          label: l.challenge_basisCount('${counts['basis']!}'),
+        ),
       if ((counts['fortgeschritten'] ?? 0) > 0)
         InfoChip(
           icon: Icons.signal_cellular_alt_2_bar,
-          label: 'Fortgeschritten ${counts['fortgeschritten']}',
+          label: l.challenge_advancedCount('${counts['fortgeschritten']!}'),
         ),
       if ((counts['experte'] ?? 0) > 0)
         InfoChip(
           icon: Icons.signal_cellular_alt,
-          label: 'Experte ${counts['experte']}',
+          label: l.challenge_expertCount('${counts['experte']!}'),
         ),
       if (unknown > 0)
-        InfoChip(icon: Icons.layers_outlined, label: 'Ohne Stufe $unknown'),
+        InfoChip(
+          icon: Icons.layers_outlined,
+          label: l.challenge_unknownCount('${unknown}'),
+        ),
     ];
 
     return Card(
@@ -675,14 +704,14 @@ class _KnowledgeCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Dein Wissenstand',
+                    l.challenge_yourKnowledge,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 Chip(
-                  label: Text(knowledge.label),
+                  label: Text(_knowledgeLabel(l, knowledge)),
                   backgroundColor: theme.colorScheme.secondaryContainer,
                   visualDensity: VisualDensity.compact,
                 ),
@@ -692,7 +721,7 @@ class _KnowledgeCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  '${knowledge.score} Punkte',
+                  l.challenge_points('${knowledge.score}'),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -713,9 +742,7 @@ class _KnowledgeCard extends StatelessWidget {
             Wrap(spacing: 8, runSpacing: 8, children: chips),
             const SizedBox(height: 8),
             Text(
-              'Der Wissenstand wächst mit deinen Zugriffen auf Wissensknoten – '
-              'gewichtet nach Schwierigkeit (Basis 1, Fortgeschritten 2, '
-              'Experte 3). Als kapiert markierte Knoten zählen zusätzlich.',
+              l.challenge_knowledgeExplanation,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

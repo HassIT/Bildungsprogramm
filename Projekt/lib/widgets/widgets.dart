@@ -9,6 +9,7 @@ export 'event_editor.dart';
 export 'event_card.dart';
 export 'event_map.dart';
 export 'inline_video_player.dart';
+export 'language_selector.dart';
 export 'media_picker.dart';
 export 'media_tiles.dart';
 export 'person_card.dart';

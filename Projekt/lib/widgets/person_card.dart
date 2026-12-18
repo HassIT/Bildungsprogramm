@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
 import 'status_chip.dart';
@@ -13,6 +14,7 @@ class PersonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = context.l10n;
     final initials =
         '${person.firstName.isNotEmpty ? person.firstName[0] : ''}'
         '${person.lastName.isNotEmpty ? person.lastName[0] : ''}';
@@ -62,7 +64,7 @@ class PersonCard extends StatelessWidget {
                         if (person.dateOfBirth != null)
                           '${Fmt.age(person.dateOfBirth)} · ${Fmt.date(person.dateOfBirth)}',
                         if (person.children.isNotEmpty)
-                          '${person.children.length} Kinder',
+                          l.personCard_children('${person.children.length}'),
                       ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
