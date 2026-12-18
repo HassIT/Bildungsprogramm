@@ -1509,8 +1509,8 @@
   "schoolYears_emptyItemsLanguage": "Il n'y a pas encore de contenu pour la langue sélectionnée.",
   "schoolYears_noYearsInLanguageTitle": "Aucune année scolaire dans cette langue",
   "schoolYears_noYearsInLanguageMessage": "Créez une année scolaire pour la langue sélectionnée.",
-  "tree_noneInLanguage": "Aucune entrée dans la langue sélectionnée",
-  "tree_noneInLanguageMessage": "Choisissez une autre langue ci-dessus.",
+  "tree_noneInLanguage": "Aucune entrée dans vos langues",
+  "tree_noneInLanguageMessage": "Aucune entrée ici dans les langues enregistrées dans votre profil. Modifiez vos langues comprises dans le profil.",
   "profile_understoodLanguagesTitle": "Langues que je comprends",
   "profile_understoodLanguagesHint": "Sélection multiple indépendante de la langue de l’application. Utilisée pour les recherches ultérieures dans l’arbre des connaissances.",
   "profile_understoodLanguagesRequired": "Veuillez sélectionner au moins une langue."

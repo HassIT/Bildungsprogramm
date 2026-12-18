@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../services/auth_provider.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
 import '../widgets/widgets.dart';
@@ -68,8 +69,8 @@ class _TreeDetailViewState extends State<TreeDetailView> {
 
   @override
   Widget build(BuildContext context) {
-    final languageCode =
-        context.watch<ContentLanguageProvider>().languageCode;
+    final languages = context.watch<AuthProvider>().user?.verstandeneSprachen ??
+        const ['de'];
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.home_statsTreeNodes),
@@ -79,14 +80,13 @@ class _TreeDetailViewState extends State<TreeDetailView> {
             onPressed: _reload,
             icon: Icon(Icons.refresh),
           ),
-          const ContentLanguageSelector(compact: true),
         ],
       ),
       body: AsyncView<KnowledgeNode>(
         future: _future,
         onRetry: _reload,
         builder: (context, node) {
-          if (!videoMatchesLanguage(node.sprache, languageCode)) {
+          if (!contentMatchesAnyLanguage(node.sprache, languages)) {
             return EmptyState(
               icon: Icons.account_tree_outlined,
               title: l10n.tree_noneInLanguage,
@@ -96,11 +96,11 @@ class _TreeDetailViewState extends State<TreeDetailView> {
           final understood = _understoodOverride ?? node.understood;
           final children = node.children
               .where((child) =>
-                  videoMatchesLanguage(child.sprache, languageCode))
+                  contentMatchesAnyLanguage(child.sprache, languages))
               .toList(growable: false);
           final videos = node.videos
               .where((video) =>
-                  videoMatchesLanguage(video.sprache, languageCode))
+                  contentMatchesAnyLanguage(video.sprache, languages))
               .toList(growable: false);
           return ListView(
           padding: EdgeInsets.only(bottom: 32),

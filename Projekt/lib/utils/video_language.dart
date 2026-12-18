@@ -27,3 +27,16 @@ bool videoMatchesLanguage(String sprache, String languageCode) {
       value.startsWith('$code-') ||
       value.startsWith('$code ');
 }
+
+
+/// Prüft, ob ein Inhalt zu mindestens einer der angegebenen Sprachen passt.
+///
+/// Ist die Liste leer, wird wie im Profil-Standard Deutsch verwendet.
+bool contentMatchesAnyLanguage(String sprache, Iterable<String> languageCodes) {
+  final codes = languageCodes
+      .map((code) => code.trim().toLowerCase())
+      .where((code) => code.isNotEmpty)
+      .toList(growable: false);
+  if (codes.isEmpty) return videoMatchesLanguage(sprache, 'de');
+  return codes.any((code) => videoMatchesLanguage(sprache, code));
+}

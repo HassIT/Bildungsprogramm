@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../services/auth_provider.dart';
 import '../services/services.dart';
 import '../widgets/widgets.dart';
 import '../l10n/l10n.dart';
@@ -52,8 +53,8 @@ class _TreeViewState extends State<TreeView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final languageCode =
-        context.watch<ContentLanguageProvider>().languageCode;
+    final languages = context.watch<AuthProvider>().user?.verstandeneSprachen ??
+        const ['de'];
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.home_knowledgeTitle),
@@ -63,7 +64,6 @@ class _TreeViewState extends State<TreeView> {
             onPressed: _reload,
             icon: Icon(Icons.refresh),
           ),
-          const ContentLanguageSelector(compact: true),
         ],
       ),
       body: Column(
@@ -99,12 +99,12 @@ class _TreeViewState extends State<TreeView> {
               onRetry: _reload,
               builder: (context, results) {
                 final nodes = results.nodes
-                    .where((node) =>
-                        videoMatchesLanguage(node.sprache, languageCode))
+                    .where((node) => contentMatchesAnyLanguage(
+                        node.sprache, languages))
                     .toList(growable: false);
                 final videos = results.videos
-                    .where((video) =>
-                        videoMatchesLanguage(video.sprache, languageCode))
+                    .where((video) => contentMatchesAnyLanguage(
+                        video.sprache, languages))
                     .toList(growable: false);
                 final filteredOut = results.nodes.isNotEmpty ||
                     results.videos.isNotEmpty;

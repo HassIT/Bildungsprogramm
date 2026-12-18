@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
 import '../models/models.dart';
+import '../services/auth_provider.dart';
 import '../services/services.dart';
+import '../utils/video_language.dart';
 import '../widgets/widgets.dart';
 
 class HomeView extends StatefulWidget {
@@ -69,7 +71,15 @@ class _HomeViewState extends State<HomeView> {
       body: AsyncView<_Dashboard>(
         future: _future,
         onRetry: _reload,
-        builder: (context, data) => ListView(
+        builder: (context, data) {
+          final languages =
+              context.watch<AuthProvider>().user?.verstandeneSprachen ??
+                  const ['de'];
+          final roots = data.roots
+              .where((node) =>
+                  contentMatchesAnyLanguage(node.sprache, languages))
+              .toList(growable: false);
+          return ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             const _HeroBanner(),
@@ -105,7 +115,7 @@ class _HomeViewState extends State<HomeView> {
                 child: Text(l.home_explore),
               ),
             ),
-            if (data.roots.isEmpty)
+            if (roots.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: _InlineEmpty(
@@ -114,14 +124,15 @@ class _HomeViewState extends State<HomeView> {
                 ),
               )
             else
-              ...data.roots.map(
+              ...roots.map(
                 (node) => TreeNodeCard(
                   node: node,
                   onTap: () => context.push('/tree/${node.id}'),
                 ),
               ),
           ],
-        ),
+        );
+        },
       ),
     );
   }
