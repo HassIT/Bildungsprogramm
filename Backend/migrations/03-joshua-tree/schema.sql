@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS joshua_tree (
                      CHECK (detailgrad BETWEEN 0 AND 3),
     status           VARCHAR(20)  NOT NULL DEFAULT 'angelegt'
                      CHECK (status IN ('angelegt', 'in_pruefung', 'geprueft')),
+    sprache          VARCHAR(10)  NOT NULL DEFAULT 'de',
     titel            VARCHAR(255) NOT NULL,
     beschreibung     TEXT,
     schwierigkeit    VARCHAR(20)  NULL
@@ -50,7 +51,8 @@ CREATE TABLE IF NOT EXISTS joshua_tree (
     INDEX idx_tree_parent (parent_id),
     INDEX idx_tree_status (status),
     INDEX idx_tree_detail (detailgrad),
-    INDEX idx_tree_titel (titel)
+    INDEX idx_tree_titel (titel),
+    INDEX idx_tree_sprache (sprache)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

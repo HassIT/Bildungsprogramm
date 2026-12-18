@@ -56,6 +56,8 @@ MIGRATIONS=(
     "23-schuljahre/schema.sql"
     "24-schuljahre-sprache/schema.sql"
     "25-schuljahre-sprache/schema.sql"
+    "26-wissensbaum-sprache/schema.sql"
+    "27-verstandene-sprachen/schema.sql"
     "02-seed/seed.sql"
     "03-joshua-tree/seed.sql"
     "04-youtube/seed.sql"

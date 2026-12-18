@@ -86,7 +86,18 @@ class _TreeDetailViewState extends State<TreeDetailView> {
         future: _future,
         onRetry: _reload,
         builder: (context, node) {
+          if (!videoMatchesLanguage(node.sprache, languageCode)) {
+            return EmptyState(
+              icon: Icons.account_tree_outlined,
+              title: l10n.tree_noneInLanguage,
+              message: l10n.tree_noneInLanguageMessage,
+            );
+          }
           final understood = _understoodOverride ?? node.understood;
+          final children = node.children
+              .where((child) =>
+                  videoMatchesLanguage(child.sprache, languageCode))
+              .toList(growable: false);
           final videos = node.videos
               .where((video) =>
                   videoMatchesLanguage(video.sprache, languageCode))
@@ -120,17 +131,27 @@ class _TreeDetailViewState extends State<TreeDetailView> {
               busy: _savingUnderstood,
               onToggleUnderstood: (value) => _setUnderstood(node, value),
             ),
-            if (node.children.isNotEmpty)
+            if (children.isNotEmpty)
               SectionHeader(
                 title: l10n.t_unterthemen,
-                subtitle: l10n.t_eintrage('${node.children.length}'),
+                subtitle: l10n.t_eintrage('${children.length}'),
               ),
-            ...node.children.map(
+            ...children.map(
               (child) => TreeNodeCard(
                 node: child,
                 onTap: () => context.push('/tree/${child.id}'),
               ),
             ),
+            if (children.isEmpty && node.children.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  l10n.tree_noneInLanguage,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
             if (videos.isNotEmpty)
               SectionHeader(
                 title: l10n.home_statsVideos,
@@ -153,7 +174,7 @@ class _TreeDetailViewState extends State<TreeDetailView> {
                 subtitle: l10n.t_beitrage('${node.notes.length}'),
               ),
             ...node.notes.map((note) => NoteCard(note: note)),
-            if (node.children.isEmpty && videos.isEmpty && node.notes.isEmpty)
+            if (children.isEmpty && videos.isEmpty && node.notes.isEmpty)
               Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(l10n.t_fur_diesen_knoten_sind_noch_keine_inhalte_hinterlegt),

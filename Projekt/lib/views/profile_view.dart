@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../services/auth_provider.dart';
 import '../services/auth_service.dart';
+import '../services/locale_provider.dart';
 import '../services/services.dart';
 import '../models/auth_user.dart';
 import '../models/models.dart';
@@ -37,6 +38,8 @@ class _ProfileViewState extends State<ProfileView> {
   bool _addressError = false;
   bool _loading = true;
   bool _saving = false;
+  Set<String> _understoodLanguages = {'de'};
+  String? _languageError;
   String? _error;
   String? _success;
 
@@ -75,6 +78,9 @@ class _ProfileViewState extends State<ProfileView> {
       _firstNameCtrl.text = user.firstName ?? '';
       _lastNameCtrl.text = user.lastName ?? '';
       _phoneCtrl.text = user.phone ?? '';
+      _understoodLanguages = user.verstandeneSprachen.isEmpty
+          ? {'de'}
+          : user.verstandeneSprachen.toSet();
     } catch (e) {
       setState(() => _error = l10n.t_konnte_profil_nicht_laden('${e}'));
     } finally {
@@ -262,19 +268,32 @@ class _ProfileViewState extends State<ProfileView> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_understoodLanguages.isEmpty) {
+      setState(() {
+        _languageError = l10n.profile_understoodLanguagesRequired;
+        _success = null;
+      });
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
       _success = null;
+      _languageError = null;
     });
 
     try {
       final service = context.read<AuthProvider>();
+      final orderedLanguages = [
+        for (final code in ContentLanguageProvider.supportedCodes)
+          if (_understoodLanguages.contains(code)) code,
+      ];
       await service.updateProfile(
         firstName: _firstNameCtrl.text.trim().isEmpty ? null : _firstNameCtrl.text.trim(),
         lastName: _lastNameCtrl.text.trim().isEmpty ? null : _lastNameCtrl.text.trim(),
         phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
         email: _emailCtrl.text.trim(),
+        verstandeneSprachen: orderedLanguages,
       );
       setState(() => _success = l10n.t_profil_gespeichert);
     } catch (e) {
@@ -517,6 +536,71 @@ class _ProfileViewState extends State<ProfileView> {
     );
   }
 
+  Widget _buildUnderstoodLanguagesCard(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.language_outlined, size: 20),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.profile_understoodLanguagesTitle,
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 8),
+            Text(
+              l10n.profile_understoodLanguagesHint,
+              style: theme.textTheme.bodySmall,
+            ),
+            SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final code in ContentLanguageProvider.supportedCodes)
+                  FilterChip(
+                    avatar: LanguageFlag(code: code, width: 20),
+                    label: Text(
+                      LocaleProvider.languageNames[code] ?? code,
+                    ),
+                    selected: _understoodLanguages.contains(code),
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          _understoodLanguages.add(code);
+                        } else {
+                          _understoodLanguages.remove(code);
+                        }
+                        _languageError = null;
+                      });
+                    },
+                  ),
+              ],
+            ),
+            if (_languageError != null) ...[
+              SizedBox(height: 8),
+              Text(
+                _languageError!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -598,6 +682,8 @@ class _ProfileViewState extends State<ProfileView> {
                         ),
                       ),
                     ),
+                    SizedBox(height: 16),
+                    _buildUnderstoodLanguagesCard(context),
                     SizedBox(height: 16),
                     TextFormField(
                       controller: _emailCtrl,

@@ -1508,5 +1508,10 @@
   "schoolYears_noItemsInLanguageTitle": "No content in this language",
   "schoolYears_emptyItemsLanguage": "There is no content for the selected language yet.",
   "schoolYears_noYearsInLanguageTitle": "No school years in this language",
-  "schoolYears_noYearsInLanguageMessage": "Create a school year for the selected language."
+  "schoolYears_noYearsInLanguageMessage": "Create a school year for the selected language.",
+  "tree_noneInLanguage": "No entries in the selected language",
+  "tree_noneInLanguageMessage": "Choose another language above.",
+  "profile_understoodLanguagesTitle": "Languages I understand",
+  "profile_understoodLanguagesHint": "Multiple selection independent of the app language. Used for later searches in the knowledge tree.",
+  "profile_understoodLanguagesRequired": "Please select at least one language."
 }

@@ -9,7 +9,7 @@ const router = express.Router();
 
 const baseSelect = `
   SELECT
-    t.id, t.parent_id AS parentId, t.detailgrad, t.status,
+    t.id, t.parent_id AS parentId, t.detailgrad, t.status, t.sprache,
     t.titel, t.beschreibung, t.schwierigkeit,
     t.lernzeit_min AS lernzeitMin,
     t.voraussetzung_id AS voraussetzungId,
@@ -70,6 +70,13 @@ router.get('/', asyncHandler(async (req, res) => {
   }
 
   if (req.query.status) filters.push({ sql: 't.status = ?', value: req.query.status });
+  if (req.query.sprache !== undefined && String(req.query.sprache).trim() !== '') {
+    const sprache = String(req.query.sprache).trim().toLowerCase();
+    if (!/^[a-z]{2}(?:-[a-z]{2})?$/.test(sprache) || sprache.length > 10) {
+      throw new HttpError(400, 'validation_error', 'sprache muss ein gültiger Sprachcode sein (z. B. de, en, es, pl, fr).');
+    }
+    filters.push({ sql: 't.sprache = ?', value: sprache });
+  }
   if (req.query.detailgrad !== undefined) {
     filters.push({
       sql: 't.detailgrad = ?',

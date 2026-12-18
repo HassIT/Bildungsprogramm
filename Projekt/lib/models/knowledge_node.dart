@@ -25,6 +25,7 @@ class KnowledgeNode {
     this.parentId,
     this.detailgrad = 0,
     this.status = 'angelegt',
+    this.sprache = 'de',
     this.beschreibung,
     this.schwierigkeit,
     this.lernzeitMin,
@@ -47,6 +48,7 @@ class KnowledgeNode {
   final int? parentId;
   final int detailgrad;
   final String status;
+  final String sprache;
   final String? beschreibung;
   final String? schwierigkeit;
   final int? lernzeitMin;
@@ -73,6 +75,7 @@ class KnowledgeNode {
       parentId: readIntOrNull(json['parentId']),
       detailgrad: readInt(json['detailgrad']),
       status: readString(json['status'], 'angelegt'),
+      sprache: readString(json['sprache'], 'de'),
       beschreibung: readStringOrNull(json['beschreibung']),
       schwierigkeit: readStringOrNull(json['schwierigkeit']),
       lernzeitMin: readIntOrNull(json['lernzeitMin']),

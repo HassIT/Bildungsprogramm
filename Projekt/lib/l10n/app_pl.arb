@@ -1508,5 +1508,10 @@
   "schoolYears_noItemsInLanguageTitle": "Brak treści w tym języku",
   "schoolYears_emptyItemsLanguage": "Dla wybranego języka nie ma jeszcze treści.",
   "schoolYears_noYearsInLanguageTitle": "Brak lat szkolnych w tym języku",
-  "schoolYears_noYearsInLanguageMessage": "Utwórz rok szkolny dla wybranego języka."
+  "schoolYears_noYearsInLanguageMessage": "Utwórz rok szkolny dla wybranego języka.",
+  "tree_noneInLanguage": "Brak wpisów w wybranym języku",
+  "tree_noneInLanguageMessage": "Wybierz inny język powyżej.",
+  "profile_understoodLanguagesTitle": "Języki, które rozumiem",
+  "profile_understoodLanguagesHint": "Wielokrotny wybór niezależny od języka aplikacji. Używane do późniejszych wyszukiwań w drzewie wiedzy.",
+  "profile_understoodLanguagesRequired": "Wybierz co najmniej jeden język."
 }

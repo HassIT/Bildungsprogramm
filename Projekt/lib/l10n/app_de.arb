@@ -1571,5 +1571,10 @@
   "schoolYears_noItemsInLanguageTitle": "Keine Inhalte in dieser Sprache",
   "schoolYears_emptyItemsLanguage": "Für die gewählte Sprache gibt es noch keine Inhalte.",
   "schoolYears_noYearsInLanguageTitle": "Keine Schuljahre in dieser Sprache",
-  "schoolYears_noYearsInLanguageMessage": "Lege ein Schuljahr für die gewählte Sprache an."
+  "schoolYears_noYearsInLanguageMessage": "Lege ein Schuljahr für die gewählte Sprache an.",
+  "tree_noneInLanguage": "Keine Einträge in der gewählten Sprache",
+  "tree_noneInLanguageMessage": "Wähle oben eine andere Sprache.",
+  "profile_understoodLanguagesTitle": "Sprachen, die ich verstehe",
+  "profile_understoodLanguagesHint": "Mehrfachauswahl unabhängig von der App-Sprache. Wird für spätere Suchen im Wissensbaum verwendet.",
+  "profile_understoodLanguagesRequired": "Bitte mindestens eine Sprache auswählen."
 }

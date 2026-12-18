@@ -98,18 +98,29 @@ class _TreeViewState extends State<TreeView> {
               future: _future,
               onRetry: _reload,
               builder: (context, results) {
-                final nodes = results.nodes;
+                final nodes = results.nodes
+                    .where((node) =>
+                        videoMatchesLanguage(node.sprache, languageCode))
+                    .toList(growable: false);
                 final videos = results.videos
                     .where((video) =>
                         videoMatchesLanguage(video.sprache, languageCode))
                     .toList(growable: false);
+                final filteredOut = results.nodes.isNotEmpty ||
+                    results.videos.isNotEmpty;
                 if (nodes.isEmpty && videos.isEmpty) {
                   return EmptyState(
                     icon: Icons.account_tree_outlined,
-                    title: _isSearch ? l10n.t_nichts_gefunden : l10n.t_wissensbaum_ist_leer,
-                    message: _isSearch
-                        ? l10n.t_versuche_es_mit_einem_anderen_suchbegriff
-                        : l10n.t_es_wurden_noch_keine_wissensknoten_angelegt,
+                    title: filteredOut
+                        ? l10n.tree_noneInLanguage
+                        : (_isSearch
+                            ? l10n.t_nichts_gefunden
+                            : l10n.t_wissensbaum_ist_leer),
+                    message: filteredOut
+                        ? l10n.tree_noneInLanguageMessage
+                        : (_isSearch
+                            ? l10n.t_versuche_es_mit_einem_anderen_suchbegriff
+                            : l10n.t_es_wurden_noch_keine_wissensknoten_angelegt),
                   );
                 }
                 return ListView(

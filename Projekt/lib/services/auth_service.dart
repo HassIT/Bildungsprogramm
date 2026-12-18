@@ -66,6 +66,22 @@ class AuthService {
     return '${_client.baseUrl}/api/media/$path';
   }
 
+  static List<String> _languagesFromJson(dynamic value) {
+    final result = <String>[];
+    if (value is List) {
+      for (final entry in value) {
+        final code = entry.toString().trim().toLowerCase();
+        if (code.isNotEmpty && !result.contains(code)) result.add(code);
+      }
+    } else if (value is String) {
+      for (final part in value.split(',')) {
+        final code = part.trim().toLowerCase();
+        if (code.isNotEmpty && !result.contains(code)) result.add(code);
+      }
+    }
+    return result.isEmpty ? const ['de'] : result;
+  }
+
   AuthUser _userFromJson(Map<String, dynamic> data, {String? authToken}) {
     return AuthUser(
       id: (data['id'] as num).toString(),
@@ -74,6 +90,7 @@ class AuthService {
       lastName: data['lastName'] as String?,
       phone: data['phone'] as String?,
       avatarPath: data['avatarPath'] as String?,
+      verstandeneSprachen: _languagesFromJson(data['verstandeneSprachen']),
       role: data['role'] as String,
       barcodeCode: data['barcodeCode'] as String?,
       deputiesEnabled: data['deputiesEnabled'] != false,
@@ -151,12 +168,16 @@ class AuthService {
     String? lastName,
     String? phone,
     String? email,
+    List<String>? verstandeneSprachen,
   }) async {
     final body = <String, dynamic>{};
     if (firstName != null) body['firstName'] = firstName;
     if (lastName != null) body['lastName'] = lastName;
     if (phone != null) body['phone'] = phone;
     if (email != null) body['email'] = email;
+    if (verstandeneSprachen != null) {
+      body['verstandeneSprachen'] = verstandeneSprachen;
+    }
 
     if (body.isEmpty) {
       final meUser = await me();

@@ -74,6 +74,34 @@ function uploadAvatar(req, res, next) {
   });
 }
 
+const PROFILE_LANGUAGES = new Set(['de', 'en', 'es', 'pl', 'fr']);
+
+function parseLanguageList(value) {
+  if (!Array.isArray(value)) {
+    throw new HttpError(400, 'validation_error', 'verstandeneSprachen muss eine Liste von Sprachcodes sein.');
+  }
+  const result = [];
+  for (const entry of value) {
+    const code = String(entry || '').trim().toLowerCase();
+    if (!PROFILE_LANGUAGES.has(code)) {
+      throw new HttpError(400, 'validation_error', `Unbekannter Sprachcode: ${entry}`);
+    }
+    if (!result.includes(code)) result.push(code);
+  }
+  if (result.length === 0) {
+    throw new HttpError(400, 'validation_error', 'Bitte mindestens eine Sprache auswählen.');
+  }
+  return result.join(',');
+}
+
+function languageListFromDb(value) {
+  const result = String(value || '')
+    .split(',')
+    .map((code) => code.trim().toLowerCase())
+    .filter((code) => PROFILE_LANGUAGES.has(code));
+  return result.length ? [...new Set(result)] : ['de'];
+}
+
 /** Hash mit Salt – gibt { hash, salt } als hex-encoded Strings zurück. */
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -113,7 +141,7 @@ router.post('/register', asyncHandler(async (req, res) => {
 
   const barcodeCode = await ensureBarcodeCode(result.insertId);
   const user = await db.one(
-    'SELECT id, email, first_name, last_name, phone, avatar_path, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE id = ?',
+    'SELECT id, email, first_name, last_name, phone, avatar_path, verstandene_sprachen, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE id = ?',
     [result.insertId],
   );
 
@@ -123,6 +151,7 @@ router.post('/register', asyncHandler(async (req, res) => {
       firstName: user.first_name,
       lastName: user.last_name,
       avatarPath: user.avatar_path,
+      verstandeneSprachen: languageListFromDb(user.verstandene_sprachen),
       barcodeCode,
       deputiesEnabled: Boolean(user.deputies_enabled),
       authToken: token,
@@ -138,7 +167,7 @@ router.post('/login', asyncHandler(async (req, res) => {
   }
 
   const user = await db.one(
-    'SELECT id, email, password_hash, password_salt, first_name, last_name, phone, avatar_path, role, barcode_code, deputies_enabled, auth_token, token_expires_at FROM users WHERE email = ?',
+    'SELECT id, email, password_hash, password_salt, first_name, last_name, phone, avatar_path, verstandene_sprachen, role, barcode_code, deputies_enabled, auth_token, token_expires_at FROM users WHERE email = ?',
     [email],
   );
   if (!user) throw new HttpError(401, 'invalid_credentials', 'E-Mail oder Passwort ist falsch.');
@@ -161,6 +190,7 @@ router.post('/login', asyncHandler(async (req, res) => {
       lastName: user.last_name,
       phone: user.phone,
       avatarPath: user.avatar_path,
+      verstandeneSprachen: languageListFromDb(user.verstandene_sprachen),
       role: user.role,
       barcodeCode,
       deputiesEnabled: Boolean(user.deputies_enabled),
@@ -174,7 +204,7 @@ router.get('/me', asyncHandler(async (req, res) => {
   if (!token) throw new HttpError(401, 'unauthenticated', 'Nicht authentifiziert.');
 
   const user = await db.one(
-    'SELECT id, email, first_name, last_name, phone, avatar_path, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE auth_token = ? AND token_expires_at > NOW()',
+    'SELECT id, email, first_name, last_name, phone, avatar_path, verstandene_sprachen, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE auth_token = ? AND token_expires_at > NOW()',
     [token],
   );
   if (!user) throw new HttpError(401, 'unauthenticated', 'Ungültiger oder abgelaufener Token.');
@@ -186,6 +216,7 @@ router.get('/me', asyncHandler(async (req, res) => {
       firstName: user.first_name,
       lastName: user.last_name,
       avatarPath: user.avatar_path,
+      verstandeneSprachen: languageListFromDb(user.verstandene_sprachen),
       barcodeCode,
       deputiesEnabled: Boolean(user.deputies_enabled),
     },
@@ -199,7 +230,7 @@ router.patch('/profile', asyncHandler(async (req, res) => {
   const user = await db.one('SELECT id FROM users WHERE auth_token = ? AND token_expires_at > NOW()', [token]);
   if (!user) throw new HttpError(401, 'unauthenticated', 'Ungültiger oder abgelaufener Token.');
 
-  const { firstName, lastName, phone, email } = req.body;
+  const { firstName, lastName, phone, email, verstandeneSprachen } = req.body;
 
   const updates = [];
   const params = [];
@@ -207,6 +238,10 @@ router.patch('/profile', asyncHandler(async (req, res) => {
   if (lastName !== undefined) { updates.push('last_name = ?'); params.push(lastName); }
   if (phone !== undefined) { updates.push('phone = ?'); params.push(phone); }
   if (email !== undefined) { updates.push('email = ?'); params.push(email); }
+  if (verstandeneSprachen !== undefined) {
+    updates.push('verstandene_sprachen = ?');
+    params.push(parseLanguageList(verstandeneSprachen));
+  }
 
   if (updates.length) {
     params.push(user.id);
@@ -214,7 +249,7 @@ router.patch('/profile', asyncHandler(async (req, res) => {
   }
 
   const updated = await db.one(
-    'SELECT id, email, first_name, last_name, phone, avatar_path, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE id = ?',
+    'SELECT id, email, first_name, last_name, phone, avatar_path, verstandene_sprachen, role, barcode_code, deputies_enabled, created_at, updated_at FROM users WHERE id = ?',
     [user.id],
   );
   const barcodeCode = updated.barcode_code || await ensureBarcodeCode(updated.id);
@@ -225,6 +260,7 @@ router.patch('/profile', asyncHandler(async (req, res) => {
       firstName: updated.first_name,
       lastName: updated.last_name,
       avatarPath: updated.avatar_path,
+      verstandeneSprachen: languageListFromDb(updated.verstandene_sprachen),
       barcodeCode,
       deputiesEnabled: Boolean(updated.deputies_enabled),
     },

@@ -97,12 +97,14 @@ class AuthProvider extends ChangeNotifier {
     String? lastName,
     String? phone,
     String? email,
+    List<String>? verstandeneSprachen,
   }) async {
     final user = await _service.updateProfile(
       firstName: firstName,
       lastName: lastName,
       phone: phone,
       email: email,
+      verstandeneSprachen: verstandeneSprachen,
     );
     _user = user;
     notifyListeners();

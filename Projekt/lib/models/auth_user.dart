@@ -7,6 +7,7 @@ class AuthUser {
     this.lastName,
     this.phone,
     this.avatarPath,
+    this.verstandeneSprachen = const ['de'],
     this.role = 'teilnehmer',
     this.barcodeCode,
     this.deputiesEnabled = true,
@@ -19,6 +20,7 @@ class AuthUser {
   final String? lastName;
   final String? phone;
   final String? avatarPath;
+  final List<String> verstandeneSprachen;
   final String role;
   final String? barcodeCode;
   final bool deputiesEnabled;
@@ -36,6 +38,7 @@ class AuthUser {
         'lastName': lastName,
         'phone': phone,
         'avatarPath': avatarPath,
+        'verstandeneSprachen': verstandeneSprachen,
         'role': role,
         'barcodeCode': barcodeCode,
         'deputiesEnabled': deputiesEnabled,
