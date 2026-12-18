@@ -156,6 +156,7 @@ function yearRow(row) {
   return {
     id: row.id,
     name: row.name,
+    sprache: row.sprache || 'de',
     startDate: row.start_date,
     endDate: row.end_date,
     active: Boolean(Number(row.is_active)),
@@ -173,6 +174,7 @@ function itemRow(row) {
     treeId: row.tree_id,
     treeTitle: row.tree_title ?? null,
     contentType: row.content_type,
+    sprache: row.sprache || 'de',
     title: row.title,
     description: row.description,
     filePath: row.file_path,
@@ -212,6 +214,17 @@ function parseContentType(value) {
     );
   }
   return type;
+}
+
+function parseSprache(value, fallback = 'de') {
+  if (value === undefined || value === null || String(value).trim() === '') {
+    return fallback;
+  }
+  const code = String(value).trim().toLowerCase();
+  if (!/^[a-z]{2}(?:-[a-z]{2})?$/.test(code) || code.length > 10) {
+    throw new HttpError(400, 'validation_error', 'sprache muss ein gültiger Sprachcode sein (z. B. de, en, es, pl, fr).');
+  }
+  return code;
 }
 
 async function parseTreeId(value) {
@@ -405,13 +418,21 @@ function failWithFileCleanup(file, error) {
 // ---------------------------------------------------------------------------
 
 /** Alle Schuljahre auflisten. */
-router.get('/', requireAuth, asyncHandler(async (_req, res) => {
+router.get('/', requireAuth, asyncHandler(async (req, res) => {
+  const params = [];
+  let where = '';
+  if (req.query.sprache !== undefined && String(req.query.sprache).trim() !== '') {
+    where = 'WHERE y.sprache = ?';
+    params.push(parseSprache(req.query.sprache));
+  }
   const rows = await db.query(
     `SELECT y.*,
             (SELECT COUNT(*) FROM school_year_items i
               WHERE i.school_year_id = y.id AND i.deleted_at IS NULL) AS item_count
      FROM school_years y
+     ${where}
      ORDER BY y.is_active DESC, y.start_date DESC, y.name ASC`,
+    params,
   );
   sendData(res, rows.map(yearRow));
 }));
@@ -437,6 +458,7 @@ router.get('/subjects', requireAuth, asyncHandler(async (_req, res) => {
 /** Neues Schuljahr anlegen. */
 router.post('/', requireManager, asyncHandler(async (req, res) => {
   const name = requireString(req.body?.name, 'name', { max: 120 });
+  const sprache = parseSprache(req.body?.sprache);
   const startDate = parseOptionalDate(req.body?.startDate, 'startDate');
   const endDate = parseOptionalDate(req.body?.endDate, 'endDate');
   if (startDate && endDate && startDate > endDate) {
@@ -445,9 +467,9 @@ router.post('/', requireManager, asyncHandler(async (req, res) => {
   const active = req.body?.active === true || req.body?.active === 1 ? 1 : 0;
   const id = crypto.randomUUID();
   await db.query(
-    `INSERT INTO school_years (id, name, start_date, end_date, is_active, created_by)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [id, name, startDate, endDate, active, req.user.id],
+    `INSERT INTO school_years (id, name, sprache, start_date, end_date, is_active, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [id, name, sprache, startDate, endDate, active, req.user.id],
   );
   sendData(res.status(201), yearRow(await loadYear(id)));
 }));
@@ -463,6 +485,10 @@ router.patch('/:id', requireManager, asyncHandler(async (req, res) => {
   if (req.body?.name !== undefined) {
     updates.push('name = ?');
     params.push(requireString(req.body.name, 'name', { max: 120 }));
+  }
+  if (req.body?.sprache !== undefined) {
+    updates.push('sprache = ?');
+    params.push(parseSprache(req.body.sprache, existing.sprache || 'de'));
   }
   if (req.body?.startDate !== undefined) {
     updates.push('start_date = ?');
@@ -532,6 +558,10 @@ router.get('/:id/items', requireAuth, asyncHandler(async (req, res) => {
     where.push('i.content_type = ?');
     params.push(parseContentType(req.query.contentType));
   }
+  if (req.query.sprache !== undefined && String(req.query.sprache).trim() !== '') {
+    where.push('i.sprache = ?');
+    params.push(parseSprache(req.query.sprache));
+  }
 
   const rows = await db.query(
     `SELECT i.*, t.titel AS tree_title,
@@ -557,6 +587,7 @@ router.post('/:id/items', requireManager, uploadSingle, asyncHandler(async (req,
 
   try {
     const contentType = parseContentType(req.body?.contentType || 'dokument');
+    const sprache = parseSprache(req.body?.sprache);
     const treeId = await parseTreeId(req.body?.treeId);
     const title = requireString(req.body?.title, 'title', { max: 255 });
     const description = String(req.body?.description || '').trim() || null;
@@ -588,14 +619,15 @@ router.post('/:id/items', requireManager, uploadSingle, asyncHandler(async (req,
     const id = crypto.randomUUID();
     await db.query(
       `INSERT INTO school_year_items
-        (id, school_year_id, tree_id, content_type, title, description,
+        (id, school_year_id, tree_id, content_type, sprache, title, description,
          file_path, file_name, mime_type, file_size_bytes, video_url, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         yearId,
         treeId,
         contentType,
+        sprache,
         title,
         description,
         req.file ? publicPath(req.file.path) : null,
@@ -642,6 +674,10 @@ router.patch('/:id/items/:itemId', requireManager, asyncHandler(async (req, res)
     nextType = parseContentType(req.body.contentType);
     updates.push('content_type = ?');
     params.push(nextType);
+  }
+  if (req.body?.sprache !== undefined) {
+    updates.push('sprache = ?');
+    params.push(parseSprache(req.body.sprache, item.sprache || 'de'));
   }
   if (req.body?.treeId !== undefined) {
     const treeId = await parseTreeId(req.body.treeId);

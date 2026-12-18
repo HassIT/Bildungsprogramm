@@ -1502,5 +1502,11 @@
   "api_networkError": "Erreur réseau inconnue.",
   "auth_notLoggedIn": "Non connecté.",
   "map_attribution": "© Contributeurs OpenStreetMap",
-  "videos_noneInLanguage": "Aucune vidéo dans la langue sélectionnée."
+  "videos_noneInLanguage": "Aucune vidéo dans la langue sélectionnée.",
+  "contentLanguage_filterLabel": "Langue des vidéos/contenus",
+  "schoolYears_languageLabel": "Langue",
+  "schoolYears_noItemsInLanguageTitle": "Aucun contenu dans cette langue",
+  "schoolYears_emptyItemsLanguage": "Il n'y a pas encore de contenu pour la langue sélectionnée.",
+  "schoolYears_noYearsInLanguageTitle": "Aucune année scolaire dans cette langue",
+  "schoolYears_noYearsInLanguageMessage": "Créez une année scolaire pour la langue sélectionnée."
 }

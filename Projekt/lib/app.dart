@@ -24,6 +24,9 @@ class BildungsprogrammApp extends StatelessWidget {
       providers: [
         Provider<ApiClient>.value(value: client),
         ChangeNotifierProvider<LocaleProvider>(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider<ContentLanguageProvider>(
+          create: (_) => ContentLanguageProvider(),
+        ),
         Provider<CourseService>(create: (_) => CourseService(client)),
         Provider<EventService>(create: (_) => EventService(client)),
         Provider<PersonService>(create: (_) => PersonService(client)),

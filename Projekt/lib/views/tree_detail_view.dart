@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
-import '../services/locale_provider.dart';
 import '../services/services.dart';
 import '../utils/utils.dart';
 import '../widgets/widgets.dart';
@@ -69,6 +68,8 @@ class _TreeDetailViewState extends State<TreeDetailView> {
 
   @override
   Widget build(BuildContext context) {
+    final languageCode =
+        context.watch<ContentLanguageProvider>().languageCode;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.home_statsTreeNodes),
@@ -78,7 +79,7 @@ class _TreeDetailViewState extends State<TreeDetailView> {
             onPressed: _reload,
             icon: Icon(Icons.refresh),
           ),
-          const LanguageSelector(compact: true),
+          const ContentLanguageSelector(compact: true),
         ],
       ),
       body: AsyncView<KnowledgeNode>(
@@ -86,8 +87,6 @@ class _TreeDetailViewState extends State<TreeDetailView> {
         onRetry: _reload,
         builder: (context, node) {
           final understood = _understoodOverride ?? node.understood;
-          final languageCode =
-              context.watch<LocaleProvider>().locale.languageCode;
           final videos = node.videos
               .where((video) =>
                   videoMatchesLanguage(video.sprache, languageCode))

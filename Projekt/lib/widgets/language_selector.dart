@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
+import '../services/content_language_provider.dart';
 import '../services/locale_provider.dart';
 
 /// Zeichnet eine kleine Landesflagge unabhängig von Emoji-Unterstützung.
@@ -174,6 +175,73 @@ class LanguageSelector extends StatelessWidget {
       onChanged: (code) {
         if (code != null) {
           context.read<LocaleProvider>().setLocale(Locale(code));
+        }
+      },
+    );
+  }
+}
+
+/// Sprachauswahl für Videos und Inhalte (unabhängig von der UI-Sprache).
+class ContentLanguageSelector extends StatelessWidget {
+  const ContentLanguageSelector({super.key, this.compact = false});
+
+  final bool compact;
+
+  Widget _label(String code) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LanguageFlag(code: code),
+        const SizedBox(width: 8),
+        Text(LocaleProvider.languageNames[code] ?? code),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final provider = context.watch<ContentLanguageProvider>();
+    final code = provider.languageCode;
+    if (compact) {
+      return PopupMenuButton<String>(
+        tooltip: l.contentLanguage_filterLabel,
+        icon: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LanguageFlag(code: code),
+            const Icon(Icons.arrow_drop_down, size: 18),
+          ],
+        ),
+        initialValue: code,
+        onSelected: (value) =>
+            context.read<ContentLanguageProvider>().setLanguageCode(value),
+        itemBuilder: (context) => [
+          for (final entry in ContentLanguageProvider.supportedCodes)
+            PopupMenuItem(
+              value: entry,
+              child: _label(entry),
+            ),
+        ],
+      );
+    }
+    return DropdownButtonFormField<String>(
+      initialValue: code,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: l.contentLanguage_filterLabel,
+        prefixIcon: const Icon(Icons.translate),
+      ),
+      items: [
+        for (final entry in ContentLanguageProvider.supportedCodes)
+          DropdownMenuItem<String>(
+            value: entry,
+            child: _label(entry),
+          ),
+      ],
+      onChanged: (value) {
+        if (value != null) {
+          context.read<ContentLanguageProvider>().setLanguageCode(value);
         }
       },
     );

@@ -8,6 +8,7 @@ SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS school_years (
     id           UUID         DEFAULT UUID() PRIMARY KEY,
     name         VARCHAR(120) NOT NULL,
+    sprache      VARCHAR(10)  NOT NULL DEFAULT 'de',
     start_date   DATE         NULL,
     end_date     DATE         NULL,
     is_active    TINYINT(1)   NOT NULL DEFAULT 0,
@@ -16,7 +17,8 @@ CREATE TABLE IF NOT EXISTS school_years (
     updated_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_school_years_creator FOREIGN KEY (created_by)
         REFERENCES users(id) ON DELETE SET NULL,
-    INDEX idx_school_years_active (is_active, name)
+    INDEX idx_school_years_active (is_active, name),
+    INDEX idx_school_years_sprache (sprache)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS school_year_items (
@@ -24,6 +26,7 @@ CREATE TABLE IF NOT EXISTS school_year_items (
     school_year_id   UUID         NOT NULL,
     tree_id          INT          NOT NULL,
     content_type     ENUM('dokument', 'video', 'test', 'sonstiges') NOT NULL DEFAULT 'dokument',
+    sprache          VARCHAR(10)  NOT NULL DEFAULT 'de',
     title            VARCHAR(255) NOT NULL,
     description      TEXT         NULL,
     file_path        VARCHAR(500) NULL,
@@ -43,7 +46,8 @@ CREATE TABLE IF NOT EXISTS school_year_items (
         REFERENCES users(id) ON DELETE SET NULL,
     INDEX idx_sy_items_year (school_year_id, deleted_at),
     INDEX idx_sy_items_tree (tree_id),
-    INDEX idx_sy_items_type (content_type)
+    INDEX idx_sy_items_type (content_type),
+    INDEX idx_sy_items_sprache (sprache)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS school_year_quiz_questions (

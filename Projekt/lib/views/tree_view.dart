@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
-import '../services/locale_provider.dart';
 import '../services/services.dart';
 import '../widgets/widgets.dart';
 import '../l10n/l10n.dart';
@@ -53,6 +52,8 @@ class _TreeViewState extends State<TreeView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final languageCode =
+        context.watch<ContentLanguageProvider>().languageCode;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.home_knowledgeTitle),
@@ -62,7 +63,7 @@ class _TreeViewState extends State<TreeView> {
             onPressed: _reload,
             icon: Icon(Icons.refresh),
           ),
-          const LanguageSelector(compact: true),
+          const ContentLanguageSelector(compact: true),
         ],
       ),
       body: Column(
@@ -98,8 +99,6 @@ class _TreeViewState extends State<TreeView> {
               onRetry: _reload,
               builder: (context, results) {
                 final nodes = results.nodes;
-                final languageCode =
-                    context.watch<LocaleProvider>().locale.languageCode;
                 final videos = results.videos
                     .where((video) =>
                         videoMatchesLanguage(video.sprache, languageCode))
@@ -177,6 +176,18 @@ class _TreeViewState extends State<TreeView> {
                       ),
                       ...videos.map((video) => VideoTile(video: video)),
                     ],
+                    if (_isSearch &&
+                        videos.isEmpty &&
+                        results.videos.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        child: Text(
+                          l10n.videos_noneInLanguage,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                   ],
                 );
               },

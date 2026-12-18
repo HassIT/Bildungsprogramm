@@ -5,9 +5,12 @@ import '../l10n/l10n.dart';
 import '../widgets/language_selector.dart';
 import '../models/models.dart';
 import '../services/auth_provider.dart';
+import '../services/content_language_provider.dart';
+import '../services/locale_provider.dart';
 import '../services/services.dart';
 import '../widgets/file_opener.dart';
 import '../widgets/widgets.dart';
+import '../utils/video_language.dart';
 
 T? _firstWhereOrNull<T>(Iterable<T> items, bool Function(T item) test) {
   for (final item in items) {
@@ -42,11 +45,52 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
   bool _loadingItems = false;
   String? _error;
   int _itemsRequest = 0;
+  ContentLanguageProvider? _contentLanguage;
+
+  String get _languageCode =>
+      _contentLanguage?.languageCode ?? ContentLanguageProvider.defaultCode;
 
   @override
   void initState() {
     super.initState();
+    _contentLanguage =
+        context.read<ContentLanguageProvider>()..addListener(_onLanguageChanged);
     _loadMeta();
+  }
+
+  @override
+  void dispose() {
+    _contentLanguage?.removeListener(_onLanguageChanged);
+    super.dispose();
+  }
+
+  List<SchoolYear> _yearsForLanguage(String languageCode) {
+    return _years
+        .where((year) => videoMatchesLanguage(year.sprache, languageCode))
+        .toList(growable: false);
+  }
+
+  SchoolYear? _pickYearForLanguage(
+    List<SchoolYear> visibleYears, {
+    String? previousId,
+  }) {
+    return _firstWhereOrNull(
+          visibleYears,
+          (year) => year.id == previousId,
+        ) ??
+        _firstWhereOrNull(visibleYears, (year) => year.active) ??
+        (visibleYears.isNotEmpty ? visibleYears.first : null);
+  }
+
+  void _onLanguageChanged() {
+    if (!mounted) return;
+    final visibleYears = _yearsForLanguage(_languageCode);
+    final selected = _pickYearForLanguage(
+      visibleYears,
+      previousId: _selectedYear?.id,
+    );
+    setState(() => _selectedYear = selected);
+    _loadItems();
   }
 
   Future<void> _loadMeta() async {
@@ -63,13 +107,13 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
       if (!mounted) return;
       final years = results[0] as List<SchoolYear>;
       final subjects = results[1] as List<SchoolSubject>;
-      final previousId = _selectedYear?.id;
-      SchoolYear? selected;
-      for (final year in years) {
-        if (year.id == previousId) selected = year;
-      }
-      selected ??= _firstWhereOrNull(years, (year) => year.active) ??
-          (years.isNotEmpty ? years.first : null);
+      final visibleYears = years
+          .where((year) => videoMatchesLanguage(year.sprache, _languageCode))
+          .toList(growable: false);
+      final selected = _pickYearForLanguage(
+        visibleYears,
+        previousId: _selectedYear?.id,
+      );
       setState(() {
         _years = years;
         _subjects = subjects;
@@ -128,7 +172,7 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
   Future<void> _createYear() async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => const _YearEditorDialog(),
+      builder: (_) => _YearEditorDialog(initialLanguage: _languageCode),
     );
     if (saved == true && mounted) {
       await _loadMeta();
@@ -322,11 +366,13 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
     final l = context.l10n;
     final canManage = _canManageSchoolYears(context);
     final theme = Theme.of(context);
+    final languageCode = _languageCode;
+    final visibleYears = _yearsForLanguage(languageCode);
     return Scaffold(
       appBar: AppBar(
         title: Text(l.schoolYears_title),
         actions: [
-          const LanguageSelector(compact: true),
+          const ContentLanguageSelector(compact: true),
           IconButton(
             tooltip: l.refresh,
             onPressed: _reload,
@@ -360,22 +406,41 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
                             )
                           : null,
                     )
-                  : Column(
-                      children: [
-                        _buildYearBar(theme, canManage),
-                        _buildFilterBar(theme),
-                        if (_error != null)
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
-                            child: EditorErrorBox(message: _error!),
-                          ),
-                        Expanded(child: _buildItems(theme, canManage)),
-                      ],
-                    ),
+                  : visibleYears.isEmpty
+                      ? EmptyState(
+                          icon: Icons.calendar_month_outlined,
+                          title: l.schoolYears_noYearsInLanguageTitle,
+                          message: l.schoolYears_noYearsInLanguageMessage,
+                          action: canManage
+                              ? FilledButton.icon(
+                                  onPressed: _createYear,
+                                  icon: Icon(Icons.add),
+                                  label: Text(l.schoolYears_createYear),
+                                )
+                              : null,
+                        )
+                      : Column(
+                          children: [
+                            _buildYearBar(theme, canManage, visibleYears),
+                            _buildFilterBar(theme),
+                            if (_error != null)
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(16, 4, 16, 0),
+                                child: EditorErrorBox(message: _error!),
+                              ),
+                            Expanded(
+                              child: _buildItems(theme, canManage),
+                            ),
+                          ],
+                        ),
     );
   }
 
-  Widget _buildYearBar(ThemeData theme, bool canManage) {
+  Widget _buildYearBar(
+    ThemeData theme,
+    bool canManage,
+    List<SchoolYear> visibleYears,
+  ) {
     final l = context.l10n;
     final selected = _selectedYear;
     return Padding(
@@ -392,19 +457,30 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
                 prefixIcon: Icon(Icons.calendar_month_outlined),
               ),
               items: [
-                for (final year in _years)
+                for (final year in visibleYears)
                   DropdownMenuItem(
                     value: year.id,
-                    child: Text(
-                      year.dateRangeLabel.isEmpty
-                          ? year.name
-                          : '${year.name} (${year.dateRangeLabel})',
-                      overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      children: [
+                        LanguageFlag(code: year.sprache),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            year.dateRangeLabel.isEmpty
+                                ? year.name
+                                : '${year.name} (${year.dateRangeLabel})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],
               onChanged: (id) {
-                final year = _firstWhereOrNull(_years, (entry) => entry.id == id);
+                final year = _firstWhereOrNull(
+                  visibleYears,
+                  (entry) => entry.id == id,
+                );
                 if (year == null) return;
                 setState(() => _selectedYear = year);
                 _loadItems();
@@ -741,9 +817,10 @@ class _ItemCard extends StatelessWidget {
 }
 
 class _YearEditorDialog extends StatefulWidget {
-  const _YearEditorDialog({this.initial});
+  const _YearEditorDialog({this.initial, this.initialLanguage});
 
   final SchoolYear? initial;
+  final String? initialLanguage;
 
   @override
   State<_YearEditorDialog> createState() => _YearEditorDialogState();
@@ -754,6 +831,7 @@ class _YearEditorDialogState extends State<_YearEditorDialog> {
   late final TextEditingController _name;
   late final TextEditingController _start;
   late final TextEditingController _end;
+  late String _sprache;
   bool _active = false;
   bool _saving = false;
   String? _error;
@@ -772,6 +850,9 @@ class _YearEditorDialogState extends State<_YearEditorDialog> {
     _name = TextEditingController(text: initial?.name ?? '');
     _start = TextEditingController(text: _iso(initial?.startDate));
     _end = TextEditingController(text: _iso(initial?.endDate));
+    _sprache = initial?.sprache ??
+        widget.initialLanguage ??
+        ContentLanguageProvider.defaultCode;
     _active = initial?.active ?? false;
   }
 
@@ -806,6 +887,7 @@ class _YearEditorDialogState extends State<_YearEditorDialog> {
       if (initial == null) {
         await service.createSchoolYear(
           name: _name.text.trim(),
+          sprache: _sprache,
           startDate: start.isEmpty ? null : start,
           endDate: end.isEmpty ? null : end,
           active: _active,
@@ -813,6 +895,7 @@ class _YearEditorDialogState extends State<_YearEditorDialog> {
       } else {
         await service.updateSchoolYear(initial.id, {
           'name': _name.text.trim(),
+          'sprache': _sprache,
           'startDate': start.isEmpty ? null : start,
           'endDate': end.isEmpty ? null : end,
           'active': _active,
@@ -852,6 +935,33 @@ class _YearEditorDialogState extends State<_YearEditorDialog> {
               ? l.schoolYears_nameRequired
               : null,
         ),
+        SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          key: ValueKey('year-editor-language-$_sprache'),
+          initialValue: _sprache,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: l.schoolYears_languageLabel,
+            prefixIcon: Icon(Icons.translate),
+          ),
+          items: [
+            for (final code in ContentLanguageProvider.supportedCodes)
+              DropdownMenuItem<String>(
+                value: code,
+                child: Row(
+                  children: [
+                    LanguageFlag(code: code),
+                    SizedBox(width: 8),
+                    Text(LocaleProvider.languageNames[code] ?? code),
+                  ],
+                ),
+              ),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _sprache = value);
+          },
+        ),
+        SizedBox(height: 12),
         Row(
           children: [
             Expanded(

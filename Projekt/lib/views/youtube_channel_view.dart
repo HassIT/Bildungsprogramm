@@ -117,7 +117,7 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
             onPressed: () => _loadChannels(),
             icon: Icon(Icons.refresh),
           ),
-          const LanguageSelector(compact: true),
+          const ContentLanguageSelector(compact: true),
         ],
       ),
       body: Column(

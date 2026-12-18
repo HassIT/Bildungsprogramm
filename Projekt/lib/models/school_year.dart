@@ -5,6 +5,7 @@ class SchoolYear {
   const SchoolYear({
     required this.id,
     required this.name,
+    this.sprache = 'de',
     this.startDate,
     this.endDate,
     this.active = false,
@@ -13,6 +14,7 @@ class SchoolYear {
 
   final String id;
   final String name;
+  final String sprache;
   final DateTime? startDate;
   final DateTime? endDate;
   final bool active;
@@ -34,6 +36,7 @@ class SchoolYear {
     return SchoolYear(
       id: readString(json['id']),
       name: readString(json['name']),
+      sprache: readString(json['sprache'], 'de'),
       startDate: readDate(json['startDate']),
       endDate: readDate(json['endDate']),
       active: readBool(json['active']),
@@ -77,6 +80,7 @@ class SchoolYearItem {
     required this.treeId,
     required this.contentType,
     required this.title,
+    this.sprache = 'de',
     this.treeTitle,
     this.description,
     this.filePath,
@@ -92,6 +96,7 @@ class SchoolYearItem {
   final int treeId;
   final String contentType;
   final String title;
+  final String sprache;
   final String? treeTitle;
   final String? description;
   final String? filePath;
@@ -124,6 +129,7 @@ class SchoolYearItem {
       treeTitle: readStringOrNull(json['treeTitle']),
       contentType: readString(json['contentType'], 'dokument'),
       title: readString(json['title']),
+      sprache: readString(json['sprache'], 'de'),
       description: readStringOrNull(json['description']),
       filePath: readStringOrNull(json['filePath']),
       fileName: readStringOrNull(json['fileName']),

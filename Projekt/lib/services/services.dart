@@ -1,6 +1,7 @@
 export 'api_client.dart';
 export 'booking_service.dart';
 export 'challenge_service.dart';
+export 'content_language_provider.dart';
 export 'course_service.dart';
 export 'deputy_service.dart';
 export 'erklaervideo_service.dart';

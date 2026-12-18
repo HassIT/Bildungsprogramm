@@ -1502,5 +1502,11 @@
   "api_networkError": "Error de red desconocido.",
   "auth_notLoggedIn": "No has iniciado sesión.",
   "map_attribution": "© Colaboradores de OpenStreetMap",
-  "videos_noneInLanguage": "No hay vídeos en el idioma seleccionado."
+  "videos_noneInLanguage": "No hay vídeos en el idioma seleccionado.",
+  "contentLanguage_filterLabel": "Idioma de los vídeos/contenidos",
+  "schoolYears_languageLabel": "Idioma",
+  "schoolYears_noItemsInLanguageTitle": "No hay contenido en este idioma",
+  "schoolYears_emptyItemsLanguage": "Todavía no hay contenido para el idioma seleccionado.",
+  "schoolYears_noYearsInLanguageTitle": "No hay cursos escolares en este idioma",
+  "schoolYears_noYearsInLanguageMessage": "Crea un curso escolar para el idioma seleccionado."
 }

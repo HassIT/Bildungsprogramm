@@ -11,8 +11,13 @@ class SchoolYearService {
 
   final ApiClient _client;
 
-  Future<List<SchoolYear>> fetchSchoolYears() async {
-    final rows = await _client.getList('/api/school-years');
+  Future<List<SchoolYear>> fetchSchoolYears({String? sprache}) async {
+    final rows = await _client.getList(
+      '/api/school-years',
+      query: {
+        if (sprache != null && sprache.isNotEmpty) 'sprache': sprache,
+      },
+    );
     return rows
         .whereType<Map<String, dynamic>>()
         .map(SchoolYear.fromJson)
@@ -29,12 +34,14 @@ class SchoolYearService {
 
   Future<SchoolYear> createSchoolYear({
     required String name,
+    String sprache = 'de',
     String? startDate,
     String? endDate,
     bool active = false,
   }) async {
     final json = await _client.post('/api/school-years', body: {
       'name': name,
+      'sprache': sprache,
       if (startDate != null) 'startDate': startDate,
       if (endDate != null) 'endDate': endDate,
       'active': active,
@@ -53,12 +60,14 @@ class SchoolYearService {
     String schoolYearId, {
     int? treeId,
     String? contentType,
+    String? sprache,
   }) async {
     final rows = await _client.getList(
       '/api/school-years/$schoolYearId/items',
       query: {
         if (treeId != null) 'treeId': treeId,
         if (contentType != null && contentType.isNotEmpty) 'contentType': contentType,
+        if (sprache != null && sprache.isNotEmpty) 'sprache': sprache,
       },
     );
     return rows
@@ -78,6 +87,7 @@ class SchoolYearService {
     required String contentType,
     required int treeId,
     required String title,
+    String sprache = 'de',
     String? description,
     String? videoUrl,
     List<Map<String, dynamic>>? quiz,
@@ -89,6 +99,7 @@ class SchoolYearService {
         'contentType': contentType,
         'treeId': '$treeId',
         'title': title,
+        'sprache': sprache,
         if (description != null && description.trim().isNotEmpty)
           'description': description.trim(),
         if (videoUrl != null && videoUrl.trim().isNotEmpty) 'videoUrl': videoUrl.trim(),

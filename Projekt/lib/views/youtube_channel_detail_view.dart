@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
-import '../services/locale_provider.dart';
 import '../services/services.dart';
 import '../widgets/async_view.dart' show EmptyState;
 import '../widgets/youtube_embed.dart';
@@ -96,7 +95,7 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
             onPressed: () => _loadDetail(),
             icon: Icon(Icons.refresh),
           ),
-          const LanguageSelector(compact: true),
+          const ContentLanguageSelector(compact: true),
         ],
       ),
       body: _loading
@@ -123,7 +122,7 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
   Widget _buildBody(ThemeData theme) {
     final channel = _detail!.channel;
     final languageCode =
-        context.watch<LocaleProvider>().locale.languageCode;
+        context.watch<ContentLanguageProvider>().languageCode;
     final videos = _detail!.videos
         .where((video) =>
             videoMatchesLanguage(video.sprache, languageCode))
