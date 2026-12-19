@@ -3,8 +3,35 @@
 const express = require('express');
 const { HttpError, asyncHandler, intParam, sendData } = require('../http');
 const db = require('../db');
+const { DIALOG_LANGUAGE_CODES } = require('../languages');
 
 const router = express.Router();
+
+const IMPORT_LANGUAGES = new Set(DIALOG_LANGUAGE_CODES);
+
+function parseSprache(value) {
+  if (value === undefined || value === null || String(value).trim() === '') return 'de';
+  const code = String(value).trim().toLowerCase();
+  if (!IMPORT_LANGUAGES.has(code)) {
+    throw new HttpError(400, 'validation_error', 'sprache muss ein gültiger Sprachcode sein (de, en, es, pl, fr).');
+  }
+  return code;
+}
+
+function languageList(value, fallback = 'de') {
+  const result = [];
+  for (const part of String(value || '').split(',')) {
+    const code = part.trim().toLowerCase();
+    if (IMPORT_LANGUAGES.has(code) && !result.includes(code)) result.push(code);
+  }
+  if (result.length === 0) {
+    const source = IMPORT_LANGUAGES.has(String(fallback || '').toLowerCase())
+      ? String(fallback).toLowerCase()
+      : 'de';
+    result.push(source);
+  }
+  return result;
+}
 
 // ---------------------------------------------------------------------------
 // POST /api/youtube-channels – Kanal-Import anstoßen
@@ -17,6 +44,7 @@ router.post('/', asyncHandler(async (req, res) => {
   if (!urlOrId) {
     throw new HttpError(400, 'validation_error', 'Bitte eine YouTube-Kanal-URL oder Kanal-ID eingeben.');
   }
+  const sprache = parseSprache(req.body?.sprache);
 
   const kanalUrl = extractKanalUrl(urlOrId);
   const atMatch = kanalUrl.match(/youtube\.com\/@([^/?#]+)/);
@@ -42,16 +70,16 @@ router.post('/', asyncHandler(async (req, res) => {
     channelId = existing.id;
     await db.query(
       `UPDATE youtube_channels
-       SET status = 'pending', fortschritt = 0, nachricht = 'In der Warteschlange',
+       SET sprache = ?, status = 'pending', fortschritt = 0, nachricht = 'In der Warteschlange',
            fehler = NULL, finished_at = NULL
        WHERE id = ?`,
-      [channelId],
+      [sprache, channelId],
     );
   } else {
     const result = await db.query(
-      `INSERT INTO youtube_channels (kanal_url, kanal_name, status, nachricht)
-       VALUES (?, ?, 'pending', 'In der Warteschlange')`,
-      [kanalUrl, displayName.slice(0, 255) || 'Unbekannter Kanal'],
+      `INSERT INTO youtube_channels (kanal_url, kanal_name, sprache, status, nachricht)
+       VALUES (?, ?, ?, 'pending', 'In der Warteschlange')`,
+      [kanalUrl, displayName.slice(0, 255) || 'Unbekannter Kanal', sprache],
     );
     channelId = result.insertId;
   }
@@ -177,6 +205,7 @@ function normalizeChannel(row) {
     kanalUrl: row.kanal_url,
     kanalBanner: row.kanal_banner,
     kanalBeschreibung: row.kanal_beschreibung,
+    sprache: row.sprache || 'de',
     status: row.status,
     fortschritt: row.fortschritt,
     nachricht: row.nachricht,
@@ -199,7 +228,8 @@ function normalizeVideo(row) {
     dauer: row.dauer,
     thumbnailUrl: row.thumbnail_url,
     url: row.url,
-    sprache: row.sprache,
+    sprache: row.sprache || 'de',
+    sprachen: languageList(row.sprachen, row.sprache || 'de'),
     empfohlenesMindestalter: row.empfohlenes_mindestalter,
     aufrufe: row.aufrufe,
     veroeffentlicht: row.veroeffentlicht,

@@ -99,12 +99,12 @@ class _TreeViewState extends State<TreeView> {
               onRetry: _reload,
               builder: (context, results) {
                 final nodes = results.nodes
-                    .where((node) => contentMatchesAnyLanguage(
-                        node.sprache, languages))
+                    .where((node) => contentMatchesAnyLanguageList(
+                        node.sprache, node.sprachen, languages))
                     .toList(growable: false);
                 final videos = results.videos
-                    .where((video) => contentMatchesAnyLanguage(
-                        video.sprache, languages))
+                    .where((video) => contentMatchesAnyLanguageList(
+                        video.sprache, video.sprachen, languages))
                     .toList(growable: false);
                 final filteredOut = results.nodes.isNotEmpty ||
                     results.videos.isNotEmpty;

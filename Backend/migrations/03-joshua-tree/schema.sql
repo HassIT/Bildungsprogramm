@@ -75,6 +75,20 @@ CREATE TABLE IF NOT EXISTS community_notes (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
+-- Wissensbaum-Sprachen: Ein Wissensbereich (ID) kann in mehreren Sprachen
+-- verfügbar sein. Die Zuordnung erfolgt unabhängig von Titel/Inhalt.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS joshua_tree_sprachen (
+    tree_id      INT         NOT NULL,
+    sprache      VARCHAR(10) NOT NULL,
+    created_at   TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (tree_id, sprache),
+    INDEX idx_tree_sprachen_sprache (sprache),
+    CONSTRAINT fk_tree_sprachen_tree FOREIGN KEY (tree_id)
+        REFERENCES joshua_tree(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
 -- YouTube-Videos (externe Lernvideos pro Wissens-Knoten)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS youtube_videos (
@@ -89,6 +103,7 @@ CREATE TABLE IF NOT EXISTS youtube_videos (
     thumbnail_url VARCHAR(500),
     url           VARCHAR(500) NOT NULL,
     sprache       VARCHAR(10)  NOT NULL DEFAULT 'de',
+    sprachen      VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'Kommagetrennte Sprachen inkl. Übersetzungsmöglichkeiten',
     empfohlenes_mindestalter TINYINT UNSIGNED NULL COMMENT 'Empfohlenes Mindestalter in Jahren',
     schwierigkeit VARCHAR(20)  NULL,
     CONSTRAINT fk_youtube_tree FOREIGN KEY (tree_id)

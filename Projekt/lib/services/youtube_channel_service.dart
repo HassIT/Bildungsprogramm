@@ -20,9 +20,13 @@ class YouTubeChannelService {
   }
 
   /// Importiert oder startet einen Kanal-Import.
-  Future<YouTubeChannel> importChannel(String urlOrId) async {
+  Future<YouTubeChannel> importChannel(
+    String urlOrId, {
+    String sprache = 'de',
+  }) async {
     final json = await _client.post('/api/youtube-channels', body: {
       'urlOrId': urlOrId.trim(),
+      'sprache': sprache,
     });
     return YouTubeChannel.fromJson(json);
   }

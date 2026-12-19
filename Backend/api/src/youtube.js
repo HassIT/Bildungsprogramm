@@ -199,6 +199,14 @@ async function resolveChannel(input) {
   return { ...meta, kanalId };
 }
 
+const { DIALOG_LANGUAGE_CODES, normalizeLanguageCode } = require('./languages');
+
+const APP_LANGUAGE_CODES = DIALOG_LANGUAGE_CODES;
+
+function normalizeAppLanguage(value) {
+  return normalizeLanguageCode(value);
+}
+
 function parseCount(text) {
   const digits = String(text || '').replace(/[^\d]/g, '');
   return digits ? Number(digits) : null;
@@ -376,11 +384,20 @@ async function browseContinuation(token, clientVersion) {
 
 async function fetchVideoDetails(videoId, clientVersion, apiKey) {
   try {
-    const query = apiKey ? `?key=${encodeURIComponent(apiKey)}&prettyPrint=false` : '?prettyPrint=false';
+    // Der WEB-Player liefert ohne Login inzwischen häufig "UNPLAYABLE";
+    // der ANDROID-Client liefert Metadaten und Untertitelspuren zuverlässig.
+    const query = '?prettyPrint=false';
     const response = await axios.post(
       `${YT}/youtubei/v1/player${query}`,
       {
-        context: innertubeContext(clientVersion),
+        context: {
+          client: {
+            clientName: 'ANDROID',
+            clientVersion: '20.10.38',
+            hl: 'de',
+            gl: 'DE',
+          },
+        },
         videoId,
         playbackContext: { contentPlaybackContext: { html5Preference: 'HTML5_PREF_WANTS' } },
       },
@@ -391,11 +408,44 @@ async function fetchVideoDetails(videoId, clientVersion, apiKey) {
     );
     const details = response.data?.videoDetails || {};
     const microformat = response.data?.microformat?.playerMicroformatRenderer || {};
+    const captionList = response.data?.captions?.playerCaptionsTracklistRenderer || {};
+    const captionTracks = Array.isArray(captionList.captionTracks) ? captionList.captionTracks : [];
+    const translationLanguages = Array.isArray(captionList.translationLanguages)
+      ? captionList.translationLanguages
+      : [];
+
+    const sourceLanguage =
+      normalizeAppLanguage(
+        details.defaultAudioLanguage ||
+          microformat.defaultAudioLanguage ||
+          microformat.defaultLanguage ||
+          captionTracks.find((track) => track?.isDefault)?.languageCode ||
+          captionTracks[0]?.languageCode,
+      ) || null;
+
+    // Alle unterstützten Sprachen sammeln, in die das Video übersetzt werden
+    // kann (Original-/Audiosprache, Untertitelspuren und YouTube-Übersetzungen).
+    const languageSet = new Set();
+    const addLanguage = (value) => {
+      const code = normalizeAppLanguage(value);
+      if (code) languageSet.add(code);
+    };
+    addLanguage(sourceLanguage);
+    for (const track of captionTracks) addLanguage(track?.languageCode);
+    for (const entry of translationLanguages) addLanguage(entry?.languageCode);
+    // Sobald eine übersetzbare Untertitelspur existiert, bietet YouTube die
+    // automatische Übersetzung in alle unterstützten App-Sprachen an.
+    if (captionTracks.some((track) => track?.isTranslatable)) {
+      for (const code of APP_LANGUAGE_CODES) addLanguage(code);
+    }
+
     return {
       beschreibung: details.shortDescription || null,
       dauer: formatDurationFromSeconds(details.lengthSeconds) || null,
       aufrufe: details.viewCount ? Number(details.viewCount) : null,
       veroeffentlicht: microformat.publishDate || microformat.uploadDate || null,
+      sprache: sourceLanguage,
+      sprachen: [...languageSet],
     };
   } catch (_) {
     return null;
@@ -473,6 +523,10 @@ async function fetchChannelVideos(kanalId, limit = 100, { fetchDetails = true } 
       video.beschreibung = extra.beschreibung || video.beschreibung;
       video.dauer = extra.dauer || video.dauer;
       video.aufrufe = extra.aufrufe ?? video.aufrufe;
+      if (extra.sprache) video.sprache = extra.sprache;
+      if (extra.sprachen?.length) {
+        video.sprachen = [...new Set([...(video.sprachen || []), ...extra.sprachen])];
+      }
       video.veroeffentlicht =
         normalizeDetailsDate(extra.veroeffentlicht) ||
         normalizeDetailsDate(parseRelativeDate(video.publishedText));

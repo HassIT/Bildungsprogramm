@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS youtube_channels (
     kanal_url           VARCHAR(500)  NOT NULL,
     kanal_banner        VARCHAR(500)  NULL,
     kanal_beschreibung  TEXT          NULL,
+    sprache             VARCHAR(10)   NOT NULL DEFAULT 'de',
     status              ENUM('pending', 'importing', 'analysing', 'done', 'failed')
                                   NOT NULL DEFAULT 'pending',
     fortschritt         TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '0–100 %',
@@ -34,7 +35,8 @@ CREATE TABLE IF NOT EXISTS youtube_channels (
     PRIMARY KEY (id),
     UNIQUE KEY uq_yt_channels_kanal_id (kanal_id),
     INDEX idx_yt_channels_status (status),
-    INDEX idx_yt_channels_name (kanal_name)
+    INDEX idx_yt_channels_name (kanal_name),
+    INDEX idx_yt_channels_sprache (sprache)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
@@ -52,6 +54,7 @@ CREATE TABLE IF NOT EXISTS youtube_channel_videos (
     thumbnail_url       VARCHAR(500)  NULL,
     url                 VARCHAR(500)  NOT NULL,
     sprache             VARCHAR(10)   NOT NULL DEFAULT 'de',
+    sprachen            VARCHAR(255)  NOT NULL DEFAULT '' COMMENT 'Kommagetrennte Sprachen inkl. Übersetzungsmöglichkeiten',
     empfohlenes_mindestalter TINYINT UNSIGNED NULL COMMENT 'Empfohlenes Mindestalter in Jahren',
     aufrufe             INT UNSIGNED  NULL,
     veroeffentlicht     DATETIME      NULL,

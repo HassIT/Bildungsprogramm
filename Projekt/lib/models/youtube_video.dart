@@ -13,6 +13,7 @@ class YoutubeVideo {
     this.thumbnailUrl,
     this.url = '',
     this.sprache = 'de',
+    this.sprachen = const ['de'],
     this.schwierigkeit,
     this.aufrufe,
     this.veroeffentlicht,
@@ -30,12 +31,15 @@ class YoutubeVideo {
   final String? thumbnailUrl;
   final String url;
   final String sprache;
+  final List<String> sprachen;
   final String? schwierigkeit;
   final int? aufrufe;
   final DateTime? veroeffentlicht;
   final String? treeTitel;
 
   factory YoutubeVideo.fromJson(Map<String, dynamic> json) {
+    final sprache = readString(json['sprache'], 'de');
+    final parsedSprachen = readStringList(json['sprachen']);
     return YoutubeVideo(
       id: readInt(json['id']),
       treeId: readInt(json['treeId']),
@@ -47,7 +51,8 @@ class YoutubeVideo {
       dauer: readStringOrNull(json['dauer']),
       thumbnailUrl: readStringOrNull(json['thumbnailUrl']),
       url: readString(json['url']),
-      sprache: readString(json['sprache'], 'de'),
+      sprache: sprache,
+      sprachen: parsedSprachen.isEmpty ? [sprache] : parsedSprachen,
       schwierigkeit: readStringOrNull(json['schwierigkeit']),
       aufrufe: readIntOrNull(json['aufrufe']),
       veroeffentlicht: readDate(json['veroeffentlicht']),

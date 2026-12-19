@@ -40,3 +40,33 @@ bool contentMatchesAnyLanguage(String sprache, Iterable<String> languageCodes) {
   if (codes.isEmpty) return videoMatchesLanguage(sprache, 'de');
   return codes.any((code) => videoMatchesLanguage(sprache, code));
 }
+
+
+/// Prüft, ob ein Video direkt oder über eine Übersetzungssprache passt.
+bool videoMatchesLanguageList(
+  String sprache,
+  Iterable<String> sprachen,
+  String languageCode,
+) {
+  if (videoMatchesLanguage(sprache, languageCode)) return true;
+  return sprachen.any((code) => videoMatchesLanguage(code, languageCode));
+}
+
+/// Prüft, ob ein Video zu mindestens einer der Profilsprachen passt
+/// (inklusive der Sprachen, in die es übersetzt werden kann).
+bool contentMatchesAnyLanguageList(
+  String sprache,
+  Iterable<String> sprachen,
+  Iterable<String> languageCodes,
+) {
+  final codes = languageCodes
+      .map((code) => code.trim().toLowerCase())
+      .where((code) => code.isNotEmpty)
+      .toList(growable: false);
+  if (codes.isEmpty) {
+    return videoMatchesLanguageList(sprache, sprachen, 'de');
+  }
+  return codes.any(
+    (code) => videoMatchesLanguageList(sprache, sprachen, code),
+  );
+}

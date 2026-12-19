@@ -5,10 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../services/auth_provider.dart';
+import '../services/locale_provider.dart';
 import '../services/services.dart';
 import '../widgets/async_view.dart' show EmptyState;
 import '../l10n/l10n.dart';
 import '../widgets/language_selector.dart';
+import '../utils/video_language.dart';
 
 /// YouTube-Kanal Ansicht: Kanal importieren, Import-Status verfolgen,
 /// analysierte Videos ansehen.
@@ -25,6 +28,7 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
   List<YouTubeChannel> _channels = [];
   bool _loading = true;
   bool _submitting = false;
+  String _importLanguage = 'de';
   String? _error;
   Timer? _poller;
 
@@ -86,7 +90,9 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
 
     setState(() => _submitting = true);
     try {
-      await context.read<YouTubeChannelService>().importChannel(url);
+      await context
+          .read<YouTubeChannelService>()
+          .importChannel(url, sprache: _importLanguage);
       _urlController.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -108,6 +114,11 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final languages = context.watch<AuthProvider>().user?.verstandeneSprachen ??
+        const ['de'];
+    final visibleChannels = _channels
+        .where((channel) => contentMatchesAnyLanguage(channel.sprache, languages))
+        .toList(growable: false);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.navYouTubeChannel),
@@ -117,39 +128,76 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
             onPressed: () => _loadChannels(),
             icon: Icon(Icons.refresh),
           ),
-          const ContentLanguageSelector(compact: true),
         ],
       ),
       body: Column(
         children: [
-          // URL-Eingabe
+          // Import-Sprache und URL-Eingabe
           Padding(
             padding: EdgeInsets.all(16),
-            child: TextField(
-              controller: _urlController,
-              focusNode: _focusNode,
-              textInputAction: TextInputAction.go,
-              onSubmitted: (_) => _importChannel(),
-              decoration: InputDecoration(
-                hintText: l10n.t_youtube_kanal_url_oder_kanal_id_eingeben,
-                prefixIcon: Icon(Icons.video_library_outlined),
-                suffixIcon: Padding(
-                  padding: EdgeInsets.only(right: 8),
-                  child: FilledButton(
-                    onPressed: _submitting ? null : _importChannel,
-                    child: _submitting
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(l10n.t_import),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButtonFormField<String>(
+                  key: ValueKey('youtube-import-language-$_importLanguage'),
+                  initialValue: _importLanguage,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: l10n.youtube_importLanguageLabel,
+                    prefixIcon: Icon(Icons.translate),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  items: [
+                    for (final code in ContentLanguageProvider.supportedCodes)
+                      DropdownMenuItem<String>(
+                        value: code,
+                        child: Row(
+                          children: [
+                            LanguageFlag(code: code),
+                            SizedBox(width: 8),
+                            Text(LocaleProvider.languageNames[code] ?? code),
+                          ],
+                        ),
+                      ),
+                  ],
+                  onChanged: _submitting
+                      ? null
+                      : (value) {
+                          if (value != null) {
+                            setState(() => _importLanguage = value);
+                          }
+                        },
+                ),
+                SizedBox(height: 12),
+                TextField(
+                  controller: _urlController,
+                  focusNode: _focusNode,
+                  textInputAction: TextInputAction.go,
+                  onSubmitted: (_) => _importChannel(),
+                  decoration: InputDecoration(
+                    hintText: l10n.t_youtube_kanal_url_oder_kanal_id_eingeben,
+                    prefixIcon: Icon(Icons.video_library_outlined),
+                    suffixIcon: Padding(
+                      padding: EdgeInsets.only(right: 8),
+                      child: FilledButton(
+                        onPressed: _submitting ? null : _importChannel,
+                        child: _submitting
+                            ? SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Text(l10n.t_import),
+                      ),
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
+              ],
             ),
           ),
           if (_error != null)
@@ -172,7 +220,13 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
                         title: l10n.t_noch_keine_kanale_importiert,
                         message: l10n.t_gib_oben_eine_youtube_kanal_url_ein_um_zu_starten,
                       )
-                    : ListView(
+                    : visibleChannels.isEmpty
+                        ? EmptyState(
+                            icon: Icons.video_library_outlined,
+                            title: l10n.youtube_noChannelsInLanguage,
+                            message: l10n.youtube_noChannelsInLanguageMessage,
+                          )
+                        : ListView(
                         padding: EdgeInsets.all(16),
                         children: [
                           Container(
@@ -195,7 +249,7 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
                             ),
                           ),
                           SizedBox(height: 16),
-                          ..._channels.map((channel) => _ChannelCard(
+                          ...visibleChannels.map((channel) => _ChannelCard(
                             channel: channel,
                             onTap: () => context.push('/youtube-channel/${channel.id}'),
                           )),

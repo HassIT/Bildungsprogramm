@@ -1595,3 +1595,7 @@ HOMEPAGE: www.gantefoer.ch
 ------------
 #GrenzenDesWissens ist ein Wissensformat.', 'Grenzen des Wissens', '40:21', 'https://i.ytimg.com/vi/K-Q3__30Nug/hqdefault.jpg', 'https://www.youtube.com/watch?v=K-Q3__30Nug', 'de', 65727, '2026-03-13')
 ON DUPLICATE KEY UPDATE tree_id=VALUES(tree_id), titel=VALUES(titel), beschreibung=VALUES(beschreibung), kanal=VALUES(kanal), dauer=VALUES(dauer), thumbnail_url=VALUES(thumbnail_url), url=VALUES(url), sprache=VALUES(sprache), aufrufe=VALUES(aufrufe), veroeffentlicht=VALUES(veroeffentlicht);
+
+-- Wissensbereiche für ihre bestehende Sprache freischalten.
+INSERT IGNORE INTO joshua_tree_sprachen (tree_id, sprache)
+SELECT id, sprache FROM joshua_tree;

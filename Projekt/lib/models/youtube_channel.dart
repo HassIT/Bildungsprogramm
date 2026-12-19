@@ -9,6 +9,7 @@ class YouTubeChannel {
     required this.kanalUrl,
     this.kanalBanner,
     this.kanalBeschreibung,
+    this.sprache = 'de',
     this.status = 'pending',
     this.fortschritt = 0,
     this.nachricht,
@@ -24,6 +25,7 @@ class YouTubeChannel {
   final String kanalUrl;
   final String? kanalBanner;
   final String? kanalBeschreibung;
+  final String sprache;
   final String status;
   final int fortschritt;
   final String? nachricht;
@@ -45,6 +47,7 @@ class YouTubeChannel {
       kanalUrl: readString(json['kanalUrl']),
       kanalBanner: readStringOrNull(json['kanalBanner']),
       kanalBeschreibung: readStringOrNull(json['kanalBeschreibung']),
+      sprache: readString(json['sprache'], 'de'),
       status: readString(json['status'], 'pending'),
       fortschritt: readInt(json['fortschritt']),
       nachricht: readStringOrNull(json['nachricht']),
@@ -107,6 +110,7 @@ class YouTubeChannelVideo {
     this.aufrufe,
     this.veroeffentlicht,
     this.sprache = 'de',
+    this.sprachen = const ['de'],
     this.analyseStatus = 'pending',
     this.assignedTreeId,
     this.assignedTreeTitel,
@@ -128,6 +132,7 @@ class YouTubeChannelVideo {
   final int? aufrufe;
   final DateTime? veroeffentlicht;
   final String sprache;
+  final List<String> sprachen;
   final String analyseStatus;
   final int? assignedTreeId;
   final String? assignedTreeTitel;
@@ -146,6 +151,8 @@ class YouTubeChannelVideo {
       konfidenz == null ? null : (konfidenz! * 100).round();
 
   factory YouTubeChannelVideo.fromJson(Map<String, dynamic> json) {
+    final sprache = readString(json['sprache'], 'de');
+    final parsedSprachen = readStringList(json['sprachen']);
     return YouTubeChannelVideo(
       id: readInt(json['id']),
       videoId: readString(json['videoId']),
@@ -157,7 +164,8 @@ class YouTubeChannelVideo {
       url: readString(json['url']),
       aufrufe: readIntOrNull(json['aufrufe']),
       veroeffentlicht: readDate(json['veroeffentlicht']),
-      sprache: readString(json['sprache'], 'de'),
+      sprache: sprache,
+      sprachen: parsedSprachen.isEmpty ? [sprache] : parsedSprachen,
       analyseStatus: readString(json['analyseStatus'], 'pending'),
       assignedTreeId: readIntOrNull(json['assignedTreeId']),
       assignedTreeTitel: readStringOrNull(json['assignedTreeTitel']),

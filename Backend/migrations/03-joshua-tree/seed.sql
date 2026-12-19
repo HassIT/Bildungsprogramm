@@ -102,3 +102,7 @@ INSERT IGNORE INTO community_notes (note_id, tree_id, autor, erstellt_am, katego
 ('CN03', 23, 'SQL_Ninja',     '2026-12-04', 'korrektur',    'Im Code-Beispiel für PostgreSQL fehlt bei WITH RECURSIVE ein Komma in Zeile 14.', FALSE),
 ('CN04', 33, 'Meister_Holz',  '2026-12-06', 'pruefhinweis', 'Bemaßung der Zinken auf Seite 2 des PDFs ist korrekt, aber die Angabe zur Holzfeuchte (8–10 %) sollte noch ergänzt werden.', TRUE),
 ('CN05', 36, 'SchweissProfi', '2026-12-07', 'ergaenzung',   'Für Dünnbleche unter 1,5 mm empfiehlt sich ergänzend der Hinweis auf das Impulsschweißen.', FALSE);
+
+-- Wissensbereiche für ihre bestehende Sprache freischalten.
+INSERT IGNORE INTO joshua_tree_sprachen (tree_id, sprache)
+SELECT id, sprache FROM joshua_tree;

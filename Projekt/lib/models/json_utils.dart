@@ -51,6 +51,19 @@ Map<String, dynamic> asMap(dynamic value) {
   return const {};
 }
 
+/// Liest eine Sprachliste aus einem JSON-Array oder einer kommagetrennten Liste.
+List<String> readStringList(dynamic value) {
+  final raw = value is List
+      ? value
+      : (value is String ? value.split(',') : const []);
+  final result = <String>[];
+  for (final entry in raw) {
+    final code = entry.toString().trim().toLowerCase();
+    if (code.isNotEmpty && !result.contains(code)) result.add(code);
+  }
+  return result;
+}
+
 List<Map<String, dynamic>> asMapList(dynamic value) {
   if (value is! List) return const [];
   return value.map(asMap).toList(growable: false);

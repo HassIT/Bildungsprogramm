@@ -204,6 +204,7 @@ function buildClassifyPrompt(videos, nodes, channelName) {
     '- Verwende ausschließlich IDs aus der Liste oben. Erfinde keine IDs.',
     '- Passt kein Knoten gut, setze "treeId": null und schlage ein neues Unterthema vor.',
     '- "konfidenz" ist eine Zahl zwischen 0 und 1.',
+    '- Videos können in Deutsch, Englisch, Spanisch, Polnisch oder Französisch sein; ordne sie inhaltlich unabhängig von der Sprache zu.',
     '- Antworte ausschließlich mit einem JSON-Array, ohne Erklärtext davor oder danach.',
     '',
     'Format:',

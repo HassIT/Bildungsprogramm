@@ -1513,5 +1513,8 @@
   "tree_noneInLanguageMessage": "Brak tu wpisów w językach zapisanych w Twoim profilu. Dostosuj rozumiane języki w profilu.",
   "profile_understoodLanguagesTitle": "Języki, które rozumiem",
   "profile_understoodLanguagesHint": "Wielokrotny wybór niezależny od języka aplikacji. Używane do późniejszych wyszukiwań w drzewie wiedzy.",
-  "profile_understoodLanguagesRequired": "Wybierz co najmniej jeden język."
+  "profile_understoodLanguagesRequired": "Wybierz co najmniej jeden język.",
+  "youtube_importLanguageLabel": "Język importu",
+  "youtube_noChannelsInLanguage": "Brak kanałów zaimportowanych w Twoich językach",
+  "youtube_noChannelsInLanguageMessage": "W językach zapisanych w Twoim profilu nie zaimportowano żadnych kanałów. Dostosuj rozumiane języki w profilu."
 }

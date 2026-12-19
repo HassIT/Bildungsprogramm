@@ -76,8 +76,8 @@ class _HomeViewState extends State<HomeView> {
               context.watch<AuthProvider>().user?.verstandeneSprachen ??
                   const ['de'];
           final roots = data.roots
-              .where((node) =>
-                  contentMatchesAnyLanguage(node.sprache, languages))
+              .where((node) => contentMatchesAnyLanguageList(
+                  node.sprache, node.sprachen, languages))
               .toList(growable: false);
           return ListView(
           padding: const EdgeInsets.only(bottom: 32),

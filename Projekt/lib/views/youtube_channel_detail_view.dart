@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../services/auth_provider.dart';
 import '../services/services.dart';
 import '../widgets/async_view.dart' show EmptyState;
 import '../widgets/youtube_embed.dart';
@@ -95,7 +96,6 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
             onPressed: () => _loadDetail(),
             icon: Icon(Icons.refresh),
           ),
-          const ContentLanguageSelector(compact: true),
         ],
       ),
       body: _loading
@@ -121,11 +121,11 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
 
   Widget _buildBody(ThemeData theme) {
     final channel = _detail!.channel;
-    final languageCode =
-        context.watch<ContentLanguageProvider>().languageCode;
+    final languages = context.watch<AuthProvider>().user?.verstandeneSprachen ??
+        const ['de'];
     final videos = _detail!.videos
-        .where((video) =>
-            videoMatchesLanguage(video.sprache, languageCode))
+        .where((video) => contentMatchesAnyLanguageList(
+            video.sprache, video.sprachen, languages))
         .toList(growable: false);
     final assigned = videos.where((video) => video.isAssigned).length;
     final review = videos.where((video) => video.isReview).length;
@@ -415,6 +415,17 @@ class _VideoTileState extends State<_VideoTile> {
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
+                        if (video.sprachen.isNotEmpty) ...[
+                          SizedBox(height: 4),
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: [
+                              for (final code in video.sprachen)
+                                LanguageFlag(code: code, width: 18),
+                            ],
+                          ),
+                        ],
                         SizedBox(height: 8),
                         _assignmentChip(context, video),
                       ],

@@ -86,7 +86,8 @@ class _TreeDetailViewState extends State<TreeDetailView> {
         future: _future,
         onRetry: _reload,
         builder: (context, node) {
-          if (!contentMatchesAnyLanguage(node.sprache, languages)) {
+          if (!contentMatchesAnyLanguageList(
+              node.sprache, node.sprachen, languages)) {
             return EmptyState(
               icon: Icons.account_tree_outlined,
               title: l10n.tree_noneInLanguage,
@@ -94,25 +95,29 @@ class _TreeDetailViewState extends State<TreeDetailView> {
             );
           }
           final understood = _understoodOverride ?? node.understood;
+          final ancestors = node.ancestors
+              .where((ancestor) => contentMatchesAnyLanguageList(
+                  'de', ancestor.sprachen, languages))
+              .toList(growable: false);
           final children = node.children
-              .where((child) =>
-                  contentMatchesAnyLanguage(child.sprache, languages))
+              .where((child) => contentMatchesAnyLanguageList(
+                  child.sprache, child.sprachen, languages))
               .toList(growable: false);
           final videos = node.videos
-              .where((video) =>
-                  contentMatchesAnyLanguage(video.sprache, languages))
+              .where((video) => contentMatchesAnyLanguageList(
+                  video.sprache, video.sprachen, languages))
               .toList(growable: false);
           return ListView(
           padding: EdgeInsets.only(bottom: 32),
           children: [
-            if (node.ancestors.isNotEmpty)
+            if (ancestors.isNotEmpty)
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    for (final ancestor in node.ancestors)
+                    for (final ancestor in ancestors)
                       ActionChip(
                         label: Text(ancestor.titel),
                         onPressed: () => context.push('/tree/${ancestor.id}'),

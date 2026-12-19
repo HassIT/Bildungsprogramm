@@ -2,10 +2,19 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const ai = require('../src/ai');
 const youtube = require('../src/youtube');
-const { fachFor, fachForVideo, ruleAssignment, empfohlenesMindestalterFor } = require('../src/youtube_import');
+const {
+  fachFor,
+  fachForVideo,
+  ruleAssignment,
+  empfohlenesMindestalterFor,
+  FACHA_BEGRIFFE,
+  DIALOG_LANGUAGE_CODES,
+} = require('../src/youtube_import');
 
 test('extractJson liest JSON aus Markdown-Blöcken', () => {
   const value = ai.extractJson('```json\n[{"nr":1,"treeId":62}]\n```');
@@ -199,4 +208,63 @@ test('empfohlenes Mindestalter wird je Fach abgeleitet', () => {
   assert.equal(empfohlenesMindestalterFor('Sport & Fitness'), 14);
   assert.equal(empfohlenesMindestalterFor('Medizin & Gesundheit'), 14);
   assert.equal(empfohlenesMindestalterFor('Physik'), 10);
+});
+
+
+test('Schnellzuordnung erkennt englische, spanische, polnische und französische Titel', () => {
+  assert.equal(
+    fachForVideo({
+      titel: 'Quantum Physics: Relativity and Gravitational Waves Explained',
+      beschreibung: 'Particles, spacetime and the Higgs field.',
+    }),
+    'Physik',
+  );
+  assert.equal(
+    fachForVideo({
+      titel: 'La fotosíntesis y la evolución de las células',
+      beschreibung: 'Genética y proteínas en el ecosistema.',
+    }),
+    'Biologie',
+  );
+  assert.equal(
+    fachForVideo({
+      titel: 'Trening siłowy i rozciąganie – całe ciało',
+      beschreibung: 'Rozciąganie i kondycja.',
+    }),
+    'Sport',
+  );
+  assert.equal(
+    fachForVideo({
+      titel: 'Recette facile : gâteau au chocolat',
+      beschreibung: 'Ingrédients, cuisson et pâtisserie.',
+    }),
+    'Ernährung',
+  );
+});
+
+test('Jede Dialogsprache ist in der YouTube-Schnellzuordnung hinterlegt', () => {
+  // Neue Dialogsprache = neue ARB-Datei in Projekt/lib/l10n/app_<code>.arb.
+  // Dieser Test schlägt fehl, bis die Sprache in DIALOG_LANGUAGE_CODES und
+  // FACHA_BEGRIFFE (Keywords je Fach) ergänzt wurde.
+  const arbDir = path.resolve(__dirname, '../../../Projekt/lib/l10n');
+  const arbLanguages = fs
+    .readdirSync(arbDir)
+    .map((file) => file.match(/^app_([a-z]{2,3})\.arb$/)?.[1])
+    .filter(Boolean)
+    .sort();
+
+  assert.deepEqual(
+    [...DIALOG_LANGUAGE_CODES].sort(),
+    arbLanguages,
+    'DIALOG_LANGUAGE_CODES muss mit den ARB-Dialogsprachen übereinstimmen.',
+  );
+
+  for (const entry of FACHA_BEGRIFFE) {
+    for (const code of arbLanguages) {
+      assert.ok(
+        Array.isArray(entry.keywords?.[code]) && entry.keywords[code].length > 0,
+        `Fach "${entry.fach}" hat keine Keywords für Dialogsprache "${code}".`,
+      );
+    }
+  }
 });

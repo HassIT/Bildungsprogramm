@@ -58,3 +58,7 @@ WHERE v.empfohlenes_mindestalter IS NULL;
 UPDATE youtube_videos
 SET empfohlenes_mindestalter = 10
 WHERE empfohlenes_mindestalter IS NULL;
+
+-- Wissensbereiche für ihre bestehende Sprache freischalten.
+INSERT IGNORE INTO joshua_tree_sprachen (tree_id, sprache)
+SELECT id, sprache FROM joshua_tree;

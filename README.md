@@ -217,6 +217,34 @@ Die eigentliche Flutter-App befindet sich im Unterverzeichnis `Projekt/`.
 Die App erwartet die API standardmäßig unter `http://localhost:8000` (Web/Desktop) bzw.
 `http://10.0.2.2:8000` (Android-Emulator).
 
+### Lokalisierung & neue Dialogsprache
+
+Die App unterstützt die Dialogsprachen Deutsch (`de`), Englisch (`en`), Spanisch (`es`),
+Polnisch (`pl`) und Französisch (`fr`). Die Texte liegen als ARB-Dateien unter
+`Projekt/lib/l10n/app_<code>.arb`; die zentrale Sprachliste im Backend ist
+`Backend/api/src/languages.js` (`DIALOG_LANGUAGE_CODES`).
+
+**Wichtig – YouTube-Schnellzuordnung:** Die regelbasierte Schnellzuordnung von
+YouTube-Beiträgen (`FACHA_BEGRIFFE` in `Backend/api/src/youtube_import.js`) ist
+mehrsprachig aufgebaut. Jedes Fach besitzt Keyword-Listen für **alle** Dialogsprachen
+(`keywords: { de: [...], en: [...], es: [...], pl: [...], fr: [...] }`), sodass Titel und
+Beschreibungen unabhängig von der Sprache erkannt und demselben Wissensbereich zugeordnet
+werden.
+
+**Regel beim Aufnehmen einer neuen Dialogsprache:** Wird eine neue Dialogsprache
+aufgenommen, muss sie automatisch mit in die YouTube-Schnellzuordnung aufgenommen werden.
+Dazu sind folgende Schritte nötig (der Test `Backend/api/test/youtube.test.js` erzwingt
+die Vollständigkeit und schlägt sonst fehl):
+
+1. ARB-Datei `Projekt/lib/l10n/app_<code>.arb` anlegen und in Flutter ergänzen
+   (`LocaleProvider`, `ContentLanguageProvider`, `lib/l10n/l10n.dart`).
+2. Den Sprachcode in `Backend/api/src/languages.js` (`DIALOG_LANGUAGE_CODES`) aufnehmen.
+3. In `Backend/api/src/youtube_import.js` bei **jedem** Eintrag in `FACHA_BEGRIFFE`
+   die Keyword-Liste für den neuen Sprachcode unter `keywords.<code>` ergänzen.
+4. `Backend/api/test/youtube.test.js` ausführen: Der Test vergleicht die ARB-Sprachen
+   automatisch mit `DIALOG_LANGUAGE_CODES` und prüft, dass jedes Fach für jede
+   Dialogsprache Keywords besitzt.
+
 ### App-README
 
 Siehe auch: [Projekt/README.md](Projekt/README.md)

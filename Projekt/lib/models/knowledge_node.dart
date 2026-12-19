@@ -3,17 +3,25 @@ import 'json_utils.dart';
 import 'youtube_video.dart';
 
 class TreePathItem {
-  const TreePathItem({required this.id, required this.titel, this.detailgrad = 0});
+  const TreePathItem({
+    required this.id,
+    required this.titel,
+    this.detailgrad = 0,
+    this.sprachen = const ['de'],
+  });
 
   final int id;
   final String titel;
   final int detailgrad;
+  final List<String> sprachen;
 
   factory TreePathItem.fromJson(Map<String, dynamic> json) {
+    final parsed = readStringList(json['sprachen']);
     return TreePathItem(
       id: readInt(json['id']),
       titel: readString(json['titel']),
       detailgrad: readInt(json['detailgrad']),
+      sprachen: parsed.isEmpty ? const ['de'] : parsed,
     );
   }
 }
@@ -26,6 +34,7 @@ class KnowledgeNode {
     this.detailgrad = 0,
     this.status = 'angelegt',
     this.sprache = 'de',
+    this.sprachen = const ['de'],
     this.beschreibung,
     this.schwierigkeit,
     this.lernzeitMin,
@@ -49,6 +58,7 @@ class KnowledgeNode {
   final int detailgrad;
   final String status;
   final String sprache;
+  final List<String> sprachen;
   final String? beschreibung;
   final String? schwierigkeit;
   final int? lernzeitMin;
@@ -69,13 +79,16 @@ class KnowledgeNode {
   bool get hasChildren => childCount > 0 || children.isNotEmpty;
 
   factory KnowledgeNode.fromJson(Map<String, dynamic> json) {
+    final sprache = readString(json['sprache'], 'de');
+    final parsedSprachen = readStringList(json['sprachen']);
     return KnowledgeNode(
       id: readInt(json['id']),
       titel: readString(json['titel']),
       parentId: readIntOrNull(json['parentId']),
       detailgrad: readInt(json['detailgrad']),
       status: readString(json['status'], 'angelegt'),
-      sprache: readString(json['sprache'], 'de'),
+      sprache: sprache,
+      sprachen: parsedSprachen.isEmpty ? [sprache] : parsedSprachen,
       beschreibung: readStringOrNull(json['beschreibung']),
       schwierigkeit: readStringOrNull(json['schwierigkeit']),
       lernzeitMin: readIntOrNull(json['lernzeitMin']),

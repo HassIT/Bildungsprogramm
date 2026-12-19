@@ -10,6 +10,9 @@ const router = express.Router();
 const baseSelect = `
   SELECT
     t.id, t.parent_id AS parentId, t.detailgrad, t.status, t.sprache,
+    (SELECT GROUP_CONCAT(s.sprache ORDER BY s.sprache)
+       FROM joshua_tree_sprachen s
+      WHERE s.tree_id = t.id) AS sprachen,
     t.titel, t.beschreibung, t.schwierigkeit,
     t.lernzeit_min AS lernzeitMin,
     t.voraussetzung_id AS voraussetzungId,
@@ -32,7 +35,7 @@ function parseTreeId(value) {
 async function loadVideos(treeId) {
   return db.query(
     `SELECT id, tree_id AS treeId, video_id AS videoId, titel, beschreibung,
-            kanal, dauer, thumbnail_url AS thumbnailUrl, url, sprache,
+            kanal, dauer, thumbnail_url AS thumbnailUrl, url, sprache, sprachen,
             schwierigkeit, aufrufe, veroeffentlicht
      FROM youtube_videos
      WHERE tree_id = ?
@@ -75,7 +78,16 @@ router.get('/', asyncHandler(async (req, res) => {
     if (!/^[a-z]{2}(?:-[a-z]{2})?$/.test(sprache) || sprache.length > 10) {
       throw new HttpError(400, 'validation_error', 'sprache muss ein gültiger Sprachcode sein (z. B. de, en, es, pl, fr).');
     }
-    filters.push({ sql: 't.sprache = ?', value: sprache });
+    filters.push({
+      sql: `(EXISTS (
+               SELECT 1 FROM joshua_tree_sprachen s
+               WHERE s.tree_id = t.id AND s.sprache = ?
+             )
+             OR (NOT EXISTS (
+               SELECT 1 FROM joshua_tree_sprachen s2 WHERE s2.tree_id = t.id
+             ) AND t.sprache = ?))`,
+      value: [sprache, sprache],
+    });
   }
   if (req.query.detailgrad !== undefined) {
     filters.push({
@@ -132,7 +144,11 @@ router.get('/:id', asyncHandler(async (req, res) => {
          FROM joshua_tree p
          JOIN ancestors a ON p.id = a.parent_id
        )
-       SELECT id, titel, detailgrad FROM ancestors ORDER BY detailgrad ASC, id ASC`,
+       SELECT a.id, a.titel, a.detailgrad,
+              (SELECT GROUP_CONCAT(s.sprache ORDER BY s.sprache)
+                 FROM joshua_tree_sprachen s
+                WHERE s.tree_id = a.id) AS sprachen
+       FROM ancestors a ORDER BY a.detailgrad ASC, a.id ASC`,
       [node.parentId || id],
     ),
     node.mimeId

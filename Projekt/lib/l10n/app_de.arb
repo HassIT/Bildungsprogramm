@@ -1576,5 +1576,8 @@
   "tree_noneInLanguageMessage": "In den in deinem Profil hinterlegten Sprachen gibt es hier keine Einträge. Passe deine verstandenen Sprachen im Profil an.",
   "profile_understoodLanguagesTitle": "Sprachen, die ich verstehe",
   "profile_understoodLanguagesHint": "Mehrfachauswahl unabhängig von der App-Sprache. Wird für spätere Suchen im Wissensbaum verwendet.",
-  "profile_understoodLanguagesRequired": "Bitte mindestens eine Sprache auswählen."
+  "profile_understoodLanguagesRequired": "Bitte mindestens eine Sprache auswählen.",
+  "youtube_importLanguageLabel": "Sprache des Imports",
+  "youtube_noChannelsInLanguage": "Keine Kanäle in deinen Sprachen importiert",
+  "youtube_noChannelsInLanguageMessage": "In den in deinem Profil hinterlegten Sprachen wurden keine Kanäle importiert. Passe deine verstandenen Sprachen im Profil an."
 }

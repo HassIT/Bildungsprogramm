@@ -9,7 +9,7 @@ const router = express.Router();
 const baseSelect = `
   SELECT
     id, tree_id AS treeId, video_id AS videoId, titel, beschreibung,
-    kanal, dauer, thumbnail_url AS thumbnailUrl, url, sprache, schwierigkeit,
+    kanal, dauer, thumbnail_url AS thumbnailUrl, url, sprache, sprachen, schwierigkeit,
     aufrufe, veroeffentlicht
   FROM youtube_videos
 `;
@@ -20,7 +20,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
     `SELECT
        v.id, v.tree_id AS treeId, v.video_id AS videoId, v.titel, v.beschreibung,
        v.transkript, v.kanal, v.dauer, v.thumbnail_url AS thumbnailUrl,
-       v.url, v.sprache, v.schwierigkeit, v.aufrufe, v.veroeffentlicht,
+       v.url, v.sprache, v.sprachen, v.schwierigkeit, v.aufrufe, v.veroeffentlicht,
        t.titel AS treeTitel
      FROM youtube_videos v
      JOIN joshua_tree t ON t.id = v.tree_id
@@ -45,7 +45,12 @@ router.get('/', asyncHandler(async (req, res) => {
         ? intParam(req.query.treeId, 0, { min: 1 })
         : undefined,
     },
-    { sql: 'sprache = ?', value: req.query.sprache },
+    {
+      sql: '(sprache = ? OR FIND_IN_SET(?, sprachen) > 0)',
+      value: req.query.sprache
+        ? [req.query.sprache, req.query.sprache]
+        : undefined,
+    },
     { sql: 'kanal = ?', value: req.query.kanal },
     {
       sql: '(titel LIKE ? OR beschreibung LIKE ?)',

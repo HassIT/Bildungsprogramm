@@ -1513,5 +1513,8 @@
   "tree_noneInLanguageMessage": "There are no entries here in the languages saved in your profile. Adjust your understood languages in your profile.",
   "profile_understoodLanguagesTitle": "Languages I understand",
   "profile_understoodLanguagesHint": "Multiple selection independent of the app language. Used for later searches in the knowledge tree.",
-  "profile_understoodLanguagesRequired": "Please select at least one language."
+  "profile_understoodLanguagesRequired": "Please select at least one language.",
+  "youtube_importLanguageLabel": "Import language",
+  "youtube_noChannelsInLanguage": "No channels imported in your languages",
+  "youtube_noChannelsInLanguageMessage": "No channels have been imported in the languages saved in your profile. Adjust your understood languages in your profile."
 }

@@ -1513,5 +1513,8 @@
   "tree_noneInLanguageMessage": "Aucune entrée ici dans les langues enregistrées dans votre profil. Modifiez vos langues comprises dans le profil.",
   "profile_understoodLanguagesTitle": "Langues que je comprends",
   "profile_understoodLanguagesHint": "Sélection multiple indépendante de la langue de l’application. Utilisée pour les recherches ultérieures dans l’arbre des connaissances.",
-  "profile_understoodLanguagesRequired": "Veuillez sélectionner au moins une langue."
+  "profile_understoodLanguagesRequired": "Veuillez sélectionner au moins une langue.",
+  "youtube_importLanguageLabel": "Langue de l’import",
+  "youtube_noChannelsInLanguage": "Aucune chaîne importée dans vos langues",
+  "youtube_noChannelsInLanguageMessage": "Aucune chaîne n’a été importée dans les langues enregistrées dans votre profil. Modifiez vos langues comprises dans le profil."
 }
