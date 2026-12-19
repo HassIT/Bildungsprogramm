@@ -30,7 +30,9 @@ class _PersonsViewState extends State<PersonsView> {
   }
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override
@@ -78,7 +80,9 @@ class _PersonsViewState extends State<PersonsView> {
                       label: Text(entry.value),
                       selected: _role == entry.key,
                       onSelected: (_) {
-                        setState(() => _role = entry.key);
+                        setState(() {
+      _role = entry.key;
+    });
                         _reload();
                       },
                     ),

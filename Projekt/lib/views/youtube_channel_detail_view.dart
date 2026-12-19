@@ -12,6 +12,7 @@ import '../widgets/youtube_embed.dart';
 import '../l10n/l10n.dart';
 import '../utils/video_language.dart';
 import '../widgets/language_selector.dart';
+import '../widgets/import_language_dialog.dart';
 
 /// Detailansicht eines importierten YouTube-Kanals mit den Videos.
 class YouTubeChannelDetail extends StatefulWidget {
@@ -26,6 +27,7 @@ class YouTubeChannelDetail extends StatefulWidget {
 class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
   YouTubeChannelDetailData? _detail;
   bool _loading = true;
+  bool _deleting = false;
   String? _error;
   Timer? _poller;
 
@@ -69,6 +71,84 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
     }
   }
 
+  Future<void> _changeLanguage() async {
+    final channel = _detail?.channel;
+    if (channel == null) return;
+    final language = await showImportLanguageDialog(
+      context,
+      currentLanguage: channel.sprache,
+    );
+    if (language == null || language == channel.sprache || !mounted) return;
+
+    try {
+      final updated = await context
+          .read<YouTubeChannelService>()
+          .updateChannelLanguage(channel.id, language);
+      if (!mounted) return;
+      setState(() {
+        _detail = YouTubeChannelDetailData(
+          channel: updated,
+          videos: _detail!.videos,
+        );
+      });
+      await _loadDetail(silent: true);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.youtube_languageUpdated)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.youtube_languageUpdateFailed('$e'))),
+      );
+    }
+  }
+
+  Future<void> _deleteChannel() async {
+    final channel = _detail?.channel;
+    if (channel == null || _deleting) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.confirmDeleteTitle),
+        content: Text(l10n.confirmDeleteMessage(channel.kanalName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deleting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<YouTubeChannelService>().deleteChannel(channel.id);
+      _poller?.cancel();
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.youtube_deleteSuccess)),
+      );
+      context.pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _deleting = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.youtube_deleteFailed('$e'))),
+      );
+    }
+  }
+
   void _schedulePolling(YouTubeChannel channel) {
     _poller?.cancel();
     if (channel.isDone || channel.isFailed) return;
@@ -91,6 +171,27 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
           onPressed: () => context.pop(),
         ),
         actions: [
+          if (_detail?.channel.canEdit == true)
+            IconButton(
+              tooltip: l10n.youtube_changeLanguage,
+              onPressed: _deleting ? null : _changeLanguage,
+              icon: Icon(Icons.translate),
+            ),
+          if (_detail?.channel.canDelete == true)
+            IconButton(
+              tooltip: l10n.youtube_deleteChannel,
+              onPressed: _deleting ? null : _deleteChannel,
+              icon: _deleting
+                  ? SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      Icons.close,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+            ),
           IconButton(
             tooltip: l10n.refresh,
             onPressed: () => _loadDetail(),

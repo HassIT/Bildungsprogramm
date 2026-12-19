@@ -42,7 +42,9 @@ class _DocumentPreviewDialogState extends State<_DocumentPreviewDialog> {
       .fetchDocumentPreview(widget.eventId, widget.document.id);
 
   void _retry() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override

@@ -27,7 +27,9 @@ class _GroupsViewState extends State<GroupsView> {
   Future<List<LearningGroup>> _load() => context.read<GroupService>().fetchGroups();
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   Future<void> _createGroup() async {
@@ -247,7 +249,9 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
       context.read<GroupService>().fetchGroup(widget.groupId);
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   Future<void> _addMember() async {
@@ -267,7 +271,9 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
       if (!mounted) return;
       _memberInput.clear();
       _changed = true;
-      setState(() => _busy = false);
+      setState(() {
+      _busy = false;
+    });
       _reload();
     } catch (e) {
       if (!mounted) return;
@@ -287,7 +293,9 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
     try {
       await context.read<GroupService>().removeMember(widget.groupId, member.userId);
       if (!mounted) return;
-      setState(() => _busy = false);
+      setState(() {
+      _busy = false;
+    });
       _changed = true;
       _reload();
     } catch (e) {
@@ -319,7 +327,9 @@ class _GroupDetailDialogState extends State<_GroupDetailDialog> {
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = l10n.t_loschen_fehlgeschlagen('${e}'));
+      setState(() {
+      _error = l10n.t_loschen_fehlgeschlagen('${e}');
+    });
     }
   }
 

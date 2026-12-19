@@ -30,7 +30,9 @@ class _CourseDetailViewState extends State<CourseDetailView> {
   Future<Course> _load() => context.read<CourseService>().fetchCourse(widget.courseId);
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override
@@ -296,7 +298,9 @@ class _CourseBookingCardState extends State<_CourseBookingCard> {
   bool _busy = false;
 
   Future<void> _toggle() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+    });
     final service = context.read<BookingService>();
     final course = widget.course;
     try {
@@ -321,7 +325,9 @@ class _CourseBookingCardState extends State<_CourseBookingCard> {
             .showSnackBar(SnackBar(content: Text(l10n.t_buchung_fehlgeschlagen('${e}'))));
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() {
+      _busy = false;
+    });
     }
   }
 
@@ -428,7 +434,9 @@ class _MaterialTileState extends State<_MaterialTile> {
 
   void _toggle() {
     if (_expanded) {
-      setState(() => _expanded = false);
+      setState(() {
+      _expanded = false;
+    });
       return;
     }
     if (!material.hasContent) {

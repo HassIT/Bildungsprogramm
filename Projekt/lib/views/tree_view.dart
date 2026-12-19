@@ -47,7 +47,9 @@ class _TreeViewState extends State<TreeView> {
   }
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override

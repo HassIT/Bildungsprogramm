@@ -60,6 +60,7 @@ MIGRATIONS=(
     "27-verstandene-sprachen/schema.sql"
     "28-youtube-sprachen/schema.sql"
     "29-wissensbaum-sprachen/schema.sql"
+    "30-youtube-created-by/schema.sql"
     "02-seed/seed.sql"
     "03-joshua-tree/seed.sql"
     "04-youtube/seed.sql"

@@ -53,7 +53,9 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
       context.read<ErklaervideoService>().fetchVideos();
 
   void _refreshVideos() {
-    setState(() => _videosFuture = _loadVideos());
+    setState(() {
+      _videosFuture = _loadVideos();
+    });
   }
 
   void _showError(String message) {
@@ -75,7 +77,9 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
     try {
       final file = await pickVideo();
       if (!mounted || file == null) return;
-      setState(() => _video = file);
+      setState(() {
+      _video = file;
+    });
     } catch (error) {
       _showError(l10n.t_video_konnte_nicht_ausgewahlt_werden('${error}'));
     }
@@ -95,7 +99,9 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
       return;
     }
 
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+    });
     try {
       final task = await context.read<ErklaervideoService>().create(
             prompt: prompt,
@@ -112,7 +118,9 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
       _startPolling();
     } catch (error) {
       if (!mounted) return;
-      setState(() => _submitting = false);
+      setState(() {
+      _submitting = false;
+    });
       _showError(l10n.t_auftrag_konnte_nicht_angelegt_werden('${error}'));
     }
   }
@@ -128,7 +136,9 @@ class _ErklaervideoViewState extends State<ErklaervideoView> {
     try {
       final updated = await context.read<ErklaervideoService>().fetchTask(task.id);
       if (!mounted) return;
-      setState(() => _task = updated);
+      setState(() {
+      _task = updated;
+    });
       if (updated.isDone) {
         _pollTimer?.cancel();
         _pollTimer = null;

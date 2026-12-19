@@ -12,6 +12,7 @@ const {
   fachForVideo,
   ruleAssignment,
   empfohlenesMindestalterFor,
+  normalizeText,
   FACHA_BEGRIFFE,
   DIALOG_LANGUAGE_CODES,
 } = require('../src/youtube_import');
@@ -267,4 +268,65 @@ test('Jede Dialogsprache ist in der YouTube-Schnellzuordnung hinterlegt', () => 
       );
     }
   }
+});
+
+
+test('normalizeText entfernt Diakritika und Sonderbuchstaben', () => {
+  assert.equal(normalizeText('Física Matemáticas'), 'fisica matematicas');
+  assert.equal(normalizeText('Français — Économie'), 'francais — economie');
+  assert.equal(normalizeText('Zażółć gęślą jaźń'), 'zazolc gesla jazn');
+  assert.equal(normalizeText('Straße & Öl'), 'strasse & ol');
+  assert.equal(normalizeText(null), '');
+});
+
+test('Schnellzuordnung erkennt weitere Themen in allen Sprachen', () => {
+  const cases = [
+    ['Historia de la Segunda Guerra Mundial', 'Geschichte'],
+    ['Matematyka: całki i pochodne', 'Mathematik'],
+    ['Philosophie : la conscience et la métaphysique', 'Philosophie'],
+    ['Medycyna: objawy i diagnoza choroby', 'Medizin'],
+    ['Astronomie : trou noir et galaxie', 'Astronomie'],
+    ['Bricolage : bougies et savon', 'Basteln'],
+    ['Menuiserie : outil et bois', 'Holz'],
+    ['Métal : soudure et acier', 'Metall'],
+    ['Informatyka: baza danych i algorytm', 'Informatik'],
+    ['Économie : inflation et marché', 'Wirtschaft'],
+    ['Klimat: zmiana klimatu i ocean', 'Klima'],
+    ['Chemistry: periodic table and acid', 'Chemie'],
+  ];
+  for (const [titel, expected] of cases) {
+    assert.equal(fachForVideo({ titel, beschreibung: '' }), expected, titel);
+  }
+});
+
+test('Themenkanäle werden auch in anderen Sprachen erkannt', () => {
+  assert.equal(fachForChannel('Cocina Fácil'), 'Ernährung');
+  assert.equal(fachForChannel('Math Antics'), 'Mathematik');
+  assert.equal(fachForChannel('Histoire Générale'), 'Geschichte');
+  assert.equal(fachForChannel('Kanał Sportowy'), 'Sport');
+  assert.equal(fachForChannel('Unbekannter Kanal'), null);
+});
+
+test('Regel-Zuordnung ignoriert Akzente und Groß-/Kleinschreibung', () => {
+  const nodes = [
+    { id: 1, parentId: null, titel: 'Wissenschaft', detailgrad: 0 },
+    { id: 10, parentId: 1, titel: 'Physik', detailgrad: 1 },
+  ];
+  const assignment = ruleAssignment(
+    { titel: 'ÉNERGIE ET RELATIVITÉ : PHYSIQUE QUANTIQUE', beschreibung: '' },
+    nodes,
+  );
+  assert.equal(assignment.treeId, 10);
+  assert.equal(assignment.fach, 'Physik');
+});
+
+test('Regel-Zuordnung liefert ohne Treffer keine Zuordnung', () => {
+  const assignment = ruleAssignment(
+    { titel: 'Ein völlig unbestimmtes Video ohne Thema', beschreibung: '' },
+    [{ id: 1, parentId: null, titel: 'Wissenschaft', detailgrad: 0 }],
+  );
+  assert.equal(assignment.treeId, null);
+  assert.equal(assignment.fach, null);
+  assert.equal(assignment.confidence, 0);
+  assert.equal(assignment.newTopic, null);
 });

@@ -1516,5 +1516,25 @@
   "profile_understoodLanguagesRequired": "Wybierz co najmniej jeden język.",
   "youtube_importLanguageLabel": "Język importu",
   "youtube_noChannelsInLanguage": "Brak kanałów zaimportowanych w Twoich językach",
-  "youtube_noChannelsInLanguageMessage": "W językach zapisanych w Twoim profilu nie zaimportowano żadnych kanałów. Dostosuj rozumiane języki w profilu."
+  "youtube_noChannelsInLanguageMessage": "W językach zapisanych w Twoim profilu nie zaimportowano żadnych kanałów. Dostosuj rozumiane języki w profilu.",
+  "youtube_deleteChannel": "Usuń import kanału",
+  "youtube_deleteSuccess": "Import kanału usunięty.",
+  "youtube_deleteFailed": "Nie udało się usunąć importu kanału: {arg0}",
+  "@youtube_deleteFailed": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "youtube_changeLanguage": "Zmień język importu",
+  "youtube_languageUpdated": "Język importu zmieniony.",
+  "youtube_languageUpdateFailed": "Nie udało się zmienić języka importu: {arg0}",
+  "@youtube_languageUpdateFailed": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  }
 }

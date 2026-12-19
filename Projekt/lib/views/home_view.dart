@@ -50,7 +50,9 @@ class _HomeViewState extends State<HomeView> {
   }
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override

@@ -97,7 +97,7 @@ class _TreeDetailViewState extends State<TreeDetailView> {
           final understood = _understoodOverride ?? node.understood;
           final ancestors = node.ancestors
               .where((ancestor) => contentMatchesAnyLanguageList(
-                  'de', ancestor.sprachen, languages))
+                  '', ancestor.sprachen, languages))
               .toList(growable: false);
           final children = node.children
               .where((child) => contentMatchesAnyLanguageList(

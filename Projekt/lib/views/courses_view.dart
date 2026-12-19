@@ -46,7 +46,9 @@ class _CoursesViewState extends State<CoursesView> {
   }
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override
@@ -105,7 +107,9 @@ class _CoursesViewState extends State<CoursesView> {
                   label: l10n.home_showAll,
                   selected: _status == null,
                   onSelected: () {
-                    setState(() => _status = null);
+                    setState(() {
+      _status = null;
+    });
                     _reload();
                   },
                 ),
@@ -118,7 +122,9 @@ class _CoursesViewState extends State<CoursesView> {
                     label: entry.value,
                     selected: _status == entry.key,
                     onSelected: () {
-                      setState(() => _status = entry.key);
+                      setState(() {
+      _status = entry.key;
+    });
                       _reload();
                     },
                   ),

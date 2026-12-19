@@ -40,7 +40,9 @@ class _EventsViewState extends State<EventsView> {
   }
 
   Future<void> _initLocation() async {
-    setState(() => _locating = true);
+    setState(() {
+      _locating = true;
+    });
     try {
       final saved = await Storage.getDefaultAddress();
       final useSaved = await Storage.useDefaultAddress();
@@ -81,7 +83,9 @@ class _EventsViewState extends State<EventsView> {
   }
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override
@@ -130,7 +134,9 @@ class _EventsViewState extends State<EventsView> {
                 ],
                 selected: {_upcomingOnly},
                 onSelectionChanged: (selection) {
-                  setState(() => _upcomingOnly = selection.first);
+                  setState(() {
+      _upcomingOnly = selection.first;
+    });
                   _reload();
                 },
               ),
@@ -243,7 +249,9 @@ class _EventsViewState extends State<EventsView> {
                   selected: _radiusKm == option,
                   onSelected: enabled
                       ? (_) {
-                          setState(() => _radiusKm = option);
+                          setState(() {
+      _radiusKm = option;
+    });
                           _reload();
                         }
                       : null,

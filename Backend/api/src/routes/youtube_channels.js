@@ -3,7 +3,9 @@
 const express = require('express');
 const { HttpError, asyncHandler, intParam, sendData } = require('../http');
 const db = require('../db');
-const { DIALOG_LANGUAGE_CODES } = require('../languages');
+const { DIALOG_LANGUAGE_CODES, normalizeLanguageCode } = require('../languages');
+const { resolveUser, requireAuth } = require('../auth');
+const { canEditTopic } = require('../topics');
 
 const router = express.Router();
 
@@ -40,6 +42,7 @@ function languageList(value, fallback = 'de') {
 // enthält den Kanal sofort, die App pollt anschließend /status.
 // ---------------------------------------------------------------------------
 router.post('/', asyncHandler(async (req, res) => {
+  const user = await currentUser(req);
   const urlOrId = (typeof req.body.urlOrId === 'string' && req.body.urlOrId.trim()) || '';
   if (!urlOrId) {
     throw new HttpError(400, 'validation_error', 'Bitte eine YouTube-Kanal-URL oder Kanal-ID eingeben.');
@@ -71,15 +74,16 @@ router.post('/', asyncHandler(async (req, res) => {
     await db.query(
       `UPDATE youtube_channels
        SET sprache = ?, status = 'pending', fortschritt = 0, nachricht = 'In der Warteschlange',
-           fehler = NULL, finished_at = NULL
+           fehler = NULL, finished_at = NULL,
+           created_by = COALESCE(created_by, ?)
        WHERE id = ?`,
-      [sprache, channelId],
+      [sprache, user?.id ?? null, channelId],
     );
   } else {
     const result = await db.query(
-      `INSERT INTO youtube_channels (kanal_url, kanal_name, sprache, status, nachricht)
-       VALUES (?, ?, ?, 'pending', 'In der Warteschlange')`,
-      [kanalUrl, displayName.slice(0, 255) || 'Unbekannter Kanal', sprache],
+      `INSERT INTO youtube_channels (kanal_url, kanal_name, sprache, created_by, status, nachricht)
+       VALUES (?, ?, ?, ?, 'pending', 'In der Warteschlange')`,
+      [kanalUrl, displayName.slice(0, 255) || 'Unbekannter Kanal', sprache, user?.id ?? null],
     );
     channelId = result.insertId;
   }
@@ -91,27 +95,117 @@ router.post('/', asyncHandler(async (req, res) => {
   );
 
   const channel = await db.one('SELECT * FROM youtube_channels WHERE id = ?', [channelId]);
-  sendData(res, normalizeChannel(channel));
+  sendData(res, await channelResponse(channel, user));
 }));
 
 // ---------------------------------------------------------------------------
 // GET /api/youtube-channels – Liste aller importierten Kanäle
 // ---------------------------------------------------------------------------
 router.get('/', asyncHandler(async (req, res) => {
+  const user = await currentUser(req);
   const rows = await db.query('SELECT * FROM youtube_channels ORDER BY created_at DESC');
-  sendData(res, rows.map(normalizeChannel));
+  sendData(res, await Promise.all(rows.map((row) => channelResponse(row, user))));
 }));
 
 // ---------------------------------------------------------------------------
 // GET /api/youtube-channels/:id – Kanal-Details mit Videos
 // ---------------------------------------------------------------------------
 router.get('/:id', asyncHandler(async (req, res) => {
+  const user = await currentUser(req);
   const id = parseId(req.params.id);
   const channel = await db.one('SELECT * FROM youtube_channels WHERE id = ?', [id]);
   if (!channel) throw new HttpError(404, 'not_found', 'Kanal nicht gefunden.');
 
   const videos = await loadVideos(id);
-  sendData(res, { ...normalizeChannel(channel), videos: videos.map(normalizeVideo) });
+  sendData(res, {
+    ...(await channelResponse(channel, user)),
+    videos: videos.map(normalizeVideo),
+  });
+}));
+
+// ---------------------------------------------------------------------------
+// PATCH /api/youtube-channels/:id – Import-Sprache eines Kanals ändern
+// ---------------------------------------------------------------------------
+// Berechtigt sind Administratoren, der Erfasser sowie dessen Stellvertreter.
+// Die Sprache wird am Kanal, an den Kanal-Videos und an den daraus
+// importierten Wissensbaum-Videos aktualisiert.
+// ---------------------------------------------------------------------------
+router.patch('/:id', requireAuth, asyncHandler(async (req, res) => {
+  const id = parseId(req.params.id);
+  const channel = await db.one('SELECT * FROM youtube_channels WHERE id = ?', [id]);
+  if (!channel) throw new HttpError(404, 'not_found', 'Kanal nicht gefunden.');
+
+  const allowed = await canEditTopic(req.user, { createdBy: channel.created_by });
+  if (!allowed) {
+    throw new HttpError(403, 'forbidden', 'Du darfst die Import-Sprache dieses Kanals nicht ändern.');
+  }
+
+  const sprache = parseSprache(req.body?.sprache);
+  const oldSprache = normalizeLanguageCode(channel.sprache) || 'de';
+
+  const treeVideos = await db.query(
+    `SELECT v.id, v.sprachen
+     FROM youtube_videos v
+     JOIN youtube_channel_videos cv ON cv.video_id = v.video_id
+     WHERE cv.kanal_id = ?`,
+    [id],
+  );
+  const channelVideos = await db.query(
+    'SELECT id, sprachen FROM youtube_channel_videos WHERE kanal_id = ?',
+    [id],
+  );
+
+  await db.query('UPDATE youtube_channels SET sprache = ? WHERE id = ?', [sprache, id]);
+  for (const video of channelVideos) {
+    const sprachen = replaceLanguageInList(video.sprachen, oldSprache, sprache);
+    await db.query(
+      'UPDATE youtube_channel_videos SET sprache = ?, sprachen = ? WHERE id = ?',
+      [sprache, sprachen.join(','), video.id],
+    );
+  }
+  for (const video of treeVideos) {
+    const sprachen = replaceLanguageInList(video.sprachen, oldSprache, sprache);
+    await db.query(
+      'UPDATE youtube_videos SET sprache = ?, sprachen = ? WHERE id = ?',
+      [sprache, sprachen.join(','), video.id],
+    );
+  }
+
+  const updated = await db.one('SELECT * FROM youtube_channels WHERE id = ?', [id]);
+  sendData(res, await channelResponse(updated, req.user));
+}));
+
+// ---------------------------------------------------------------------------
+// DELETE /api/youtube-channels/:id – Kanal-Import löschen
+// ---------------------------------------------------------------------------
+// Berechtigt sind Administratoren, der Erfasser sowie dessen Stellvertreter.
+// Entfernt Kanal, Kanal-Videos, zugehörige Wissensbaum-Videos und Scheduler-
+// Aufträge des Imports.
+// ---------------------------------------------------------------------------
+router.delete('/:id', requireAuth, asyncHandler(async (req, res) => {
+  const id = parseId(req.params.id);
+  const channel = await db.one('SELECT * FROM youtube_channels WHERE id = ?', [id]);
+  if (!channel) throw new HttpError(404, 'not_found', 'Kanal nicht gefunden.');
+
+  const allowed = await canEditTopic(req.user, { createdBy: channel.created_by });
+  if (!allowed) {
+    throw new HttpError(403, 'forbidden', 'Du darfst diesen Kanal-Import nicht löschen.');
+  }
+
+  // Laufende und wartende Import-Aufträge abbrechen bzw. entfernen.
+  await db.query(
+    `DELETE FROM scheduler WHERE typ = 'youtube-import' AND ergebnis_id = ?`,
+    [id],
+  );
+  // Aus dem Kanal importierte Videos auch aus dem Wissensbaum-Videobestand entfernen.
+  await db.query(
+    `DELETE FROM youtube_videos
+     WHERE video_id IN (SELECT video_id FROM youtube_channel_videos WHERE kanal_id = ?)`,
+    [id],
+  );
+  await db.query('DELETE FROM youtube_channels WHERE id = ?', [id]);
+
+  sendData(res, { id, deleted: true });
 }));
 
 // ---------------------------------------------------------------------------
@@ -155,6 +249,32 @@ router.get('/:id/videos', asyncHandler(async (req, res) => {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/** Lädt den optionalen Bearer-Benutzer (ohne Anmeldepflicht für Lesen/Import). */
+async function currentUser(req) {
+  if (req.user !== undefined) return req.user;
+  req.user = await resolveUser(req);
+  return req.user;
+}
+
+/** Ersetzt die bisherige Import-Sprache in einer kommagetrennten Sprachliste. */
+function replaceLanguageInList(value, oldCode, newCode) {
+  const result = [];
+  for (const part of String(value || '').split(',')) {
+    const code = part.trim().toLowerCase();
+    if (!IMPORT_LANGUAGES.has(code)) continue;
+    const mapped = code === oldCode ? newCode : code;
+    if (!result.includes(mapped)) result.push(mapped);
+  }
+  if (!result.includes(newCode)) result.push(newCode);
+  return result;
+}
+
+/** Antwortobjekt inklusive Bearbeitungs-/Löschberechtigung für den aktuellen Benutzer. */
+async function channelResponse(row, user) {
+  const canEdit = await canEditTopic(user, { createdBy: row.created_by });
+  return { ...normalizeChannel(row), canEdit, canDelete: canEdit };
+}
 
 function parseId(value) {
   const id = intParam(value, NaN, { min: 1 });
@@ -206,6 +326,7 @@ function normalizeChannel(row) {
     kanalBanner: row.kanal_banner,
     kanalBeschreibung: row.kanal_beschreibung,
     sprache: row.sprache || 'de',
+    createdBy: row.created_by ?? null,
     status: row.status,
     fortschritt: row.fortschritt,
     nachricht: row.nachricht,

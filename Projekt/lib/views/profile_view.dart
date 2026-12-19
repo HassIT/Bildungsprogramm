@@ -69,7 +69,9 @@ class _ProfileViewState extends State<ProfileView> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+    });
     try {
       final service = context.read<AuthService>();
       final user = await service.me();
@@ -82,9 +84,13 @@ class _ProfileViewState extends State<ProfileView> {
           ? {'de'}
           : user.verstandeneSprachen.toSet();
     } catch (e) {
-      setState(() => _error = l10n.t_konnte_profil_nicht_laden('${e}'));
+      setState(() {
+      _error = l10n.t_konnte_profil_nicht_laden('${e}');
+    });
     } finally {
-      setState(() => _loading = false);
+      setState(() {
+      _loading = false;
+    });
     }
   }
 
@@ -242,7 +248,9 @@ class _ProfileViewState extends State<ProfileView> {
 
   Future<void> _clearDefaultAddress() async {
     if (_addressBusy) return;
-    setState(() => _addressBusy = true);
+    setState(() {
+      _addressBusy = true;
+    });
     await Storage.clearDefaultAddress();
     if (!mounted) return;
     setState(() {
@@ -295,11 +303,17 @@ class _ProfileViewState extends State<ProfileView> {
         email: _emailCtrl.text.trim(),
         verstandeneSprachen: orderedLanguages,
       );
-      setState(() => _success = l10n.t_profil_gespeichert);
+      setState(() {
+      _success = l10n.t_profil_gespeichert;
+    });
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() {
+      _error = e.toString();
+    });
     } finally {
-      setState(() => _saving = false);
+      setState(() {
+      _saving = false;
+    });
     }
   }
 
@@ -780,7 +794,9 @@ class _MyBookingsCardState extends State<_MyBookingsCard> {
   }
 
   void _reload() {
-    setState(() => _future = context.read<BookingService>().fetchMine());
+    setState(() {
+      _future = context.read<BookingService>().fetchMine();
+    });
   }
 
   Future<void> _cancel(CourseBooking booking) async {

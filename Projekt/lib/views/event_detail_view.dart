@@ -32,7 +32,9 @@ class _EventDetailViewState extends State<EventDetailView> {
       context.read<EventService>().fetchEvent(widget.eventId);
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override
@@ -582,7 +584,9 @@ class _EventBookingCardState extends State<_EventBookingCard> {
 
   Future<void> _book() async {
     if (_busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+    });
     try {
       final registration =
           await context.read<EventService>().bookEvent(widget.event.id);
@@ -613,13 +617,17 @@ class _EventBookingCardState extends State<_EventBookingCard> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() {
+      _busy = false;
+    });
     }
   }
 
   Future<void> _cancel() async {
     if (_busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+    });
     try {
       await context.read<EventService>().cancelEventBooking(widget.event.id);
       if (!mounted) return;
@@ -637,7 +645,9 @@ class _EventBookingCardState extends State<_EventBookingCard> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() {
+      _busy = false;
+    });
     }
   }
 

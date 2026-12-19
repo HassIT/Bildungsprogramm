@@ -10,6 +10,9 @@ class YouTubeChannel {
     this.kanalBanner,
     this.kanalBeschreibung,
     this.sprache = 'de',
+    this.createdBy,
+    this.canEdit = false,
+    this.canDelete = false,
     this.status = 'pending',
     this.fortschritt = 0,
     this.nachricht,
@@ -26,6 +29,9 @@ class YouTubeChannel {
   final String? kanalBanner;
   final String? kanalBeschreibung;
   final String sprache;
+  final int? createdBy;
+  final bool canEdit;
+  final bool canDelete;
   final String status;
   final int fortschritt;
   final String? nachricht;
@@ -48,6 +54,9 @@ class YouTubeChannel {
       kanalBanner: readStringOrNull(json['kanalBanner']),
       kanalBeschreibung: readStringOrNull(json['kanalBeschreibung']),
       sprache: readString(json['sprache'], 'de'),
+      createdBy: readIntOrNull(json['createdBy']),
+      canEdit: json['canEdit'] == true,
+      canDelete: json['canDelete'] == true,
       status: readString(json['status'], 'pending'),
       fortschritt: readInt(json['fortschritt']),
       nachricht: readStringOrNull(json['nachricht']),

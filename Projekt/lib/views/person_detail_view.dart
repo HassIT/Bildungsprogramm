@@ -31,7 +31,9 @@ class _PersonDetailViewState extends State<PersonDetailView> {
       context.read<PersonService>().fetchPerson(widget.personId);
 
   void _reload() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override

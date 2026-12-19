@@ -138,6 +138,29 @@ void main() {
     });
   });
 
+  group('readStringList', () {
+    test('liest JSON-Array, trimmt, kleinschreibt und entfernt Duplikate', () {
+      expect(
+        readStringList(['DE', ' en ', 'de', '', 'fr']),
+        ['de', 'en', 'fr'],
+      );
+    });
+
+    test('liest kommagetrennte Zeichenkette', () {
+      expect(readStringList('en, DE , fr,en'), ['en', 'de', 'fr']);
+    });
+
+    test('liefert leere Liste bei null, leerem String oder ungültigem Wert', () {
+      expect(readStringList(null), isEmpty);
+      expect(readStringList(''), isEmpty);
+      expect(readStringList(42), isEmpty);
+    });
+
+    test('konvertiert Nicht-String-Einträge', () {
+      expect(readStringList([1, 2, 1]), ['1', '2']);
+    });
+  });
+
   group('asMapList', () {
     test('konvertiert List von Maps', () {
       final input = [

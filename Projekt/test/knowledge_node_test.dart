@@ -128,10 +128,40 @@ void main() {
       expect(node.childCount, 0);
       expect(node.videoCount, 0);
       expect(node.noteCount, 0);
+      expect(node.sprache, 'de');
+      expect(node.sprachen, ['de']);
       expect(node.beschreibung, isNull);
       expect(node.schwierigkeit, isNull);
       expect(node.lernzeitMin, isNull);
       expect(node.isVerified, isFalse);
+    });
+
+    test('parst mehrere Sprachen aus Array oder Kommaliste', () {
+      final arrayNode = KnowledgeNode.fromJson({
+        'id': 1,
+        'titel': 'Mehrsprachig',
+        'sprache': 'de',
+        'sprachen': ['de', 'en', 'fr'],
+      });
+      expect(arrayNode.sprachen, ['de', 'en', 'fr']);
+
+      final stringNode = KnowledgeNode.fromJson({
+        'id': 2,
+        'titel': 'Mehrsprachig',
+        'sprache': 'pl',
+        'sprachen': 'pl, de',
+      });
+      expect(stringNode.sprache, 'pl');
+      expect(stringNode.sprachen, ['pl', 'de']);
+    });
+
+    test('fällt ohne sprachen-Feld auf die Einzelsprache zurück', () {
+      final node = KnowledgeNode.fromJson({
+        'id': 3,
+        'titel': 'Einsprachig',
+        'sprache': 'es',
+      });
+      expect(node.sprachen, ['es']);
     });
   });
 
@@ -148,6 +178,22 @@ void main() {
       const item = TreePathItem(id: 1, titel: 'Test', detailgrad: 2);
       expect(item.id, 1);
       expect(item.detailgrad, 2);
+      expect(item.sprachen, ['de']);
+    });
+
+    test('parst Sprachen aus JSON mit Fallback', () {
+      final withList = TreePathItem.fromJson({
+        'id': 1,
+        'titel': 'Wurzel',
+        'sprachen': 'de,en',
+      });
+      expect(withList.sprachen, ['de', 'en']);
+
+      final withoutList = TreePathItem.fromJson({
+        'id': 2,
+        'titel': 'Wurzel',
+      });
+      expect(withoutList.sprachen, ['de']);
     });
   });
 
@@ -206,6 +252,40 @@ void main() {
         titel: 'Test',
       );
       expect(video.url, '');
+      expect(video.sprachen, ['de']);
+    });
+
+    test('parst Übersetzungssprachen aus Array und Kommaliste', () {
+      final arrayVideo = YoutubeVideo.fromJson({
+        'id': 1,
+        'treeId': 10,
+        'videoId': 'abc',
+        'titel': 'Test',
+        'sprache': 'en',
+        'sprachen': ['en', 'de', 'pl'],
+      });
+      expect(arrayVideo.sprachen, ['en', 'de', 'pl']);
+
+      final stringVideo = YoutubeVideo.fromJson({
+        'id': 2,
+        'treeId': 10,
+        'videoId': 'def',
+        'titel': 'Test',
+        'sprache': 'fr',
+        'sprachen': 'fr,es',
+      });
+      expect(stringVideo.sprachen, ['fr', 'es']);
+    });
+
+    test('fällt ohne sprachen-Feld auf die Einzelsprache zurück', () {
+      final video = YoutubeVideo.fromJson({
+        'id': 3,
+        'treeId': 10,
+        'videoId': 'ghi',
+        'titel': 'Test',
+        'sprache': 'es',
+      });
+      expect(video.sprachen, ['es']);
     });
   });
 

@@ -89,7 +89,9 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
       visibleYears,
       previousId: _selectedYear?.id,
     );
-    setState(() => _selectedYear = selected);
+    setState(() {
+      _selectedYear = selected;
+    });
     _loadItems();
   }
 
@@ -144,7 +146,9 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
       });
       return;
     }
-    setState(() => _loadingItems = true);
+    setState(() {
+      _loadingItems = true;
+    });
     try {
       final items = await context.read<SchoolYearService>().fetchItems(
             year.id,
@@ -482,7 +486,9 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
                   (entry) => entry.id == id,
                 );
                 if (year == null) return;
-                setState(() => _selectedYear = year);
+                setState(() {
+      _selectedYear = year;
+    });
                 _loadItems();
               },
             ),
@@ -544,7 +550,9 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
                 ),
             ],
             onChanged: (value) {
-              setState(() => _filterTreeId = value);
+              setState(() {
+      _filterTreeId = value;
+    });
               _loadItems();
             },
           ),
@@ -562,7 +570,9 @@ class _SchoolYearsViewState extends State<SchoolYearsView> {
                   label: Text(entry.$2),
                   selected: _filterType == entry.$1,
                   onSelected: (_) {
-                    setState(() => _filterType = entry.$1);
+                    setState(() {
+      _filterType = entry.$1;
+    });
                     _loadItems();
                   },
                 );
@@ -958,7 +968,9 @@ class _YearEditorDialogState extends State<_YearEditorDialog> {
               ),
           ],
           onChanged: (value) {
-            if (value != null) setState(() => _sprache = value);
+            if (value != null) setState(() {
+      _sprache = value;
+    });
           },
         ),
         SizedBox(height: 12),
@@ -1078,7 +1090,9 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
   }
 
   Future<void> _loadQuiz(SchoolYearItem item) async {
-    setState(() => _loadingQuiz = true);
+    setState(() {
+      _loadingQuiz = true;
+    });
     try {
       final service = context.read<SchoolYearService>();
       final full = await service.fetchItem(widget.schoolYearId, item.id);
@@ -1115,7 +1129,9 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loadingQuiz = false);
+      setState(() {
+      _loadingQuiz = false;
+    });
     }
   }
 
@@ -1212,29 +1228,39 @@ class _ItemEditorDialogState extends State<_ItemEditorDialog> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (_treeId == null) {
-      setState(() => _error = l10n.r_bitte_ein_fach_auswahlen);
+      setState(() {
+      _error = l10n.r_bitte_ein_fach_auswahlen;
+    });
       return;
     }
     final quizPayload = _contentType == 'test' ? _quizPayload() : <Map<String, dynamic>>[];
     if (_contentType == 'dokument' && !_hasFile) {
-      setState(() => _error = l10n.r_fur_ein_dokument_wird_eine_datei_benotigt);
+      setState(() {
+      _error = l10n.r_fur_ein_dokument_wird_eine_datei_benotigt;
+    });
       return;
     }
     if (_contentType == 'video' &&
         !_hasFile &&
         _pickedFile == null &&
         _videoUrl.text.trim().isEmpty) {
-      setState(() => _error = l10n.r_fur_ein_video_wird_eine_datei_oder_eine_video);
+      setState(() {
+      _error = l10n.r_fur_ein_video_wird_eine_datei_oder_eine_video;
+    });
       return;
     }
     if (_contentType == 'test' && !_hasFile && quizPayload.isEmpty) {
-      setState(() => _error = l10n.r_ein_test_benotigt_eine_testdatei_quizfragen_oder_beides);
+      setState(() {
+      _error = l10n.r_ein_test_benotigt_eine_testdatei_quizfragen_oder_beides;
+    });
       return;
     }
     for (final question in quizPayload) {
       final options = question['options'] as List;
       if ((question['prompt'] as String).isEmpty) {
-        setState(() => _error = l10n.r_jede_quizfrage_benotigt_einen_text);
+        setState(() {
+      _error = l10n.r_jede_quizfrage_benotigt_einen_text;
+    });
         return;
       }
       if (options.length < 2 || !options.any((option) => option['correct'] == true)) {
@@ -1635,7 +1661,9 @@ class _ItemPreviewDialogState extends State<_ItemPreviewDialog> {
       .fetchItemPreview(widget.schoolYearId, widget.item.id);
 
   void _retry() {
-    setState(() => _future = _load());
+    setState(() {
+      _future = _load();
+    });
   }
 
   @override
@@ -1822,7 +1850,9 @@ class _QuizDialogState extends State<_QuizDialog> {
 
   Future<void> _submit(int total) async {
     if (_answers.length < total) {
-      setState(() => _error = l10n.r_bitte_alle_fragen_beantworten);
+      setState(() {
+      _error = l10n.r_bitte_alle_fragen_beantworten;
+    });
       return;
     }
     setState(() {

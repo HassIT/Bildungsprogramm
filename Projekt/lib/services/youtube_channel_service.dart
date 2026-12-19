@@ -31,6 +31,23 @@ class YouTubeChannelService {
     return YouTubeChannel.fromJson(json);
   }
 
+  /// Ändert die Import-Sprache eines Kanals.
+  Future<YouTubeChannel> updateChannelLanguage(
+    int channelId,
+    String sprache,
+  ) async {
+    final json = await _client.patch(
+      '/api/youtube-channels/$channelId',
+      body: {'sprache': sprache},
+    );
+    return YouTubeChannel.fromJson(json);
+  }
+
+  /// Löscht einen Kanal-Import inklusive Videos und Wissensbaum-Zuordnungen.
+  Future<void> deleteChannel(int channelId) async {
+    await _client.delete('/api/youtube-channels/$channelId');
+  }
+
   /// Holt die Details eines Kanals inklusive seiner Videos.
   Future<YouTubeChannelDetailData> fetchChannelDetail(int channelId) async {
     final json = await _client.getObject('/api/youtube-channels/$channelId');

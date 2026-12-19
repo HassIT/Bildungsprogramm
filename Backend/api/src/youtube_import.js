@@ -646,7 +646,11 @@ async function ensureTreeLanguagePath(treeId, sprache, nodes) {
   }
 }
 
-async function applyAssignment(video, assignment, nodes, nodeCache, channelName) {
+async function applyAssignment(video, assignment, nodes, nodeCache, channelName, channelId = null) {
+  if (channelId) {
+    const stillExists = await db.one('SELECT id FROM youtube_channels WHERE id = ?', [channelId]);
+    if (!stillExists) throw new Error('Kanal-Import wurde gelöscht.');
+  }
   const confidence = Number(assignment?.confidence || 0);
   const treeId = assignment?.treeId ? Number(assignment.treeId) : null;
   const fach = assignment?.fach || null;
@@ -751,7 +755,7 @@ async function analyzeChannel(channelId, channelName, onProgress) {
         assignment = ruleAssignment(video, nodes, { channelName });
       }
 
-      const outcome = await applyAssignment(video, assignment, nodes, nodeCache, channelName);
+      const outcome = await applyAssignment(video, assignment, nodes, nodeCache, channelName, channelId);
       if (outcome.status === 'assigned') assigned++;
       else review++;
     }
@@ -805,6 +809,9 @@ async function runImport(channelId, { limit = DEFAULT_LIMIT, onProgress } = {}) 
 
     log(`Lade bis zu ${limit} Videos für ${kanalName} (${kanalId}).`);
     const videos = await youtube.fetchChannelVideos(kanalId, limit);
+
+    const stillExists = await db.one('SELECT id FROM youtube_channels WHERE id = ?', [channelId]);
+    if (!stillExists) throw new Error('Kanal-Import wurde gelöscht.');
 
     await setChannel(channelId, 35, `${videos.length} Videos gefunden`);
     if (onProgress) await onProgress(35, `${videos.length} Videos gefunden`);

@@ -51,6 +51,21 @@ void main() {
       expect(user.role, 'teilnehmer');
     });
 
+    test('verstandene Sprachen default ist Deutsch', () {
+      final user = const AuthUser(id: '1', email: 'test@example.com');
+      expect(user.verstandeneSprachen, ['de']);
+      expect(user.toMap()['verstandeneSprachen'], ['de']);
+    });
+
+    test('toMap übernimmt mehrere verstandene Sprachen', () {
+      final user = const AuthUser(
+        id: '1',
+        email: 'test@example.com',
+        verstandeneSprachen: ['de', 'en', 'fr'],
+      );
+      expect(user.toMap()['verstandeneSprachen'], ['de', 'en', 'fr']);
+    });
+
     test('toMap serialisiert korrekt', () {
       final user = const AuthUser(
         id: '1',

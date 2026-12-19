@@ -11,6 +11,7 @@ import '../services/services.dart';
 import '../widgets/async_view.dart' show EmptyState;
 import '../l10n/l10n.dart';
 import '../widgets/language_selector.dart';
+import '../widgets/import_language_dialog.dart';
 import '../utils/video_language.dart';
 
 /// YouTube-Kanal Ansicht: Kanal importieren, Import-Status verfolgen,
@@ -26,6 +27,7 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
   final _urlController = TextEditingController();
   final _focusNode = FocusNode();
   List<YouTubeChannel> _channels = [];
+  final Set<int> _sessionChannelIds = <int>{};
   bool _loading = true;
   bool _submitting = false;
   String _importLanguage = 'de';
@@ -84,15 +86,87 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
     });
   }
 
+  Future<void> _changeLanguage(YouTubeChannel channel) async {
+    final language = await showImportLanguageDialog(
+      context,
+      currentLanguage: channel.sprache,
+    );
+    if (language == null || language == channel.sprache || !mounted) return;
+
+    try {
+      final updated = await context
+          .read<YouTubeChannelService>()
+          .updateChannelLanguage(channel.id, language);
+      if (!mounted) return;
+      setState(() {
+        _channels = _channels
+            .map((entry) => entry.id == updated.id ? updated : entry)
+            .toList();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.youtube_languageUpdated)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.youtube_languageUpdateFailed('$e'))),
+      );
+    }
+  }
+
+  Future<void> _deleteChannel(YouTubeChannel channel) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.confirmDeleteTitle),
+        content: Text(l10n.confirmDeleteMessage(channel.kanalName)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await context.read<YouTubeChannelService>().deleteChannel(channel.id);
+      if (!mounted) return;
+      setState(() {
+        _channels = _channels.where((entry) => entry.id != channel.id).toList();
+        _sessionChannelIds.remove(channel.id);
+      });
+      _schedulePolling(_channels);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.youtube_deleteSuccess)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.youtube_deleteFailed('$e'))),
+      );
+    }
+  }
+
   Future<void> _importChannel() async {
     final url = _urlController.text.trim();
     if (url.isEmpty || _submitting) return;
 
     setState(() => _submitting = true);
     try {
-      await context
+      final imported = await context
           .read<YouTubeChannelService>()
           .importChannel(url, sprache: _importLanguage);
+      _sessionChannelIds.add(imported.id);
       _urlController.clear();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -116,8 +190,16 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
     final theme = Theme.of(context);
     final languages = context.watch<AuthProvider>().user?.verstandeneSprachen ??
         const ['de'];
+    // Laufende Importe und in dieser Sitzung gestartete Importe werden immer
+    // angezeigt, damit Fortschritt und Ergebnis sichtbar bleiben – auch wenn
+    // die Import-Sprache (noch) nicht zu den Profilsprachen gehört.
     final visibleChannels = _channels
-        .where((channel) => contentMatchesAnyLanguage(channel.sprache, languages))
+        .where((channel) =>
+            channel.isImporting ||
+            channel.isAnalyzing ||
+            channel.status == 'pending' ||
+            _sessionChannelIds.contains(channel.id) ||
+            contentMatchesAnyLanguage(channel.sprache, languages))
         .toList(growable: false);
     return Scaffold(
       appBar: AppBar(
@@ -251,7 +333,16 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
                           SizedBox(height: 16),
                           ...visibleChannels.map((channel) => _ChannelCard(
                             channel: channel,
-                            onTap: () => context.push('/youtube-channel/${channel.id}'),
+                            onTap: () async {
+                              await context.push('/youtube-channel/${channel.id}');
+                              if (mounted) await _loadChannels(silent: true);
+                            },
+                            onEdit: channel.canEdit
+                                ? () => _changeLanguage(channel)
+                                : null,
+                            onDelete: channel.canDelete
+                                ? () => _deleteChannel(channel)
+                                : null,
                           )),
                         ],
                       ),
@@ -264,10 +355,17 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
 
 /// Kanal-Karte in der Liste.
 class _ChannelCard extends StatelessWidget {
-  const _ChannelCard({required this.channel, required this.onTap});
+  const _ChannelCard({
+    required this.channel,
+    required this.onTap,
+    this.onEdit,
+    this.onDelete,
+  });
 
   final YouTubeChannel channel;
   final VoidCallback onTap;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -291,13 +389,21 @@ class _ChannelCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      channel.kanalName,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        LanguageFlag(code: channel.sprache),
+                        SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            channel.kanalName,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                     SizedBox(height: 4),
                     Row(
@@ -333,6 +439,18 @@ class _ChannelCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onEdit != null)
+                IconButton(
+                  tooltip: l10n.youtube_changeLanguage,
+                  onPressed: onEdit,
+                  icon: Icon(Icons.translate),
+                ),
+              if (onDelete != null)
+                IconButton(
+                  tooltip: l10n.youtube_deleteChannel,
+                  onPressed: onDelete,
+                  icon: Icon(Icons.close, color: theme.colorScheme.error),
+                ),
               Icon(Icons.chevron_right, color: Colors.grey),
             ],
           ),
