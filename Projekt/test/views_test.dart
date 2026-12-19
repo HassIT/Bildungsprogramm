@@ -559,6 +559,18 @@ void main() {
       expect(find.text('Importiert 42%'), findsOneWidget);
       expect(find.text('Videos werden geladen'), findsOneWidget);
 
+      // Import-Sprache auf Englisch umstellen: nur englische Kanäle
+      // (plus laufende Importe) werden angezeigt.
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('English Done'), findsOneWidget);
+      expect(find.text('Deutscher Kanal'), findsNothing);
+      expect(find.text('English Pending'), findsOneWidget);
+      expect(find.text('Französisch Import'), findsOneWidget);
+
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
     });
@@ -627,7 +639,7 @@ void main() {
   });
 
   group('YouTubeChannelDetail', () {
-    testWidgets('filtert Videos nach Profilsprachen inkl. Übersetzungen', (tester) async {
+    testWidgets('zeigt alle importierten Videos unabhängig von Profilsprachen', (tester) async {
       _setSurface(tester);
       final adapter = _FakeAdapter({
         'GET /api/youtube-channels/5': {
@@ -696,19 +708,104 @@ void main() {
 
       expect(find.text('Kanal Fünf'), findsWidgets);
       expect(find.text('3 Videos'), findsOneWidget);
-      expect(find.text('1 im Wissensbaum'), findsOneWidget);
+      expect(find.text('2 im Wissensbaum'), findsOneWidget);
       expect(find.text('1 zur Prüfung'), findsOneWidget);
       expect(find.text('Fertig'), findsOneWidget);
       expect(find.text('Englisch mit DE'), findsOneWidget);
       expect(find.text('Deutsch original'), findsOneWidget);
-      expect(find.text('Französisch'), findsNothing);
+      expect(find.text('Französisch'), findsOneWidget);
       expect(find.text('Physik · 90 %'), findsOneWidget);
       final flagCodes = tester
           .widgetList<LanguageFlag>(find.byType(LanguageFlag))
           .map((flag) => flag.code)
           .toList();
-      expect(flagCodes, containsAll(['en', 'de']));
-      expect(flagCodes, isNot(contains('fr')));
+      expect(flagCodes, containsAll(['en', 'de', 'fr', 'es']));
+    });
+  });
+
+  group('YouTubeChannelDetail Video-Sprache', () {
+    testWidgets('ändert die Import-Sprache eines einzelnen Videos über die Flagge',
+        (tester) async {
+      _setSurface(tester);
+      final adapter = _FakeAdapter({}, (options) {
+        if (options.method == 'GET' && options.path == '/api/youtube-channels/5') {
+          return {
+            'data': {
+              'channel': {
+                'id': 5,
+                'kanalName': 'Kanal Fünf',
+                'kanalUrl': 'u5',
+                'sprache': 'de',
+                'status': 'done',
+                'videoCount': 1,
+                'canEdit': true,
+                'canDelete': true,
+              },
+              'videos': [
+                {
+                  'id': 1,
+                  'videoId': 'v1',
+                  'titel': 'Video Eins',
+                  'url': 'https://youtube.com/watch?v=v1',
+                  'sprache': 'de',
+                  'sprachen': ['de', 'en'],
+                  'analyseStatus': 'assigned',
+                  'assignedTreeId': 10,
+                  'assignedTreeTitel': 'Physik',
+                },
+              ],
+            },
+          };
+        }
+        if (options.method == 'PATCH' &&
+            options.path == '/api/youtube-channels/5/videos/1') {
+          return {
+            'data': {
+              'id': 1,
+              'videoId': 'v1',
+              'titel': 'Video Eins',
+              'url': 'https://youtube.com/watch?v=v1',
+              'sprache': 'en',
+              'sprachen': ['en'],
+              'analyseStatus': 'assigned',
+              'assignedTreeId': 10,
+              'assignedTreeTitel': 'Physik',
+            },
+          };
+        }
+        return null;
+      });
+      final client = _client(adapter);
+      final auth = (await tester.runAsync(() => _authWithLanguages(adapter, ['de', 'en'])))!;
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            Provider<YouTubeChannelService>.value(
+              value: YouTubeChannelService(client),
+            ),
+          ],
+          child: const MaterialApp(home: YouTubeChannelDetail(channelId: 5)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Kanal-Flagge + Video-Flagge sind beide editierbar.
+      expect(find.byTooltip('Import-Sprache ändern'), findsNWidgets(2));
+      await tester.tap(find.byTooltip('Import-Sprache ändern').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Speichern'));
+      await tester.pumpAndSettle();
+
+      final patch =
+          adapter.request('PATCH', '/api/youtube-channels/5/videos/1');
+      expect(patch.data, {'sprache': 'en'});
+      expect(find.text('Import-Sprache geändert.'), findsOneWidget);
     });
   });
 
@@ -858,13 +955,14 @@ void main() {
       required bool canDelete,
       bool? canEdit,
       String sprache = 'de',
+      int videoCount = 1,
     }) => {
           'id': id,
           'kanalName': name,
           'kanalUrl': 'https://www.youtube.com/@$id',
           'sprache': sprache,
           'status': 'done',
-          'videoCount': 1,
+          'videoCount': videoCount,
           'createdBy': canDelete ? 1 : 2,
           'canEdit': canEdit ?? canDelete,
           'canDelete': canDelete,
@@ -1008,7 +1106,149 @@ void main() {
       await tester.pumpAndSettle();
 
       final patch = adapter.request('PATCH', '/api/youtube-channels/1');
-      expect(patch.data, {'sprache': 'en'});
+      expect(patch.data, {'sprache': 'en', 'updateVideos': true});
+      expect(find.text('Import-Sprache geändert.'), findsOneWidget);
+    });
+
+    testWidgets('fragt bei mehreren Videos nach und kann nur den Kanal ändern',
+        (tester) async {
+      _setSurface(tester);
+      final adapter = _FakeAdapter({}, (options) {
+        if (options.method == 'GET' && options.path == '/api/youtube-channels') {
+          return {
+            'data': [
+              channelJson(
+                id: 1,
+                name: 'Kanal Eins',
+                canDelete: true,
+                videoCount: 100,
+              ),
+            ],
+          };
+        }
+        if (options.method == 'PATCH' && options.path == '/api/youtube-channels/1') {
+          return {
+            'data': channelJson(
+              id: 1,
+              name: 'Kanal Eins',
+              canDelete: true,
+              sprache: 'en',
+              videoCount: 100,
+            ),
+          };
+        }
+        return null;
+      });
+      final client = _client(adapter);
+      final auth = (await tester.runAsync(() => _authWithLanguages(adapter, ['de'])))!;
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            Provider<YouTubeChannelService>.value(
+              value: YouTubeChannelService(client),
+            ),
+          ],
+          child: const MaterialApp(home: YouTubeChannelView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Import-Sprache ändern'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Speichern'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Zugeordnete Beiträge ändern?'), findsOneWidget);
+      expect(
+        find.text(
+          'Sollen auch alle 100 zugeordneten Beiträge auf English gesetzt werden?',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Nur Kanal'));
+      await tester.pumpAndSettle();
+
+      final patch = adapter.request('PATCH', '/api/youtube-channels/1');
+      expect(patch.data, {'sprache': 'en', 'updateVideos': false});
+      expect(find.text('Import-Sprache geändert.'), findsOneWidget);
+    });
+
+    testWidgets('kann alle zugeordneten Beiträge mitändern oder abbrechen',
+        (tester) async {
+      _setSurface(tester);
+      final adapter = _FakeAdapter({}, (options) {
+        if (options.method == 'GET' && options.path == '/api/youtube-channels') {
+          return {
+            'data': [
+              channelJson(
+                id: 1,
+                name: 'Kanal Eins',
+                canDelete: true,
+                videoCount: 100,
+              ),
+            ],
+          };
+        }
+        if (options.method == 'PATCH' && options.path == '/api/youtube-channels/1') {
+          return {
+            'data': channelJson(
+              id: 1,
+              name: 'Kanal Eins',
+              canDelete: true,
+              sprache: 'en',
+              videoCount: 100,
+            ),
+          };
+        }
+        return null;
+      });
+      final client = _client(adapter);
+      final auth = (await tester.runAsync(() => _authWithLanguages(adapter, ['de'])))!;
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            Provider<YouTubeChannelService>.value(
+              value: YouTubeChannelService(client),
+            ),
+          ],
+          child: const MaterialApp(home: YouTubeChannelView()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> openDialogAndChoose(String label) async {
+        await tester.tap(find.byTooltip('Import-Sprache ändern'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('English').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Speichern'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(
+          label == 'Abbrechen' ? TextButton : FilledButton,
+          label,
+        ));
+        await tester.pumpAndSettle();
+      }
+
+      // Abbrechen ändert nichts.
+      await openDialogAndChoose('Abbrechen');
+      expect(adapter.called('PATCH', '/api/youtube-channels/1'), isFalse);
+      expect(find.text('Kanal Eins'), findsOneWidget);
+
+      // Alle Beiträge mitändern.
+      await openDialogAndChoose('Alle Beiträge');
+      final patch = adapter.request('PATCH', '/api/youtube-channels/1');
+      expect(patch.data, {'sprache': 'en', 'updateVideos': true});
       expect(find.text('Import-Sprache geändert.'), findsOneWidget);
     });
   });

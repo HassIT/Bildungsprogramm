@@ -34,13 +34,27 @@ class YouTubeChannelService {
   /// Ändert die Import-Sprache eines Kanals.
   Future<YouTubeChannel> updateChannelLanguage(
     int channelId,
+    String sprache, {
+    bool updateVideos = true,
+  }) async {
+    final json = await _client.patch(
+      '/api/youtube-channels/$channelId',
+      body: {'sprache': sprache, 'updateVideos': updateVideos},
+    );
+    return YouTubeChannel.fromJson(json);
+  }
+
+  /// Ändert die Import-Sprache eines einzelnen Kanal-Videos.
+  Future<YouTubeChannelVideo> updateVideoLanguage(
+    int channelId,
+    int videoId,
     String sprache,
   ) async {
     final json = await _client.patch(
-      '/api/youtube-channels/$channelId',
+      '/api/youtube-channels/$channelId/videos/$videoId',
       body: {'sprache': sprache},
     );
-    return YouTubeChannel.fromJson(json);
+    return YouTubeChannelVideo.fromJson(json);
   }
 
   /// Löscht einen Kanal-Import inklusive Videos und Wissensbaum-Zuordnungen.

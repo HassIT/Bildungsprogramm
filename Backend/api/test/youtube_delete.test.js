@@ -50,6 +50,13 @@ const fakeDb = {
     if (text.startsWith('SELECT * FROM youtube_channels WHERE id = ?')) {
       return state.channels.find((c) => c.id === Number(params[0])) || null;
     }
+    if (text.includes('FROM youtube_channel_videos v') && text.includes('WHERE v.id = ? AND v.kanal_id = ?')) {
+      const video = state.channelVideos.find((v) =>
+        v.id === Number(params[0]) && v.kanal_id === Number(params[1]));
+      return video
+        ? { ...video, assigned_tree_titel: null, proposed_tree_titel: null }
+        : null;
+    }
     return null;
   },
   async query(sql, params = []) {
@@ -90,6 +97,14 @@ const fakeDb = {
       }
       return { affectedRows: video ? 1 : 0 };
     }
+    if (text.startsWith('UPDATE youtube_videos SET sprache = ?, sprachen = ? WHERE video_id = ?')) {
+      const video = state.treeVideos.find((v) => v.video_id === params[2]);
+      if (video) {
+        video.sprache = params[0];
+        video.sprachen = params[1];
+      }
+      return { affectedRows: video ? 1 : 0 };
+    }
     if (text.startsWith('UPDATE youtube_videos SET sprache = ?, sprachen = ? WHERE id = ?')) {
       const video = state.treeVideos.find((v) => v.id === Number(params[2]));
       if (video) {
@@ -109,12 +124,18 @@ const fakeDb = {
       );
       return state.treeVideos
         .filter((v) => ids.has(v.video_id))
-        .map((v) => ({ id: v.id, sprachen: v.sprachen }));
+        .map((v) => ({ id: v.id, tree_id: 10, sprache: v.sprache, sprachen: v.sprachen }));
     }
-    if (text.startsWith('SELECT id, sprachen FROM youtube_channel_videos WHERE kanal_id = ?')) {
+    if (text.startsWith('SELECT id, sprache, sprachen FROM youtube_channel_videos WHERE kanal_id = ?')) {
       return state.channelVideos
         .filter((v) => v.kanal_id === Number(params[0]))
-        .map((v) => ({ id: v.id, sprachen: v.sprachen }));
+        .map((v) => ({ id: v.id, sprache: v.sprache, sprachen: v.sprachen }));
+    }
+    if (text.startsWith('INSERT INTO joshua_tree_sprachen')) {
+      state.treeLanguages = state.treeLanguages || [];
+      const key = `${params[0]}:${params[1]}`;
+      if (!state.treeLanguages.includes(key)) state.treeLanguages.push(key);
+      return { affectedRows: 1 };
     }
     if (text.includes('FROM youtube_channel_videos v') && text.includes('WHERE v.kanal_id = ?')) {
       return state.channelVideos
@@ -150,6 +171,7 @@ function resetState() {
   state.scheduler = [
     { id: 1, typ: 'youtube-import', ergebnis_id: 10, status: 'running' },
   ];
+  state.treeLanguages = [];
 }
 
 let server;
@@ -233,13 +255,13 @@ test('Unbekannter Kanal liefert 404', async () => {
   assert.equal(status, 404);
 });
 
-async function patchLanguage(id, sprache, token) {
+async function patchLanguage(id, sprache, token, extra = {}) {
   const headers = { Accept: 'application/json', 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(`${baseUrl}/api/youtube-channels/${id}`, {
     method: 'PATCH',
     headers,
-    body: JSON.stringify({ sprache }),
+    body: JSON.stringify({ sprache, ...extra }),
   });
   return { status: response.status, body: await response.json() };
 }
@@ -258,6 +280,60 @@ test('Erfasser kann Import-Sprache ändern – inklusive Videos und Wissensbaum'
     ['vid101', 'en', 'en'],
     ['other', 'de', 'de'],
   ]);
+  assert.ok((state.treeLanguages || []).includes('10:en'));
+});
+
+test('updateVideos:false ändert nur den Kanal und lässt Videos unverändert', async () => {
+  const { status, body } = await patchLanguage(10, 'fr', 't-owner', { updateVideos: false });
+  assert.equal(status, 200);
+  assert.equal(body.data.sprache, 'fr');
+  assert.equal(state.channels[0].sprache, 'fr');
+  assert.deepEqual(state.channelVideos.map((v) => [v.sprache, v.sprachen]), [
+    ['de', 'de,en'],
+    ['de', 'de'],
+  ]);
+  assert.deepEqual(state.treeVideos.map((v) => [v.video_id, v.sprache, v.sprachen]), [
+    ['vid100', 'de', 'de,en'],
+    ['vid101', 'de', 'de'],
+    ['other', 'de', 'de'],
+  ]);
+});
+
+test('Einzelnes Video kann per PATCH eine neue Import-Sprache erhalten', async () => {
+  const headers = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    Authorization: 'Bearer t-owner',
+  };
+  const response = await fetch(`${baseUrl}/api/youtube-channels/10/videos/100`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ sprache: 'en' }),
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.data.id, 100);
+  assert.equal(body.data.sprache, 'en');
+  assert.equal(body.data.sprachen.includes('en'), true);
+  assert.equal(state.channelVideos[0].sprache, 'en');
+  assert.equal(state.channelVideos[0].sprachen, 'en');
+  assert.equal(state.channelVideos[1].sprache, 'de');
+  assert.equal(state.treeVideos[0].sprache, 'en');
+  assert.equal(state.treeVideos[1].sprache, 'de');
+
+  const forbidden = await fetch(`${baseUrl}/api/youtube-channels/10/videos/100`, {
+    method: 'PATCH',
+    headers: { ...headers, Authorization: 'Bearer t-other' },
+    body: JSON.stringify({ sprache: 'fr' }),
+  });
+  assert.equal(forbidden.status, 403);
+
+  const missing = await fetch(`${baseUrl}/api/youtube-channels/10/videos/999`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ sprache: 'fr' }),
+  });
+  assert.equal(missing.status, 404);
 });
 
 test('Stellvertreter und Admin dürfen Import-Sprache ändern, Fremde nicht', async () => {

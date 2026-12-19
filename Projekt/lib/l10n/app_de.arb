@@ -1599,5 +1599,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "youtube_updateAssignedTitle": "Zugeordnete Beiträge ändern?",
+  "youtube_updateAssignedMessage": "Sollen auch alle {arg0} zugeordneten Beiträge auf {arg1} gesetzt werden?",
+  "@youtube_updateAssignedMessage": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "youtube_onlyChannel": "Nur Kanal",
+  "youtube_allEntries": "Alle Beiträge"
 }

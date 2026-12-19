@@ -169,7 +169,51 @@ void main() {
       final request = adapter.requests.single;
       expect(request.method, 'PATCH');
       expect(request.path, '/api/youtube-channels/6');
-      expect(request.data, {'sprache': 'en'});
+      expect(request.data, {'sprache': 'en', 'updateVideos': true});
+    });
+
+    test('updateChannelLanguage kann Videos unverändert lassen', () async {
+      final adapter = _FakeAdapter({
+        'PATCH /api/youtube-channels/6': {
+          'data': {
+            'id': 6,
+            'kanalName': 'Kanal Sechs',
+            'kanalUrl': 'u6',
+            'sprache': 'fr',
+          },
+        },
+      });
+      final dio = Dio(BaseOptions(baseUrl: 'http://test.local'))
+        ..httpClientAdapter = adapter;
+      await YouTubeChannelService(ApiClient(dio: dio))
+          .updateChannelLanguage(6, 'fr', updateVideos: false);
+      expect(adapter.requests.single.data,
+          {'sprache': 'fr', 'updateVideos': false});
+    });
+
+    test('updateVideoLanguage sendet PATCH für ein einzelnes Video', () async {
+      final adapter = _FakeAdapter({
+        'PATCH /api/youtube-channels/6/videos/12': {
+          'data': {
+            'id': 12,
+            'videoId': 'v12',
+            'titel': 'Video 12',
+            'url': 'u12',
+            'sprache': 'pl',
+            'sprachen': ['pl', 'en'],
+          },
+        },
+      });
+      final dio = Dio(BaseOptions(baseUrl: 'http://test.local'))
+        ..httpClientAdapter = adapter;
+      final video = await YouTubeChannelService(ApiClient(dio: dio))
+          .updateVideoLanguage(6, 12, 'pl');
+      expect(video.sprache, 'pl');
+      expect(video.sprachen, ['pl', 'en']);
+      final request = adapter.requests.single;
+      expect(request.method, 'PATCH');
+      expect(request.path, '/api/youtube-channels/6/videos/12');
+      expect(request.data, {'sprache': 'pl'});
     });
 
     test('deleteChannel sendet DELETE auf die Kanal-Route', () async {

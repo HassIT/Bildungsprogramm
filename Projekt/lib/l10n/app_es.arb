@@ -1536,5 +1536,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "youtube_updateAssignedTitle": "¿Cambiar las entradas asignadas?",
+  "youtube_updateAssignedMessage": "¿Deberían cambiarse también todas las {arg0} entradas asignadas a {arg1}?",
+  "@youtube_updateAssignedMessage": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "youtube_onlyChannel": "Solo canal",
+  "youtube_allEntries": "Todas las entradas"
 }

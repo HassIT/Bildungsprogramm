@@ -5,12 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
-import '../services/auth_provider.dart';
 import '../services/services.dart';
 import '../widgets/async_view.dart' show EmptyState;
 import '../widgets/youtube_embed.dart';
 import '../l10n/l10n.dart';
-import '../utils/video_language.dart';
 import '../widgets/language_selector.dart';
 import '../widgets/import_language_dialog.dart';
 
@@ -80,10 +78,25 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
     );
     if (language == null || language == channel.sprache || !mounted) return;
 
+    var updateVideos = true;
+    if (channel.videoCount > 1) {
+      final choice = await showUpdateAssignedEntriesDialog(
+        context,
+        count: channel.videoCount,
+        language: language,
+      );
+      if (choice == null || !mounted) return;
+      updateVideos = choice;
+    }
+
     try {
       final updated = await context
           .read<YouTubeChannelService>()
-          .updateChannelLanguage(channel.id, language);
+          .updateChannelLanguage(
+            channel.id,
+            language,
+            updateVideos: updateVideos,
+          );
       if (!mounted) return;
       setState(() {
         _detail = YouTubeChannelDetailData(
@@ -93,6 +106,37 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
       });
       await _loadDetail(silent: true);
       if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.youtube_languageUpdated)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.youtube_languageUpdateFailed('$e'))),
+      );
+    }
+  }
+
+  Future<void> _changeVideoLanguage(YouTubeChannelVideo video) async {
+    final language = await showImportLanguageDialog(
+      context,
+      currentLanguage: video.sprache,
+    );
+    if (language == null || language == video.sprache || !mounted) return;
+
+    try {
+      final updated = await context
+          .read<YouTubeChannelService>()
+          .updateVideoLanguage(widget.channelId, video.id, language);
+      if (!mounted) return;
+      setState(() {
+        _detail = YouTubeChannelDetailData(
+          channel: _detail!.channel,
+          videos: _detail!.videos
+              .map((entry) => entry.id == updated.id ? updated : entry)
+              .toList(),
+        );
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.youtube_languageUpdated)),
       );
@@ -171,12 +215,6 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
           onPressed: () => context.pop(),
         ),
         actions: [
-          if (_detail?.channel.canEdit == true)
-            IconButton(
-              tooltip: l10n.youtube_changeLanguage,
-              onPressed: _deleting ? null : _changeLanguage,
-              icon: Icon(Icons.translate),
-            ),
           if (_detail?.channel.canDelete == true)
             IconButton(
               tooltip: l10n.youtube_deleteChannel,
@@ -222,12 +260,11 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
 
   Widget _buildBody(ThemeData theme) {
     final channel = _detail!.channel;
-    final languages = context.watch<AuthProvider>().user?.verstandeneSprachen ??
-        const ['de'];
-    final videos = _detail!.videos
-        .where((video) => contentMatchesAnyLanguageList(
-            video.sprache, video.sprachen, languages))
-        .toList(growable: false);
+    // Die Kanal-Detailansicht ist die Verwaltungsansicht des Imports:
+    // Hier werden alle importierten Videos angezeigt, unabhängig von den
+    // Profilsprachen, damit Sprachwechsel und Einzelbearbeitung sichtbar
+    // und möglich bleiben.
+    final videos = _detail!.videos;
     final assigned = videos.where((video) => video.isAssigned).length;
     final review = videos.where((video) => video.isReview).length;
 
@@ -251,11 +288,24 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              channel.kanalName,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                            Row(
+                              children: [
+                                EditableLanguageFlag(
+                                  code: channel.sprache,
+                                  onTap: channel.canEdit && !_deleting
+                                      ? _changeLanguage
+                                      : null,
+                                ),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    channel.kanalName,
+                                    style: theme.textTheme.headlineSmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                             if (channel.kanalBeschreibung != null)
                               Padding(
@@ -327,13 +377,16 @@ class _YouTubeChannelDetailState extends State<YouTubeChannelDetail> {
               icon: Icons.video_library_outlined,
               title: l10n.t_noch_keine_videos,
               message: channel.isDone
-                  ? (_detail!.videos.isNotEmpty
-                      ? l10n.videos_noneInLanguage
-                      : l10n.t_fur_diesen_kanal_wurden_keine_videos_gefunden)
+                  ? l10n.t_fur_diesen_kanal_wurden_keine_videos_gefunden
                   : l10n.t_der_import_lauft_noch,
             )
           else
-            ...videos.map((video) => _VideoTile(video: video)),
+            ...videos.map((video) => _VideoTile(
+                  video: video,
+                  onEditLanguage: channel.canEdit
+                      ? () => _changeVideoLanguage(video)
+                      : null,
+                )),
         ],
       ),
     );
@@ -410,9 +463,10 @@ class _Stat extends StatelessWidget {
 
 /// Einzelnes Video aus einem Kanal – aufklappbar mit eingebettetem Player.
 class _VideoTile extends StatefulWidget {
-  const _VideoTile({required this.video});
+  const _VideoTile({required this.video, this.onEditLanguage});
 
   final YouTubeChannelVideo video;
+  final VoidCallback? onEditLanguage;
 
   @override
   State<_VideoTile> createState() => _VideoTileState();
@@ -516,14 +570,20 @@ class _VideoTileState extends State<_VideoTile> {
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        if (video.sprachen.isNotEmpty) ...[
+                        if (video.sprachen.isNotEmpty || video.sprache.isNotEmpty) ...[
                           SizedBox(height: 4),
                           Wrap(
                             spacing: 4,
                             runSpacing: 4,
                             children: [
+                              EditableLanguageFlag(
+                                code: video.sprache,
+                                width: 18,
+                                onTap: widget.onEditLanguage,
+                              ),
                               for (final code in video.sprachen)
-                                LanguageFlag(code: code, width: 18),
+                                if (code != video.sprache)
+                                  LanguageFlag(code: code, width: 18),
                             ],
                           ),
                         ],

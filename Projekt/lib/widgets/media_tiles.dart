@@ -127,7 +127,7 @@ class _VideoTileState extends State<VideoTile> {
               builder: (context, detail) {
                 final theme = Theme.of(context);
                 final transcript = detail.transkript?.trim() ?? '';
-                final isDetailYouTube = _isYouTube(detail.url);
+                final isDetailYouTube = _isYouTubeVideo(detail);
                 return ContentPanel(
                   title: detail.titel,
                   description: detail.beschreibung,
@@ -190,6 +190,20 @@ class _VideoTileState extends State<VideoTile> {
 bool _isYouTube(String url) {
   final lower = url.toLowerCase();
   return lower.contains('youtube.com') || lower.contains('youtu.be');
+}
+
+final _youTubeIdPattern = RegExp(r'^[A-Za-z0-9_-]{11}$');
+
+/// Erkennt echte YouTube-Videos auch dann, wenn die gespeicherte URL (z. B.
+/// durch ältere Seed-Migrationen) auf einen lokalen Lernclip zeigt. Als
+/// zusätzlicher Beleg dient das YouTube-Thumbnail, damit kurze Seed-IDs
+/// nicht fälschlich als YouTube-Video gelten.
+bool _isYouTubeVideo(YoutubeVideo video) {
+  if (_isYouTube(video.url)) return true;
+  final id = video.videoId.trim();
+  if (!_youTubeIdPattern.hasMatch(id)) return false;
+  final thumb = (video.thumbnailUrl ?? '').toLowerCase();
+  return thumb.contains('ytimg.com') || thumb.contains('youtube.com');
 }
 
 String _videoSubtitle(YoutubeVideo video, AppLocalizations l) {

@@ -62,3 +62,69 @@ Future<String?> showImportLanguageDialog(
     ),
   );
 }
+
+
+/// Sprachflagge, die – wenn [onTap] gesetzt ist – per Tippen die
+/// Import-Sprache ändert.
+class EditableLanguageFlag extends StatelessWidget {
+  const EditableLanguageFlag({
+    super.key,
+    required this.code,
+    this.onTap,
+    this.width,
+  });
+
+  final String code;
+  final VoidCallback? onTap;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final flag = LanguageFlag(code: code, width: width ?? 24);
+    if (onTap == null) return flag;
+    return Tooltip(
+      message: l10n.youtube_changeLanguage,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(3),
+          child: flag,
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Fragt bei mehreren zugeordneten Beiträgen nach, ob diese ebenfalls auf die
+/// neue Import-Sprache gesetzt werden sollen.
+/// Rückgabe: `true` = alle Beiträge, `false` = nur Kanal, `null` = abgebrochen.
+Future<bool?> showUpdateAssignedEntriesDialog(
+  BuildContext context, {
+  required int count,
+  required String language,
+}) {
+  final languageName = LocaleProvider.languageNames[language] ?? language;
+  return showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.youtube_updateAssignedTitle),
+      content: Text(l10n.youtube_updateAssignedMessage('$count', languageName)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(l10n.youtube_onlyChannel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(l10n.youtube_allEntries),
+        ),
+      ],
+    ),
+  );
+}

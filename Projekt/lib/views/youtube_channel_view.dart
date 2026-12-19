@@ -5,14 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
-import '../services/auth_provider.dart';
 import '../services/locale_provider.dart';
 import '../services/services.dart';
 import '../widgets/async_view.dart' show EmptyState;
 import '../l10n/l10n.dart';
 import '../widgets/language_selector.dart';
 import '../widgets/import_language_dialog.dart';
-import '../utils/video_language.dart';
 
 /// YouTube-Kanal Ansicht: Kanal importieren, Import-Status verfolgen,
 /// analysierte Videos ansehen.
@@ -93,10 +91,25 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
     );
     if (language == null || language == channel.sprache || !mounted) return;
 
+    var updateVideos = true;
+    if (channel.videoCount > 1) {
+      final choice = await showUpdateAssignedEntriesDialog(
+        context,
+        count: channel.videoCount,
+        language: language,
+      );
+      if (choice == null || !mounted) return;
+      updateVideos = choice;
+    }
+
     try {
       final updated = await context
           .read<YouTubeChannelService>()
-          .updateChannelLanguage(channel.id, language);
+          .updateChannelLanguage(
+            channel.id,
+            language,
+            updateVideos: updateVideos,
+          );
       if (!mounted) return;
       setState(() {
         _channels = _channels
@@ -188,18 +201,15 @@ class _YouTubeChannelViewState extends State<YouTubeChannelView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final languages = context.watch<AuthProvider>().user?.verstandeneSprachen ??
-        const ['de'];
-    // Laufende Importe und in dieser Sitzung gestartete Importe werden immer
-    // angezeigt, damit Fortschritt und Ergebnis sichtbar bleiben – auch wenn
-    // die Import-Sprache (noch) nicht zu den Profilsprachen gehört.
+    // Es werden nur Kanäle der oben gewählten Import-Sprache angezeigt.
+    // Laufende Importe bleiben unabhängig davon sichtbar, damit ihr
+    // Fortschritt nicht verschwindet, wenn die Ansichtssprache gewechselt wird.
     final visibleChannels = _channels
         .where((channel) =>
             channel.isImporting ||
             channel.isAnalyzing ||
             channel.status == 'pending' ||
-            _sessionChannelIds.contains(channel.id) ||
-            contentMatchesAnyLanguage(channel.sprache, languages))
+            channel.sprache == _importLanguage)
         .toList(growable: false);
     return Scaffold(
       appBar: AppBar(
@@ -391,7 +401,10 @@ class _ChannelCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        LanguageFlag(code: channel.sprache),
+                        EditableLanguageFlag(
+                          code: channel.sprache,
+                          onTap: onEdit,
+                        ),
                         SizedBox(width: 6),
                         Expanded(
                           child: Text(
@@ -439,12 +452,6 @@ class _ChannelCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onEdit != null)
-                IconButton(
-                  tooltip: l10n.youtube_changeLanguage,
-                  onPressed: onEdit,
-                  icon: Icon(Icons.translate),
-                ),
               if (onDelete != null)
                 IconButton(
                   tooltip: l10n.youtube_deleteChannel,

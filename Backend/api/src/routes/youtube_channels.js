@@ -142,37 +142,104 @@ router.patch('/:id', requireAuth, asyncHandler(async (req, res) => {
 
   const sprache = parseSprache(req.body?.sprache);
   const oldSprache = normalizeLanguageCode(channel.sprache) || 'de';
-
-  const treeVideos = await db.query(
-    `SELECT v.id, v.sprachen
-     FROM youtube_videos v
-     JOIN youtube_channel_videos cv ON cv.video_id = v.video_id
-     WHERE cv.kanal_id = ?`,
-    [id],
-  );
-  const channelVideos = await db.query(
-    'SELECT id, sprachen FROM youtube_channel_videos WHERE kanal_id = ?',
-    [id],
-  );
+  const updateVideos = req.body?.updateVideos !== false;
 
   await db.query('UPDATE youtube_channels SET sprache = ? WHERE id = ?', [sprache, id]);
-  for (const video of channelVideos) {
-    const sprachen = replaceLanguageInList(video.sprachen, oldSprache, sprache);
-    await db.query(
-      'UPDATE youtube_channel_videos SET sprache = ?, sprachen = ? WHERE id = ?',
-      [sprache, sprachen.join(','), video.id],
+
+  if (updateVideos) {
+    const treeVideos = await db.query(
+      `SELECT v.id, v.tree_id, v.sprache, v.sprachen
+       FROM youtube_videos v
+       JOIN youtube_channel_videos cv ON cv.video_id = v.video_id
+       WHERE cv.kanal_id = ?`,
+      [id],
     );
-  }
-  for (const video of treeVideos) {
-    const sprachen = replaceLanguageInList(video.sprachen, oldSprache, sprache);
-    await db.query(
-      'UPDATE youtube_videos SET sprache = ?, sprachen = ? WHERE id = ?',
-      [sprache, sprachen.join(','), video.id],
+    const channelVideos = await db.query(
+      'SELECT id, sprache, sprachen FROM youtube_channel_videos WHERE kanal_id = ?',
+      [id],
     );
+
+    for (const video of channelVideos) {
+      const previous = normalizeLanguageCode(video.sprache) || oldSprache;
+      const sprachen = replaceLanguageInList(video.sprachen, previous, sprache);
+      await db.query(
+        'UPDATE youtube_channel_videos SET sprache = ?, sprachen = ? WHERE id = ?',
+        [sprache, sprachen.join(','), video.id],
+      );
+    }
+    const ensuredTreeIds = new Set();
+    for (const video of treeVideos) {
+      const previous = normalizeLanguageCode(video.sprache) || oldSprache;
+      const sprachen = replaceLanguageInList(video.sprachen, previous, sprache);
+      await db.query(
+        'UPDATE youtube_videos SET sprache = ?, sprachen = ? WHERE id = ?',
+        [sprache, sprachen.join(','), video.id],
+      );
+      if (video.tree_id && !ensuredTreeIds.has(Number(video.tree_id))) {
+        ensuredTreeIds.add(Number(video.tree_id));
+        await ensureTreeLanguagePath(video.tree_id, sprache);
+      }
+    }
   }
 
   const updated = await db.one('SELECT * FROM youtube_channels WHERE id = ?', [id]);
   sendData(res, await channelResponse(updated, req.user));
+}));
+
+// ---------------------------------------------------------------------------
+// PATCH /api/youtube-channels/:id/videos/:videoId – Import-Sprache eines
+// einzelnen Videos ändern (inkl. zugehörigem Wissensbaum-Video)
+// ---------------------------------------------------------------------------
+router.patch('/:id/videos/:videoId', requireAuth, asyncHandler(async (req, res) => {
+  const id = parseId(req.params.id);
+  const videoId = parseId(req.params.videoId);
+  const channel = await db.one('SELECT * FROM youtube_channels WHERE id = ?', [id]);
+  if (!channel) throw new HttpError(404, 'not_found', 'Kanal nicht gefunden.');
+
+  const allowed = await canEditTopic(req.user, { createdBy: channel.created_by });
+  if (!allowed) {
+    throw new HttpError(403, 'forbidden', 'Du darfst die Sprache dieses Videos nicht ändern.');
+  }
+
+  const video = await db.one(
+    `SELECT v.*, t.titel AS assigned_tree_titel, s.titel AS proposed_tree_titel
+     FROM youtube_channel_videos v
+     LEFT JOIN joshua_tree t ON t.id = v.assigned_tree_id
+     LEFT JOIN joshua_tree s ON s.id = v.vorgeschlagener_tree_id
+     WHERE v.id = ? AND v.kanal_id = ?`,
+    [videoId, id],
+  );
+  if (!video) throw new HttpError(404, 'not_found', 'Video nicht gefunden.');
+
+  const sprache = parseSprache(req.body?.sprache);
+  const oldSprache = normalizeLanguageCode(video.sprache) || 'de';
+  const sprachen = replaceLanguageInList(video.sprachen, oldSprache, sprache);
+
+  await db.query(
+    'UPDATE youtube_channel_videos SET sprache = ?, sprachen = ? WHERE id = ?',
+    [sprache, sprachen.join(','), videoId],
+  );
+  await db.query(
+    'UPDATE youtube_videos SET sprache = ?, sprachen = ? WHERE video_id = ?',
+    [sprache, sprachen.join(','), video.video_id],
+  );
+  const treeVideo = await db.one(
+    'SELECT tree_id FROM youtube_videos WHERE video_id = ?',
+    [video.video_id],
+  );
+  if (treeVideo?.tree_id) {
+    await ensureTreeLanguagePath(treeVideo.tree_id, sprache);
+  }
+
+  const updated = await db.one(
+    `SELECT v.*, t.titel AS assigned_tree_titel, s.titel AS proposed_tree_titel
+     FROM youtube_channel_videos v
+     LEFT JOIN joshua_tree t ON t.id = v.assigned_tree_id
+     LEFT JOIN joshua_tree s ON s.id = v.vorgeschlagener_tree_id
+     WHERE v.id = ? AND v.kanal_id = ?`,
+    [videoId, id],
+  );
+  sendData(res, normalizeVideo(updated));
 }));
 
 // ---------------------------------------------------------------------------
@@ -255,6 +322,26 @@ async function currentUser(req) {
   if (req.user !== undefined) return req.user;
   req.user = await resolveUser(req);
   return req.user;
+}
+
+/** Stellt sicher, dass ein Wissensbaum-Knoten (inkl. Vorfahren) die Sprache kennt. */
+async function ensureTreeLanguagePath(treeId, sprache) {
+  let currentId = Number(treeId);
+  const seen = new Set();
+  while (currentId && !seen.has(currentId)) {
+    seen.add(currentId);
+    await db.query(
+      `INSERT INTO joshua_tree_sprachen (tree_id, sprache)
+       VALUES (?, ?)
+       ON DUPLICATE KEY UPDATE sprache = VALUES(sprache)`,
+      [currentId, sprache],
+    );
+    const row = await db.one(
+      'SELECT parent_id FROM joshua_tree WHERE id = ?',
+      [currentId],
+    );
+    currentId = row?.parent_id == null ? 0 : Number(row.parent_id);
+  }
 }
 
 /** Ersetzt die bisherige Import-Sprache in einer kommagetrennten Sprachliste. */
